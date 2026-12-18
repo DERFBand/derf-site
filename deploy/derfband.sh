@@ -25,6 +25,7 @@ ORIG=
 MERGED=0
 ENV_CREATED=0
 VENV_READY=0
+FRONTEND_STOPPED=0
 
 if [[ "${CONFIRM:-}" != "1" ]]; then
   echo "Refusing to run. Set CONFIRM=1 to update ${ROOT} and restart derf-backend and derf-frontend."
@@ -125,6 +126,9 @@ on_exit() {
   elif [[ "${rc}" -ne 0 && "${PHASE}" == "merged" ]]; then
     restore_source || true
   fi
+  if [[ "${rc}" -ne 0 && "${FRONTEND_STOPPED}" -eq 1 && "${PHASE}" != "swapping" ]]; then
+    systemctl start derf-frontend || true
+  fi
   exit "${rc}"
 }
 trap on_exit EXIT
@@ -169,6 +173,11 @@ fi
 
 echo "Building $(gitc rev-parse --short HEAD) -> $(gitc rev-parse --short origin/main)"
 PHASE=building
+# The public site falls back to the nginx placeholder while this build runs.
+# Stopping the frontend keeps the build from pushing the machine into the
+# OOM killer, which has previously killed the VPN process.
+systemctl stop derf-frontend
+FRONTEND_STOPPED=1
 rm -rf "${BUILD}"
 mkdir -p "${BUILD}"
 gitc archive origin/main \
@@ -190,7 +199,18 @@ fi
 write_api_url "${BUILD}/frontend/.env.local"
 pushd "${BUILD}/frontend" >/dev/null
 npm ci
-NODE_OPTIONS=--max-old-space-size=768 NEXT_PUBLIC_API_URL="${API_URL}" NEXT_TELEMETRY_DISABLED=1 npm run build
+build_frontend() {
+  NODE_OPTIONS=--max-old-space-size=768 NEXT_PUBLIC_API_URL="${API_URL}" NEXT_TELEMETRY_DISABLED=1 npm run build
+}
+if ! build_frontend; then
+  poly="node_modules/next/dist/build/polyfills/polyfill-nomodule.js"
+  if [[ ! -f "${poly}" && -f "${ROOT}/frontend/${poly}" ]]; then
+    cp "${ROOT}/frontend/${poly}" "${poly}"
+  fi
+  rm -rf .next
+  echo "Frontend build failed once. Retrying."
+  build_frontend
+fi
 popd >/dev/null
 
 # origin/main also tracks node_modules and .next. Those patterns keep the

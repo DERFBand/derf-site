@@ -1,0 +1,8 @@
+node_modules/
+.next/
+__pycache__/
+*.pyc
+tmp.pbm
+.env
+.env.local
+coverage/

@@ -31,7 +31,7 @@ FastAPI (Backend)
         ↓
 PostgreSQL + Redis
         ↓
-Local File Storage (/srv/derf_media)
+Local file storage (MEDIA_ROOT)
 ```
 
 ---
@@ -63,124 +63,25 @@ Local File Storage (/srv/derf_media)
 
 ---
 
-## ⚙️ Deployment (VPS, No Docker)
+## ⚙️ Deployment (derfband.com)
 
-### 1. Install system dependencies
+The live site is `/var/www/derf-site` on the same VPS as the VPN. Two systemd units, both bound to localhost, run it as user `derf`:
 
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip postgresql redis-server nginx
-```
+* `derf-frontend` — `next start` on `127.0.0.1:3000`
+* `derf-backend` — uvicorn on `127.0.0.1:8000` (`HOME=/tmp`, because the unit sets `ProtectHome=true`)
 
----
+Nginx for the site listens only on `127.0.0.1:8443`. Port 443 is the VPN entry and forwards to that nginx. Do not replace this nginx file with a `listen 80` config, and do not restart the VPN service as part of a site update. From outside, nginx allows only GET and HEAD.
 
-### 2. Configure PostgreSQL
+Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 
 ```bash
-sudo -u postgres psql
+scp deploy/derfband.sh vps:/tmp/derfband.sh
+ssh vps 'sudo CONFIRM=1 bash /tmp/derfband.sh'
 ```
 
-```sql
-CREATE DATABASE derf;
-CREATE USER derf_user WITH PASSWORD 'strong_password';
-GRANT ALL PRIVILEGES ON DATABASE derf TO derf_user;
-```
+Push to GitHub `main` first. The script checks out that branch on the server and does not upload the local working tree. If the server is already on that commit, it exits without a restart.
 
----
-
-### 3. Backend setup
-
-```bash
-cd /srv
-git clone <repository>
-cd derf-backend
-
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-Create `.env`:
-
-```env
-DATABASE_URL=postgresql+asyncpg://derf_user:password@localhost:5432/derf
-REDIS_URL=redis://localhost:6379/0
-SECRET_KEY=change_this_value
-MEDIA_ROOT=/srv/derf_media
-```
-
-Create media directory:
-
-```bash
-mkdir -p /srv/derf_media
-chown -R deploy:deploy /srv/derf_media
-```
-
-Run:
-
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-Seed default DB content:
-
-```bash
-python seed_default_data.py
-```
-
----
-
-### 4. systemd service
-
-`/etc/systemd/system/derf.service`
-
-```ini
-[Unit]
-Description=D.E.R.F. Backend
-After=network.target
-
-[Service]
-User=deploy
-WorkingDirectory=/srv/derf-backend
-ExecStart=/srv/derf-backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
-Restart=always
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable derf
-sudo systemctl start derf
-```
-
----
-
-### 5. Nginx configuration
-
-```nginx
-server {
-    listen 80;
-    server_name YOUR_DOMAIN;
-
-    location /media/ {
-        alias /srv/derf_media/;
-    }
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-    }
-}
-```
-
----
-
-### 6. SSL (Let's Encrypt)
-
-```bash
-sudo certbot --nginx -d YOUR_DOMAIN
-```
+The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com`, then fast-forwards the checkout and restarts those two units. It does not check out `node_modules` or `.next` from git: those trees are committed by mistake and are not the running build. On startup the backend inserts seed rows that are not already in the database. `frontend/nginx.conf` is a port-80 example and is not the live site. The unit files under `systemd/` match the running services; the script does not copy them into `/etc/systemd`.
 
 ---
 
@@ -193,9 +94,13 @@ sudo certbot --nginx -d YOUR_DOMAIN
 
 ### Content
 
-* `GET /api/v1/news`
+* `GET /api/v1/content/releases`
+* `GET /api/v1/content/press`
+* `GET /api/v1/content/links`
+* `GET /api/v1/content/settings`
+* `GET /api/v1/content/home`
 * `GET /api/v1/events`
-* `GET /api/v1/media`
+* `GET /api/v1/media/list`
 
 ### Uploads
 
@@ -203,17 +108,13 @@ sudo certbot --nginx -d YOUR_DOMAIN
 
 ### Real-time Chat
 
-* `WS /ws/chat`
+* `WS /api/v1/ws/{room}` (the live nginx answers 403 for this path)
 
 ---
 
 ## 📂 Media Storage
 
-All uploaded files are stored locally:
-
-```
-/srv/derf_media
-```
+Uploaded files are stored at the `MEDIA_ROOT` value in the server's `backend/.env`.
 
 Accessible via:
 

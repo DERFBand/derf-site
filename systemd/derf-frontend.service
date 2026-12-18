@@ -1,0 +1,21 @@
+# Installed on derfband.com as /etc/systemd/system/derf-frontend.service.
+# The deploy script does not copy this file over the running unit.
+[Unit]
+Description=D.E.R.F. Next.js frontend
+After=network.target derf-backend.service
+
+[Service]
+User=derf
+Group=derf
+WorkingDirectory=/var/www/derf-site/frontend
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 LC_ALL=C.UTF-8
+ExecStart=/var/www/derf-site/frontend/node_modules/.bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

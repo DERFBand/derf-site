@@ -380,7 +380,7 @@ async def seed_default_content() -> None:
             "alt_text": "D.E.R.F. live performance",
             "caption": "Live performance",
             "lang": "en",
-            "is_featured": True,
+            "is_featured": False,
         },
     ]
     site_link_seed = [
@@ -469,26 +469,14 @@ async def seed_default_content() -> None:
 
         for seed in site_link_seed:
             result = await session.exec(select(SiteLink).where(SiteLink.key == seed["key"]))
-            link = result.first()
-            if not link:
-                link = SiteLink(**seed)
-            else:
-                link.label = seed["label"]
-                link.url = seed["url"]
-                link.sort_order = seed["sort_order"]
-                link.is_active = True
-            session.add(link)
-            await session.commit()
+            if result.first() is None:
+                session.add(SiteLink(**seed))
+                await session.commit()
 
         for seed in site_setting_seed:
             result = await session.exec(
                 select(SiteSetting).where(SiteSetting.key == seed["key"], SiteSetting.lang == seed["lang"])
             )
-            setting = result.first()
-            if not setting:
-                setting = SiteSetting(**seed)
-            else:
-                setting.value = seed["value"]
-                setting.is_active = True
-            session.add(setting)
-            await session.commit()
+            if result.first() is None:
+                session.add(SiteSetting(**seed))
+                await session.commit()

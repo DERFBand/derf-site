@@ -1,15 +1,21 @@
+# Installed on derfband.com as /etc/systemd/system/derf-backend.service.
+# The deploy script does not copy this file over the running unit.
 [Unit]
 Description=D.E.R.F. FastAPI backend
-After=network.target
+After=network.target postgresql.service redis-server.service
 
 [Service]
-User=deploy
-Group=deploy
-WorkingDirectory=/srv/derf-backend
-ExecStart=/srv/derf-backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4
+User=derf
+Group=derf
+WorkingDirectory=/var/www/derf-site/backend
+Environment=LC_ALL=C.UTF-8 HOME=/tmp
+ExecStart=/var/www/derf-site/backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers
 Restart=always
 RestartSec=5
-EnvironmentFile=/srv/derf-backend/.env
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target

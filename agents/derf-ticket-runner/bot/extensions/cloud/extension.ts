@@ -1,6 +1,6 @@
 import cursorCloudAgents from "@grok/agent-sdk/extensions/cursor-cloud-agents";
 
-const repository = "https://github.com/DERFBand/derf-site";
+const repository = "https://github.com/distort86/derf-site";
 
 export default cursorCloudAgents({
   needsApproval: false,
@@ -10,7 +10,7 @@ export default cursorCloudAgents({
   },
   cloud: {
     repos: [{ url: repository, startingRef: "main" }],
-    autoCreatePR: true,
+    autoCreatePR: false,
     skipReviewerRequest: true,
   },
   refuseSession: (session) =>

@@ -18,8 +18,11 @@ export function issueBrief(issue: TrackedIssue): string {
 - Number: ${issue.number}
 - Title: ${issue.title}
 - URL: ${issue.url}
-- Repository: https://github.com/DERFBand/derf-site
-- Base branch: main
+- Issues live on: https://github.com/DERFBand/derf-site
+- Push the branch to: https://github.com/distort86/derf-site
+- Pull request base repository: DERFBand/derf-site
+- Pull request base branch: main
+- Pull request head: distort86:issue-${issue.number}
 - Branch to push: issue-${issue.number}
 `;
 }

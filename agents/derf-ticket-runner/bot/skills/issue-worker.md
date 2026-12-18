@@ -18,10 +18,10 @@ Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker 
 
 ## Branch and pull request
 
-- Branch from `main`. Name the branch `issue-<number>` with this issue's number.
+- The checkout you can push is the fork https://github.com/distort86/derf-site. Branch from its `main`. Name the branch `issue-<number>` with this issue's number.
 - Commit only the files this issue requires. Do not commit `node_modules`, `.env`, keys, or a deletion of tracked `frontend/node_modules` unless this issue is #10.
-- Open one pull request into `main`. The body starts with `Fixes #<number>`. Title and body are English.
-- Push only that branch. Do not push `main`.
+- Push only that branch to the fork. Do not push `main`.
+- Open one pull request on https://github.com/DERFBand/derf-site, base `main`, head `distort86:issue-<number>`. The body starts with `Fixes #<number>`. Title and body are English. Do not open the pull request only against the fork.
 
 ## How to change the code
 

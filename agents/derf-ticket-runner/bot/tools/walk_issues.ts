@@ -31,7 +31,7 @@ import {
   readQueueState,
 } from "../lib/queue.js";
 
-const REPOSITORY = "https://github.com/DERFBand/derf-site";
+const REPOSITORY = "https://github.com/distort86/derf-site";
 
 type Report = Record<string, string | number | null>;
 
@@ -234,7 +234,7 @@ async function startAgent(
       prompt: issueBrief(issue),
       cloud: {
         repos: [{ url: REPOSITORY, startingRef: "main" }],
-        autoCreatePR: true,
+        autoCreatePR: false,
         skipReviewerRequest: true,
       },
       model: {

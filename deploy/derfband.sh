@@ -279,10 +279,26 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
 done
 curl -fsS http://127.0.0.1:8000/health >/dev/null
 
+systemctl reset-failed derf-frontend || true
 systemctl start derf-frontend
 curl -fsS -o /dev/null http://127.0.0.1:8000/api/v1/content/links
-curl -fsS -o /dev/null http://127.0.0.1:3000/
-curl -fsS -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/
+ready=0
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  if curl -fsS -o /dev/null http://127.0.0.1:3000/; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [[ "${ready}" -ne 1 ]]; then
+  echo "Frontend did not answer on port 3000."
+  exit 1
+fi
+# The placeholder page is also HTTP 200, so the Next header is the real check.
+if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/ | grep -qi '^x-powered-by: Next.js'; then
+  echo "https://derfband.com:8443/ is not the Next site."
+  exit 1
+fi
 
 PHASE=idle
 NGINX_AFTER="$(nginx_hash)"

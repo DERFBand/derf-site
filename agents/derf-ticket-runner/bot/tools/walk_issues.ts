@@ -33,7 +33,6 @@ import {
 
 const REPOSITORY = "https://github.com/DERFBand/derf-site";
 
-type Octokit = Awaited<ReturnType<ToolContext["host"]["github"]["getOctokit"]>>;
 type Report = Record<string, string | number | null>;
 
 export default defineTool({
@@ -46,17 +45,16 @@ export default defineTool({
       return { action: "skipped", reason: "eval" };
     }
 
-    const octokit = await ctx.host.github.getOctokit();
-    await ensureRunnerLabels(octokit);
-    const issues = await listOpenIssues(octokit);
+    await ensureRunnerLabels();
+    const issues = await listOpenIssues();
     const stored = readQueueState(await ctx.host.kv.get(QUEUE_KEY));
-    const active = await currentWork(octokit, issues, stored.active);
+    const active = await currentWork(issues, stored.active);
 
     if (active.kind === "blocked") {
       return active.report;
     }
     if (active.kind === "working") {
-      const step = await reconcile(ctx, octokit, issues, active.work);
+      const step = await reconcile(ctx, issues, active.work);
       if (step.kind === "keep") {
         await ctx.host.kv.put(QUEUE_KEY, { active: step.work });
         return step.report;
@@ -67,7 +65,7 @@ export default defineTool({
       }
     }
 
-    const blocked = blockingFailure(await listOpenIssues(octokit));
+    const blocked = blockingFailure(await listOpenIssues());
     if (blocked !== undefined) {
       return {
         action: "blocked",
@@ -76,11 +74,11 @@ export default defineTool({
       };
     }
 
-    const next = pickNextIssue(await listOpenIssues(octokit));
+    const next = pickNextIssue(await listOpenIssues());
     if (next === undefined) {
       return { action: "idle" };
     }
-    const launched = await startAgent(ctx, octokit, next, `bc-${crypto.randomUUID()}`);
+    const launched = await startAgent(ctx, next, `bc-${crypto.randomUUID()}`);
     return {
       action: "launched",
       issue: next.number,
@@ -96,7 +94,6 @@ type Current =
   | { kind: "blocked"; report: Report };
 
 async function currentWork(
-  octokit: Octokit,
   issues: readonly TrackedIssue[],
   stored: ActiveWork | undefined,
 ): Promise<Current> {
@@ -107,7 +104,7 @@ async function currentWork(
   if (running === undefined) {
     return { kind: "none" };
   }
-  const agentId = await launchedAgentId(octokit, running.number);
+  const agentId = await launchedAgentId(running.number);
   if (agentId === undefined) {
     return {
       kind: "blocked",
@@ -131,7 +128,6 @@ type Step =
 
 async function reconcile(
   ctx: ToolContext,
-  octokit: Octokit,
   issues: readonly TrackedIssue[],
   work: ActiveWork,
 ): Promise<Step> {
@@ -141,7 +137,7 @@ async function reconcile(
     return { kind: "clear" };
   }
   if (work.phase === "awaiting-merge") {
-    return reviewPullRequest(octokit, work);
+    return reviewPullRequest(work);
   }
 
   try {
@@ -160,22 +156,22 @@ async function reconcile(
       };
     }
     if (agent.status !== "finished") {
-      return block(octokit, work, agent.status);
+      return block(work, agent.status);
     }
     const pull =
       agent.prUrl === undefined
-        ? await findPullRequest(octokit, work.issueNumber)
-        : await namedPullRequest(octokit, agent.prUrl);
+        ? await findPullRequest(work.issueNumber)
+        : await namedPullRequest(agent.prUrl);
     if (pull === undefined) {
-      return block(octokit, work, "no pull request");
+      return block(work, "no pull request");
     }
-    return reviewPullRequest(octokit, { ...work, phase: "awaiting-merge", prUrl: pull.url });
+    return reviewPullRequest({ ...work, phase: "awaiting-merge", prUrl: pull.url });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (!/not found|404/i.test(message)) {
       throw error;
     }
-    const launched = await startAgent(ctx, octokit, issue, work.agentId);
+    const launched = await startAgent(ctx, issue, work.agentId);
     return {
       kind: "keep",
       work,
@@ -189,20 +185,19 @@ async function reconcile(
   }
 }
 
-async function reviewPullRequest(octokit: Octokit, work: ActiveWork): Promise<Step> {
+async function reviewPullRequest(work: ActiveWork): Promise<Step> {
   const number = work.prUrl === undefined ? undefined : pullNumber(work.prUrl);
   const pull =
     number === undefined
-      ? await findPullRequest(octokit, work.issueNumber)
-      : await pullRequest(octokit, number);
+      ? await findPullRequest(work.issueNumber)
+      : await pullRequest(number);
   if (pull === undefined) {
-    return block(octokit, work, "missing pull request");
+    return block(work, "missing pull request");
   }
   if (pull.merged) {
-    await removeLabel(octokit, work.issueNumber, RUNNING_LABEL);
-    await addLabel(octokit, work.issueNumber, DONE_LABEL);
+    await removeLabel(work.issueNumber, RUNNING_LABEL);
+    await addLabel(work.issueNumber, DONE_LABEL);
     await commentOnce(
-      octokit,
       work.issueNumber,
       "derf-ticket-runner: merged",
       `derf-ticket-runner: merged ${pull.url}`,
@@ -210,10 +205,9 @@ async function reviewPullRequest(octokit: Octokit, work: ActiveWork): Promise<St
     return { kind: "clear" };
   }
   if (!pull.open) {
-    return block(octokit, work, `${pull.url} closed without a merge`);
+    return block(work, `${pull.url} closed without a merge`);
   }
   await commentOnce(
-    octokit,
     work.issueNumber,
     "derf-ticket-runner: pull-request",
     `derf-ticket-runner: pull request ${pull.url}. The next issue starts after this one is merged.`,
@@ -227,13 +221,12 @@ async function reviewPullRequest(octokit: Octokit, work: ActiveWork): Promise<St
 
 async function startAgent(
   ctx: ToolContext,
-  octokit: Octokit,
   issue: TrackedIssue,
   agentId: string,
 ): Promise<{ agentId: string; url: string }> {
   const work: ActiveWork = { issueNumber: issue.number, agentId, phase: "running" };
   await ctx.host.kv.put(QUEUE_KEY, { active: work });
-  await addLabel(octokit, issue.number, RUNNING_LABEL);
+  await addLabel(issue.number, RUNNING_LABEL);
   const launched = await launchCloudAgent(ctx, {
     agentId,
     name: `DERF issue #${issue.number}`,
@@ -249,7 +242,6 @@ async function startAgent(
     },
   });
   await commentOnce(
-    octokit,
     issue.number,
     `derf-ticket-runner: launched ${launched.agentId}`,
     [
@@ -261,22 +253,18 @@ async function startAgent(
   return { agentId: launched.agentId, url: launched.url };
 }
 
-async function namedPullRequest(
-  octokit: Octokit,
-  url: string,
-): Promise<PullRequestState | undefined> {
+async function namedPullRequest(url: string): Promise<PullRequestState | undefined> {
   const number = pullNumber(url);
   if (number === undefined) {
     return undefined;
   }
-  return pullRequest(octokit, number);
+  return pullRequest(number);
 }
 
-async function block(octokit: Octokit, work: ActiveWork, reason: string): Promise<Step> {
-  await removeLabel(octokit, work.issueNumber, RUNNING_LABEL);
-  await addLabel(octokit, work.issueNumber, FAILED_LABEL);
+async function block(work: ActiveWork, reason: string): Promise<Step> {
+  await removeLabel(work.issueNumber, RUNNING_LABEL);
+  await addLabel(work.issueNumber, FAILED_LABEL);
   await commentOnce(
-    octokit,
     work.issueNumber,
     `derf-ticket-runner: failed ${work.agentId}`,
     `derf-ticket-runner: failed ${work.agentId}. ${reason}. The queue is paused on this issue.`,

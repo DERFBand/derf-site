@@ -21,11 +21,10 @@ export default defineTool({
         title: "Add the two December 2026 shows from the VK wall",
       };
     }
-    const [octokit, stored] = await Promise.all([
-      ctx.host.github.getOctokit(),
+    const [issues, stored] = await Promise.all([
+      listOpenIssues(),
       ctx.host.kv.get(QUEUE_KEY),
     ]);
-    const issues = await listOpenIssues(octokit);
     const state = readQueueState(stored);
     const blocked = blockingFailure(issues);
     const next = pickNextIssue(issues);

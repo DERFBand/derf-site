@@ -95,7 +95,12 @@ export default function Hero({ latestRelease, nextEvent, backgroundImage }) {
                   {eventDate ? ` · ${eventDate}` : ''}
                 </p>
               ) : null}
-              <div className="mt-4">
+              <div className="mt-4 flex flex-wrap gap-2">
+                {nextEvent?.ticket_url ? (
+                  <a href={nextEvent.ticket_url} target="_blank" rel="noreferrer" className="inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5">
+                    {t('actions.tickets')}
+                  </a>
+                ) : null}
                 <Link href="/shows" className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-amber-400/40 hover:bg-amber-400/10">
                   {t('sections.shows')}
                 </Link>

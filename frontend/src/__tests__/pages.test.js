@@ -45,14 +45,23 @@ describe('pages data loading', () => {
   it('loads and renders home', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: { id: 1, title: 'Rel' },
-      next_event: { id: 2, title: 'Show', venue: 'A', city: 'B', start_at: '2026-01-01T10:00:00' },
+      next_event: {
+        id: 2,
+        title: 'Show',
+        venue: 'A',
+        city: 'B',
+        start_at: '2026-01-01T10:00:00',
+        ticket_url: 'https://vk.cc/d0pF1t',
+      },
       press_items: [],
       featured_media: [],
     })
     fetchMediaList.mockResolvedValueOnce([])
     render(<Home />)
-    await waitFor(() => expect(fetchHomeContent).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('link', { name: 'actions.tickets' })).toBeInTheDocument())
+    expect(fetchHomeContent).toHaveBeenCalled()
     expect(screen.getByText('Hero')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
   })
 
   it('loads and renders music', async () => {

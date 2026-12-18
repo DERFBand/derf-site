@@ -52,6 +52,22 @@ describe('components', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={{ title: 'Event' }} />)
     expect(screen.getAllByText('Rel').length).toBeGreaterThan(0)
     expect(screen.getByText('Event')).toBeInTheDocument()
+    expect(screen.queryByText('actions.tickets')).not.toBeInTheDocument()
+  })
+
+  it('renders a ticket link on the next show when the band published one', () => {
+    render(
+      <Hero
+        latestRelease={{ title: 'Rel' }}
+        nextEvent={{
+          title: 'Event',
+          venue: 'Fish Fabrique Craft & Music Bar',
+          city: 'Saint Petersburg',
+          ticket_url: 'https://vk.cc/d0pF1t',
+        }}
+      />
+    )
+    expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
   })
 
   it('renders Header and switches to text logo on image error', () => {

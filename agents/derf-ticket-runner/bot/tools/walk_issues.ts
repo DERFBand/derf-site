@@ -227,30 +227,36 @@ async function startAgent(
   const work: ActiveWork = { issueNumber: issue.number, agentId, phase: "running" };
   await ctx.host.kv.put(QUEUE_KEY, { active: work });
   await addLabel(issue.number, RUNNING_LABEL);
-  const launched = await launchCloudAgent(ctx, {
-    agentId,
-    name: `DERF issue #${issue.number}`,
-    prompt: issueBrief(issue),
-    cloud: {
-      repos: [{ url: REPOSITORY, startingRef: "main" }],
-      autoCreatePR: true,
-      skipReviewerRequest: true,
-    },
-    model: {
-      id: "grok-4.7",
-      params: [{ id: "reasoning_effort", value: "high" }],
-    },
-  });
-  await commentOnce(
-    issue.number,
-    `derf-ticket-runner: launched ${launched.agentId}`,
-    [
+  try {
+    const launched = await launchCloudAgent(ctx, {
+      agentId,
+      name: `DERF issue #${issue.number}`,
+      prompt: issueBrief(issue),
+      cloud: {
+        repos: [{ url: REPOSITORY, startingRef: "main" }],
+        autoCreatePR: true,
+        skipReviewerRequest: true,
+      },
+      model: {
+        id: "grok-4.7",
+        params: [{ id: "reasoning_effort", value: "high" }],
+      },
+    });
+    await commentOnce(
+      issue.number,
       `derf-ticket-runner: launched ${launched.agentId}`,
-      launched.url,
-      "This is a separate Grok Build chat for this issue only. The next issue starts after its pull request is merged.",
-    ].join("\n\n"),
-  );
-  return { agentId: launched.agentId, url: launched.url };
+      [
+        `derf-ticket-runner: launched ${launched.agentId}`,
+        launched.url,
+        "This is a separate Grok Build chat for this issue only. The next issue starts after its pull request is merged.",
+      ].join("\n\n"),
+    );
+    return { agentId: launched.agentId, url: launched.url };
+  } catch (error) {
+    await removeLabel(issue.number, RUNNING_LABEL);
+    await ctx.host.kv.delete(QUEUE_KEY);
+    throw error;
+  }
 }
 
 async function namedPullRequest(url: string): Promise<PullRequestState | undefined> {

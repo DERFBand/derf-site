@@ -189,7 +189,7 @@ async def list_events(lang: Optional[str] = None) -> List[dict]:
                     "id": event.id,
                     "title": getattr(translation, "title", None) or event.title,
                     "venue": event.venue,
-                    "city": event.city,
+                    "city": getattr(translation, "city", None) or event.city,
                     "start_at": event.start_at.isoformat() if event.start_at else None,
                     "ticket_url": event.ticket_url,
                     "source_url": event.source_url,
@@ -331,6 +331,25 @@ async def list_press_items(lang: Optional[str] = None) -> List[dict]:
         return items
 
 
+def _normalize_event_seed(seed) -> dict:
+    """Return one event seed as a record with per-language translations.
+
+    Historical rows stay (title, venue, city, start_at) tuples. Newer rows are
+    dicts so they can carry a ticket link and a city in each language.
+    """
+    if isinstance(seed, dict):
+        translations = seed.get("translations") or {"en": {"title": seed["title"]}}
+        return {**seed, "translations": translations}
+    title, venue, city, start_at = seed
+    return {
+        "title": title,
+        "venue": venue,
+        "city": city,
+        "start_at": start_at,
+        "translations": {"en": {"title": title}},
+    }
+
+
 async def seed_default_content() -> None:
     release_seed = [
         {
@@ -363,6 +382,66 @@ async def seed_default_content() -> None:
         ("D.E.R.F. at JamFest in Money Honey", "Money Honey", "Saint Petersburg", "2024-10-27T19:00:00"),
         ("Concert by D.E.R.F. in Saint Petersburg", "Saint Petersburg", "Saint Petersburg", "2024-05-25T19:00:00"),
         ("Concert by D.E.R.F.", "Saint Petersburg", "Saint Petersburg", "2024-02-01T19:00:00"),
+        {
+            "title": "D.E.R.F. at Свежесть Фест, day 1",
+            "venue": "Fish Fabrique Craft & Music Bar",
+            "city": "Saint Petersburg",
+            "start_at": "2026-12-19T19:00:00",
+            "ticket_url": "https://vk.cc/d0pF1t",
+            "translations": {
+                "en": {
+                    "title": "D.E.R.F. at Свежесть Фест, day 1",
+                    "city": "Saint Petersburg",
+                    "description": (
+                        "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, "
+                        "Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. "
+                        "Line-up: Алексей Добров — guitar, vocals, songs; "
+                        "Андрей Филиппов — bass, vocals, songs; "
+                        "Стас Назаров — drums, backing vocals."
+                    ),
+                },
+                "ru": {
+                    "title": "D.E.R.F. на «Свежесть Фест», день 1",
+                    "city": "Санкт-Петербург",
+                    "description": (
+                        "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» "
+                        "в Fish Fabrique Craft & Music Bar, Пушкинская, 10Ж. "
+                        "Вход — через арку на Лиговском проспекте, 53. "
+                        "Состав: Алексей Добров — гитара, вокал, песни; "
+                        "Андрей Филиппов — бас, вокал, песни; "
+                        "Стас Назаров — ударные, бэк-вокал."
+                    ),
+                },
+            },
+        },
+        {
+            "title": "D.E.R.F. at Underground Metal Fest XII",
+            "venue": "Ионотека",
+            "city": "Saint Petersburg",
+            "start_at": "2026-12-30T18:00:00",
+            "translations": {
+                "en": {
+                    "title": "D.E.R.F. at Underground Metal Fest XII",
+                    "city": "Saint Petersburg",
+                    "description": (
+                        "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
+                        "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
+                        "Karburator klub and Second Try. "
+                        "Entry is 400 RUB for people subscribed to Underground Rock SPB."
+                    ),
+                },
+                "ru": {
+                    "title": "D.E.R.F. на Underground Metal Fest XII",
+                    "city": "Санкт-Петербург",
+                    "description": (
+                        "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке» "
+                        "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
+                        "Strained to Break, Karburator klub и Second Try. "
+                        "Вход — 400 рублей для подписчиков Underground Rock SPB."
+                    ),
+                },
+            },
+        },
     ]
     press_seed = [
         ("https://vk.com/@derfmusic-teksty-pesen-derf", "Тексты песен D.E.R.F.", "article", "VK"),
@@ -426,21 +505,41 @@ async def seed_default_content() -> None:
                 session.add(translation)
                 await session.commit()
 
-        for title, venue, city, start_at in event_seed:
-            result = await session.exec(select(Event).where(Event.title == title, Event.start_at == datetime.fromisoformat(start_at)))
+        for raw_seed in event_seed:
+            seed = _normalize_event_seed(raw_seed)
+            start_at = datetime.fromisoformat(seed["start_at"])
+            result = await session.exec(select(Event).where(Event.title == seed["title"], Event.start_at == start_at))
             event = result.first()
             if not event:
-                event = Event(title=title, venue=venue, city=city, start_at=datetime.fromisoformat(start_at))
+                event = Event(
+                    title=seed["title"],
+                    venue=seed["venue"],
+                    city=seed["city"],
+                    start_at=start_at,
+                    ticket_url=seed.get("ticket_url"),
+                    source_url=seed.get("source_url"),
+                )
                 session.add(event)
                 await session.commit()
                 await session.refresh(event)
-            tr_result = await session.exec(
-                select(EventTranslation).where(EventTranslation.event_id == event.id, EventTranslation.lang == "en")
-            )
-            translation = tr_result.first()
-            if not translation:
-                translation = EventTranslation(event_id=event.id, lang="en", title=title)
-                session.add(translation)
+            for lang, fields in seed["translations"].items():
+                tr_result = await session.exec(
+                    select(EventTranslation).where(
+                        EventTranslation.event_id == event.id,
+                        EventTranslation.lang == lang,
+                    )
+                )
+                if tr_result.first():
+                    continue
+                session.add(
+                    EventTranslation(
+                        event_id=event.id,
+                        lang=lang,
+                        title=fields.get("title") or seed["title"],
+                        description=fields.get("description"),
+                        city=fields.get("city"),
+                    )
+                )
                 await session.commit()
 
         for url, title, kind, source in press_seed:

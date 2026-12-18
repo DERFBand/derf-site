@@ -129,3 +129,12 @@ class ChatMessage(SQLModel, table=True):
     sender_id: Optional[int] = Field(default=None, index=True)
     content: str
     sent_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+
+
+class PageView(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    path: str = Field(index=True)
+    lang: Optional[str] = Field(default=None, index=True)
+    referrer_host: Optional[str] = Field(default=None, index=True)
+    visitor_id: str = Field(index=True)
+    created_at: datetime = Field(default_factory=datetime.utcnow, index=True)

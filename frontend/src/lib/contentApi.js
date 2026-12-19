@@ -12,6 +12,10 @@ export function fetchReleases(lang) {
   return api.get('/api/v1/content/releases', { params: { lang } }).then((response) => response.data || [])
 }
 
+export function fetchSongs() {
+  return api.get('/api/v1/content/songs').then((response) => response.data || [])
+}
+
 export function fetchPressItems(lang) {
   return api.get('/api/v1/content/press', { params: { lang } }).then((response) => response.data || [])
 }

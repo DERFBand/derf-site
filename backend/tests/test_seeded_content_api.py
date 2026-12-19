@@ -13,8 +13,146 @@ def test_home_content_includes_seeded_db_data(client):
     data = response.json()
 
     assert data["latest_release"] is not None
+    assert data["latest_release"]["title"] == "Vollständig"
     assert len(data["press_items"]) > 0
     assert len(data["site_links"]) > 0
+
+
+def _release_by_slug(releases, slug: str) -> dict:
+    matches = [item for item in releases if item["slug"] == slug]
+    assert len(matches) == 1
+    return matches[0]
+
+
+def test_seeded_releases_show_published_titles_covers_and_dates(client):
+    response = client.get("/api/v1/content/releases", params={"lang": "en"})
+    assert response.status_code == 200
+    releases = response.json()
+    vollstandig = _release_by_slug(releases, "UXd3W")
+    hideout = _release_by_slug(releases, "SJMpv")
+
+    assert vollstandig["title"] == "Vollständig"
+    assert hideout["title"] == "Hideout"
+    assert vollstandig["cover_url"].endswith("7429ee4b-6311-c55c-e8b7-e87a6975f808/cover.jpg/500x500bb.jpg")
+    assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
+    assert str(vollstandig["release_date"]).startswith("2025-08-15")
+    assert str(hideout["release_date"]).startswith("2024-02-02")
+    assert releases[0]["title"] == "Vollständig"
+    assert releases[0]["slug"] == "UXd3W"
+
+    russian = client.get("/api/v1/content/releases", params={"lang": "ru"})
+    assert russian.status_code == 200
+    russian_rows = russian.json()
+    assert _release_by_slug(russian_rows, "UXd3W")["title"] == "Vollständig"
+    assert _release_by_slug(russian_rows, "SJMpv")["title"] == "Hideout"
+    assert russian_rows[0]["title"] == "Vollständig"
+
+
+def test_reseed_corrects_an_existing_release_row(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import Release, ReleaseTranslation
+
+    async def spoil_seeded_release() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(select(Release).where(Release.slug == "UXd3W"))
+            release = result.first()
+            release.cover_url = None
+            release.release_date = None
+            session.add(release)
+            tr_result = await session.exec(
+                select(ReleaseTranslation).where(
+                    ReleaseTranslation.release_id == release.id,
+                    ReleaseTranslation.lang == "en",
+                )
+            )
+            translation = tr_result.first()
+            translation.title = None
+            session.add(translation)
+            hideout_result = await session.exec(select(Release).where(Release.slug == "SJMpv"))
+            hideout = hideout_result.first()
+            hideout_tr = await session.exec(
+                select(ReleaseTranslation).where(
+                    ReleaseTranslation.release_id == hideout.id,
+                    ReleaseTranslation.lang == "en",
+                )
+            )
+            hideout_translation = hideout_tr.first()
+            hideout_translation.title = "D.E.R.F. -- Hideout"
+            session.add(hideout_translation)
+            session.add(
+                ReleaseTranslation(
+                    release_id=hideout.id,
+                    lang="ru",
+                    title="D.E.R.F. -- Hideout",
+                )
+            )
+            await session.commit()
+
+    asyncio.run(spoil_seeded_release())
+    spoiled = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    assert _release_by_slug(spoiled, "UXd3W")["title"] is None
+    assert _release_by_slug(spoiled, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
+    spoiled_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
+    assert _release_by_slug(spoiled_ru, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
+
+    asyncio.run(seed_default_content())
+    repaired_rows = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    repaired = _release_by_slug(repaired_rows, "UXd3W")
+    repaired_hideout = _release_by_slug(repaired_rows, "SJMpv")
+    assert repaired["title"] == "Vollständig"
+    assert repaired["cover_url"]
+    assert str(repaired["release_date"]).startswith("2025-08-15")
+    assert repaired_hideout["title"] == "Hideout"
+    repaired_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
+    assert _release_by_slug(repaired_ru, "UXd3W")["title"] == "Vollständig"
+    assert _release_by_slug(repaired_ru, "SJMpv")["title"] == "Hideout"
+
+
+def test_song_catalogue_lists_published_titles_without_lyrics(client):
+    response = client.get("/api/v1/content/songs")
+    assert response.status_code == 200
+    songs = response.json()
+    titles = [item["title"] for item in songs]
+    assert titles == [
+        "Вампир",
+        "Das Licht",
+        "Existential Misery",
+        "Hideout",
+        "Memory",
+        "Over'n'Over",
+        "Save Your Life",
+        "Schmerz",
+        "Time of Requital",
+        "Vollständig",
+        "You",
+        "Ловец",
+        "The Flood",
+    ]
+    by_title = {item["title"]: item for item in songs}
+    assert by_title["Вампир"]["language"] == "ru"
+    assert by_title["Вампир"]["author"] == "Alexey Dobrov"
+    assert by_title["Вампир"]["year_label"] == "2003"
+    assert by_title["Existential Misery"]["author"] == "Andrey Filippov"
+    assert by_title["Existential Misery"]["year_label"] == "2022, 2025"
+    assert by_title["Schmerz"]["language"] == "de,fr,en,ru"
+    assert by_title["Vollständig"]["duration"] == "3:50"
+    assert by_title["Hideout"]["duration"] == "3:51"
+    assert "Captain Drake" in by_title["Vollständig"]["recording_credit"]
+    assert by_title["Ловец"]["is_live"] is True
+    assert by_title["The Flood"]["is_live"] is True
+    assert by_title["Hideout"]["is_live"] is False
+    for song in songs:
+        assert "lyrics" not in song
+        assert song["source_url"]
+        if song["is_live"]:
+            assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
+        else:
+            assert song["source_url"] == "https://vk.com/@derfmusic-teksty-pesen-derf"
 
 
 def test_links_endpoint_returns_seeded_links(client):

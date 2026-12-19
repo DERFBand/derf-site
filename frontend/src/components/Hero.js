@@ -25,7 +25,7 @@ function formatEventDate(value, locale) {
 export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_PHOTO_URL }) {
   const { t, i18n } = useTranslation('common')
   const locale = i18n.language || 'en'
-  const releaseTitle = latestRelease?.title || latestRelease?.slug || t('empty.releases')
+  const releaseTitle = latestRelease?.title || t('empty.releases')
   const releaseLink = latestRelease?.external_url || '/music'
   const releaseIsExternal = Boolean(latestRelease?.external_url)
   const releaseDate = formatReleaseDate(latestRelease?.release_date, locale)

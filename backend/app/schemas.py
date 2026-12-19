@@ -52,6 +52,20 @@ class ReleaseRead(BaseModel):
     sort_order: int = 0
 
 
+class SongRead(BaseModel):
+    id: int
+    slug: str
+    title: str
+    language: Optional[str] = None
+    author: Optional[str] = None
+    year_label: Optional[str] = None
+    source_url: Optional[str] = None
+    duration: Optional[str] = None
+    recording_credit: Optional[str] = None
+    is_live: bool = False
+    sort_order: int = 0
+
+
 class EventCreate(BaseModel):
     title: str
     venue: Optional[str] = None

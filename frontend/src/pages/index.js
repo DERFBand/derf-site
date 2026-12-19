@@ -74,7 +74,7 @@ export default function Home() {
         <div className="grid gap-5 lg:grid-cols-3">
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.latestRelease')}</div>
-            <h2 className="mt-3 text-2xl font-semibold text-white">{latestRelease?.title || latestRelease?.slug || t('empty.releases')}</h2>
+            <h2 className="mt-3 text-2xl font-semibold text-white">{latestRelease?.title || t('empty.releases')}</h2>
             {latestRelease?.description ? <p className="mt-3 text-sm leading-6 text-zinc-400">{latestRelease.description}</p> : null}
             {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(latestRelease.release_date, locale)}</p> : null}
             {latestRelease?.external_url ? (

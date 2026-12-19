@@ -62,7 +62,6 @@
     "registerFailed": "L'inscription a échoué. Essayez un autre identifiant.",
     "notAdmin": "Ce compte n'est pas un compte administrateur.",
     "vkLogin": "Se connecter avec VK",
-    "vkNotConfigured": "La connexion via VK n'est pas encore configurée.",
     "vkFailed": "La connexion via VK a échoué."
   },
   "forum": {

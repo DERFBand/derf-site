@@ -63,7 +63,6 @@
     "registerFailed": "Registration failed. Try another username.",
     "notAdmin": "This account is not an administrator.",
     "vkLogin": "Sign in with VK",
-    "vkNotConfigured": "VK sign-in is not configured yet.",
     "vkFailed": "VK sign-in failed."
   },
   "forum": {

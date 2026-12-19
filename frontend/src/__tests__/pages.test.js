@@ -131,7 +131,7 @@ describe('pages data loading', () => {
           'Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, '
           + 'and Captain Drake recording studio.'
         ),
-        lyrics: 'Du glaubst mich vollständig,',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
       },
       {
         id: 2,
@@ -140,7 +140,7 @@ describe('pages data loading', () => {
         language: 'de,fr,en,ru',
         author: 'Alexey Dobrov',
         image_url: 'https://example.com/song-schmerz.jpg',
-        lyrics: 'Ich habe Schmerz,',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
       },
     ])
     render(<Music />)
@@ -165,10 +165,11 @@ describe('pages data loading', () => {
     expect(screen.getByText(/2014/)).toBeInTheDocument()
     expect(screen.getByText(/3:50/)).toBeInTheDocument()
     expect(screen.getAllByText(/Captain Drake recording studio/)).toHaveLength(2)
-    expect(screen.getAllByText('music.lyricsTitle')).toHaveLength(2)
-    expect(screen.getByText(/Du glaubst mich vollständig/)).toBeInTheDocument()
-    expect(screen.getByText(/Ich habe Schmerz/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'music.lyrics' })).not.toBeInTheDocument()
+    const lyricsLinks = screen.getAllByRole('link', { name: 'music.lyrics' })
+    expect(lyricsLinks).toHaveLength(2)
+    lyricsLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://vk.com/@derfmusic-teksty-pesen-derf')
+    })
   })
 
   it('does not replace a missing release title with the empty-catalog sentence', async () => {

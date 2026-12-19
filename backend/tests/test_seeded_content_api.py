@@ -119,7 +119,7 @@ def test_reseed_corrects_an_existing_release_row(client):
     assert _release_by_slug(repaired_ru, "SJMpv")["title"] == "Hideout"
 
 
-def test_song_catalogue_lists_published_titles_with_lyrics(client):
+def test_song_catalogue_lists_published_vk_metadata(client):
     response = client.get("/api/v1/content/songs")
     assert response.status_code == 200
     songs = response.json()
@@ -157,40 +157,20 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
     assert by_title["Ловец"]["is_live"] is True
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
-    vampire = by_title["Вампир"]
-    assert vampire["lyrics"]
-    assert vampire["lyrics"].startswith("Чтобы не сбиться с пути,")
-    assert "Я вампир." in vampire["lyrics"]
-    assert "просмотр" not in vampire["lyrics"]
-    studio_first_lines = {
-        "Вампир": "Чтобы не сбиться с пути,",
-        "Das Licht": "Hier kommt das Licht,",
-        "Existential Misery": "Fine on the surface but washed-out inside.",
-        "Hideout": "So many dangers around you...",
-        "Memory": "I",
-        "Over'n'Over": "Stay alone",
-        "Save Your Life": "Stop these dreams and keep your lies away from me",
-        "Schmerz": "Ich, ich bin verliebt, alter Narr, ich liebe sie,",
-        "Time of Requital": "Is it honest to sing with rifle drum?",
-        "Vollständig": "Ich führe dich wie der Rattenfänger,",
-        "You": "The Sun",
-    }
     hideout = by_title["Hideout"]
     assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
     assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
 
+    lyrics_article = "https://vk.com/@derfmusic-teksty-pesen-derf"
+    live_archive = "https://vkvideo.ru/@derfmusic/all"
     for song in songs:
-        assert "lyrics" in song
+        assert "lyrics" not in song
         assert song["source_url"]
         assert song["playback_url"]
         if song["is_live"]:
-            assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
-            assert not song["lyrics"]
+            assert song["source_url"] == live_archive
         else:
-            assert song["source_url"] == "https://vk.com/@derfmusic-teksty-pesen-derf"
-            assert song["lyrics"]
-            assert song["lyrics"].splitlines()[0] == studio_first_lines[song["title"]]
-            assert "vk.com" not in song["lyrics"]
+            assert song["source_url"] == lyrics_article
 
 
 def test_links_endpoint_returns_seeded_links(client):

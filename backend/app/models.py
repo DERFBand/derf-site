@@ -29,9 +29,9 @@ class ReleaseTranslation(SQLModel, table=True):
 class Song(SQLModel, table=True):
     """One published song in the public catalogue.
 
-    Titles stay as the band published them. Studio songs keep the published
-    lyric text in `lyrics`. `source_url` remains a credit for the VK article
-    or the VK Video archive.
+    Titles stay as the band published them. `source_url` points at the VK
+    lyric article or, for a live song, at the VK Video archive. The lyric
+    text itself stays on that published article.
     """
 
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -42,7 +42,6 @@ class Song(SQLModel, table=True):
     year_label: Optional[str] = None
     source_url: Optional[str] = None
     playback_url: Optional[str] = None
-    lyrics: Optional[str] = None
     duration: Optional[str] = None
     recording_credit: Optional[str] = None
     is_live: bool = Field(default=False, index=True)

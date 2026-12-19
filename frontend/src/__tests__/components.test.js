@@ -197,9 +197,36 @@ describe('components', () => {
     expect(heading).toBeInTheDocument()
     expect(heading).toHaveClass('tracking-[0.18em]')
     expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
     expect(screen.queryByText('sections.latestRelease')).not.toBeInTheDocument()
     expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
     expect(screen.queryByText('Rel')).not.toBeInTheDocument()
+  })
+
+  it('names the next concert in the hero and links to its page', () => {
+    render(
+      <Hero
+        latestRelease={{ title: 'Rel' }}
+        nextEvent={{
+          id: 7,
+          title: 'Underground Metal Fest XII',
+          venue: 'Ионотека',
+          city: 'Moscow',
+          start_at: '2026-12-30T19:00:00',
+        }}
+      />,
+    )
+    expect(screen.getByText('sections.nextShow')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Underground Metal Fest XII' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Underground Metal Fest XII' })).toHaveAttribute('href', '/shows/7')
+    expect(screen.getByText('Ионотека · Moscow')).toBeInTheDocument()
+    expect(screen.getByText('30 December 2026 at 19:00')).toBeInTheDocument()
+  })
+
+  it('keeps a shows link without inventing a concert when no next event is set', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={null} />)
+    expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
   })
 
   it('uses the concert photo instead of the logo placeholder', () => {

@@ -41,7 +41,7 @@ export default function ForumPostCard({
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <ForumAuthorName post={post} authorLabel={authorLabel} />
             {badgeKey ? (
-              <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-red-200">
+              <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-200">
                 {t(badgeKey)}
               </span>
             ) : null}
@@ -57,7 +57,7 @@ export default function ForumPostCard({
             </p>
           ) : null}
           {isOpener ? (
-            <p className="mt-1 text-xs font-semibold tracking-wide text-red-200/80">
+            <p className="mt-1 text-xs font-semibold text-red-200/80">
               {t('forum.threadOpener')}
             </p>
           ) : null}

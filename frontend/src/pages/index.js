@@ -97,7 +97,7 @@ export default function Home() {
         <title>{buildPageTitle(t('brand'), siteName)}</title>
       </Head>
 
-      <Hero latestRelease={latestRelease} backgroundImage={heroBackground} />
+      <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
@@ -131,7 +131,7 @@ export default function Home() {
             <div className="p-6">
               <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
               <h2 className="mt-3 text-2xl font-semibold text-white">
-                {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || t('empty.releases')}
+                {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease ? latestRelease.title : t('empty.releases')}
               </h2>
               {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(latestRelease.release_date, locale)}</p> : null}
               {embedSrc(latestRelease?.playback_url) ? (
@@ -159,17 +159,9 @@ export default function Home() {
               </div>
             ) : null}
             <div className="p-6">
-              <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
-              {nextShow?.id ? (
-                <Link href={`/shows/${nextShow.id}`} className="mt-3 block">
-                  <h2 className="text-2xl font-semibold text-white">{nextShow.title}</h2>
-                  <div className="mt-3 space-y-2 text-sm text-zinc-400">
-                    <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
-                    <p>{formatDate(nextShow.start_at, locale)}</p>
-                  </div>
-                </Link>
-              ) : (
+              {nextShow?.id ? null : (
                 <>
+                  <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
                   <h2 className="mt-3 text-2xl font-semibold text-white">
                     {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : nextShow?.title || t('empty.events')}
                   </h2>

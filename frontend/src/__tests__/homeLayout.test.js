@@ -79,7 +79,7 @@ describe('homepage layout', () => {
     expect(image.closest('a')).toBeNull()
     expect(image.parentElement).toHaveClass('aspect-[16/10]')
     const heading = screen.getByRole('heading', { name: 'Jamfest' })
-    expect(image.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: /Jamfest/ })).toHaveAttribute('href', '/shows/2')
   })

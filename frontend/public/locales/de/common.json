@@ -160,6 +160,8 @@
     "notFound": "Diese Seite wurde nicht gefunden."
   },
   "music": {
+    "back": "Zurück zur Musik",
+    "missing": "Dieser Song steht nicht im Katalog.",
     "language": "Sprache",
     "author": "Autor",
     "year": "Jahr",

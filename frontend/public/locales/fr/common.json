@@ -160,6 +160,8 @@
     "notFound": "Cette page est introuvable."
   },
   "music": {
+    "back": "Retour à la musique",
+    "missing": "Ce titre ne figure pas dans le catalogue.",
     "language": "Langue",
     "author": "Auteur",
     "year": "Année",

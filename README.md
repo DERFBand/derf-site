@@ -10,6 +10,7 @@ The pages that exist in `frontend/src/pages/` are:
 
 * Home (`/`)
 * Music and discography (`/music`)
+* Song detail (`/music/[slug]`)
 * Concerts (`/shows`)
 * Concert detail (`/shows/[id]`)
 * Press (`/press`)

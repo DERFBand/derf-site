@@ -173,6 +173,23 @@ def test_song_catalogue_lists_published_vk_metadata(client):
             assert song["source_url"] == lyrics_article
 
 
+def test_song_by_slug_returns_catalogue_row(client):
+    response = client.get("/api/v1/content/songs/vampir")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["slug"] == "vampir"
+    assert body["title"] == "Вампир"
+    assert body["language"] == "ru"
+
+
+def test_song_by_slug_returns_not_found_for_unknown_slug(client):
+    assert client.get("/api/v1/content/songs/not-in-catalogue").status_code == 404
+
+
+def test_song_by_slug_rejects_invalid_slug(client):
+    assert client.get("/api/v1/content/songs/Vampir").status_code == 404
+
+
 def test_links_endpoint_returns_seeded_links(client):
     response = client.get("/api/v1/content/links")
     assert response.status_code == 200

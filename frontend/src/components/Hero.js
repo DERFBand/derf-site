@@ -2,9 +2,25 @@ import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 
 import { HERO_CARD_PHOTO_URL, HERO_PHOTO_URL } from '../lib/heroPhoto'
+import { dateLocale } from '../lib/locale'
+import { formatShowDate } from '../lib/showTime'
 
-export default function Hero({ latestRelease, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL }) {
-  const { t } = useTranslation('common')
+function formatEventDate(value, locale) {
+  return formatShowDate(value, dateLocale(locale), {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL }) {
+  const { t, i18n } = useTranslation('common')
+  const locale = i18n.language || 'en-GB'
+  const showPlace = [nextEvent?.venue, nextEvent?.city].filter(Boolean).join(' · ')
+  const showDate = nextEvent?.start_at ? formatEventDate(nextEvent.start_at, locale) : ''
+  const showHref = nextEvent?.id ? `/shows/${nextEvent.id}` : null
   const releaseLink = latestRelease?.external_url || '/music'
   const releaseIsExternal = Boolean(latestRelease?.external_url)
   const photoUrl = backgroundImage || HERO_PHOTO_URL
@@ -33,6 +49,21 @@ export default function Hero({ latestRelease, backgroundImage = HERO_PHOTO_URL, 
             </h1>
             <p className="max-w-2xl text-base leading-7 text-zinc-300 sm:text-lg">{t('hero.body')}</p>
           </div>
+
+          {showHref ? (
+            <div className="rounded-3xl border border-white/10 bg-black/45 p-5 backdrop-blur-xl">
+              <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
+              <Link href={showHref} className="mt-3 block">
+                <h2 className="text-2xl font-semibold text-white">{nextEvent.title}</h2>
+              </Link>
+              {showPlace || showDate ? (
+                <div className="mt-3 space-y-1 text-sm leading-6 text-zinc-400">
+                  {showPlace ? <p>{showPlace}</p> : null}
+                  {showDate ? <p>{showDate}</p> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="flex flex-wrap gap-3">
             {releaseIsExternal ? (

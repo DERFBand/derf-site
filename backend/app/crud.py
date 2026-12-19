@@ -1061,7 +1061,7 @@ async def seed_default_content() -> None:
             "D.E.R.F. на Underground Metal Fest XII",
             "Ионотека",
             "2026-12-30T18:00:00",
-            image_url="/assets/gallery/photos/457239375.jpg",
+            image_url="/assets/gallery/photos/underground-metal-fest-xii.jpg",
             description_en=(
                 "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
                 "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "

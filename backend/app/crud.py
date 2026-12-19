@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.core.security import get_password_hash
 from app.media_seed import MEDIA_SEED
+from app.song_lyrics import PUBLISHED_SONG_LYRICS
 
 
 CATALOG_LANGS = ("de", "en", "ru", "fr")
@@ -80,6 +81,16 @@ async def create_user(user: User) -> User:
         await session.commit()
         await session.refresh(user)
         return user
+
+
+async def promote_superuser(user_id: int) -> None:
+    async with AsyncSessionLocal() as session:
+        user = await session.get(User, user_id)
+        if user is None:
+            return
+        user.is_superuser = True
+        session.add(user)
+        await session.commit()
 
 
 async def ensure_user(username: str, email: Optional[str], password: str, is_superuser: bool = False) -> User:
@@ -184,10 +195,12 @@ async def list_songs() -> List[dict]:
                 "author": song.author,
                 "year_label": song.year_label,
                 "source_url": song.source_url,
+                "lyrics": song.lyrics,
                 "duration": song.duration,
                 "recording_credit": song.recording_credit,
                 "is_live": song.is_live,
                 "sort_order": song.sort_order,
+                "image_url": song.image_url,
             }
             for song in result.all()
         ]
@@ -252,9 +265,33 @@ async def list_events(lang: Optional[str] = None) -> List[dict]:
                     "source_url": event.source_url,
                     "is_cancelled": event.is_cancelled,
                     "description": description,
+                    "image_url": event.image_url,
                 }
             )
         return items
+
+
+async def update_media_item(item_id: int, title: Optional[str], caption: Optional[str], is_featured: Optional[bool]) -> Optional[MediaItem]:
+    async with AsyncSessionLocal() as session:
+        item = await session.get(MediaItem, item_id)
+        if item is None:
+            return None
+        if title is not None:
+            item.title = title
+            item.alt_text = title
+        if caption is not None:
+            item.caption = caption
+        if is_featured is not None:
+            if is_featured:
+                featured = await session.exec(select(MediaItem).where(MediaItem.is_featured.is_(True)))
+                for other in featured.all():
+                    other.is_featured = False
+                    session.add(other)
+            item.is_featured = is_featured
+        session.add(item)
+        await session.commit()
+        await session.refresh(item)
+        return item
 
 
 async def save_media_item(item: MediaItem) -> MediaItem:
@@ -392,6 +429,7 @@ async def list_press_items(lang: Optional[str] = None) -> List[dict]:
                     "source": item.source,
                     "published_at": item.published_at.isoformat() if item.published_at else None,
                     "description": description,
+                    "image_url": item.image_url,
                 }
             )
         return items
@@ -422,6 +460,7 @@ def _show(
     title_fr: Optional[str] = None,
     description_de: Optional[str] = None,
     description_fr: Optional[str] = None,
+    image_url: Optional[str] = None,
 ) -> dict:
     """Build one concert seed with titles and city names in all four site languages."""
     return {
@@ -431,6 +470,7 @@ def _show(
         "start_at": start_at,
         "ticket_url": ticket_url,
         "source_url": source_url,
+        "image_url": image_url,
         "translations": {
             "en": {
                 "title": title_en,
@@ -485,8 +525,9 @@ RELEASE_CREDITS = {
 async def seed_default_content() -> None:
     """Insert or correct the public catalogue rows the site ships with.
 
-    A second run overwrites titles, covers, dates, and song fields that an
-    earlier seed left empty or wrong. Visitor-facing pages read those fields.
+    A second run overwrites titles, covers, dates, image_url values, and song
+    fields that an earlier seed left empty or wrong. Visitor-facing pages read
+    those fields.
     """
     release_seed = [
         {
@@ -522,6 +563,7 @@ async def seed_default_content() -> None:
             "author": "Alexey Dobrov",
             "year_label": "2003",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239185.jpg",
             "sort_order": 0,
         },
         {
@@ -530,6 +572,7 @@ async def seed_default_content() -> None:
             "language": "de",
             "author": "Alexey Dobrov",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239182.jpg",
             "sort_order": 1,
         },
         {
@@ -539,6 +582,7 @@ async def seed_default_content() -> None:
             "author": "Andrey Filippov",
             "year_label": "2022, 2025",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239186.jpg",
             "sort_order": 2,
         },
         {
@@ -550,6 +594,7 @@ async def seed_default_content() -> None:
             "source_url": LYRICS_ARTICLE_URL,
             "duration": "3:51",
             "recording_credit": STUDIO_RECORDING_CREDIT,
+            "image_url": "/assets/gallery/videos/vk-456239189.jpg",
             "sort_order": 3,
         },
         {
@@ -559,6 +604,7 @@ async def seed_default_content() -> None:
             "author": "Alexey Dobrov",
             "year_label": "2016",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239156.jpg",
             "sort_order": 4,
         },
         {
@@ -567,6 +613,7 @@ async def seed_default_content() -> None:
             "language": "en",
             "author": "Alexey Dobrov",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239139.jpg",
             "sort_order": 5,
         },
         {
@@ -576,6 +623,7 @@ async def seed_default_content() -> None:
             "author": "Alexey Dobrov",
             "year_label": "2014",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239188.jpg",
             "sort_order": 6,
         },
         {
@@ -584,6 +632,7 @@ async def seed_default_content() -> None:
             "language": "de,fr,en,ru",
             "author": "Alexey Dobrov",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239190.jpg",
             "sort_order": 7,
         },
         {
@@ -593,6 +642,7 @@ async def seed_default_content() -> None:
             "author": "Alexey Dobrov",
             "year_label": "2004",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239191.jpg",
             "sort_order": 8,
         },
         {
@@ -604,6 +654,7 @@ async def seed_default_content() -> None:
             "source_url": LYRICS_ARTICLE_URL,
             "duration": "3:50",
             "recording_credit": STUDIO_RECORDING_CREDIT,
+            "image_url": "/assets/gallery/videos/vk-456239183.jpg",
             "sort_order": 9,
         },
         {
@@ -613,6 +664,7 @@ async def seed_default_content() -> None:
             "author": "Alexey Dobrov",
             "year_label": "2020",
             "source_url": LYRICS_ARTICLE_URL,
+            "image_url": "/assets/gallery/videos/vk-456239144.jpg",
             "sort_order": 10,
         },
         {
@@ -620,6 +672,7 @@ async def seed_default_content() -> None:
             "title": "Ловец",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
+            "image_url": "/assets/gallery/videos/vk-456239187.jpg",
             "sort_order": 11,
         },
         {
@@ -627,6 +680,7 @@ async def seed_default_content() -> None:
             "title": "The Flood",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
+            "image_url": "/assets/gallery/videos/vk-456239184.jpg",
             "sort_order": 12,
         },
     ]
@@ -637,6 +691,7 @@ async def seed_default_content() -> None:
             "ГаражСарай",
             "2024-02-01T19:00:00",
             source_url="https://vk.com/event224271480",
+            image_url="/assets/gallery/videos/yt-m2gLL2wddSQ.jpg",
         ),
         _show(
             "Concert by D.E.R.F. at ГаражСарай",
@@ -644,6 +699,7 @@ async def seed_default_content() -> None:
             "ГаражСарай",
             "2024-05-25T19:00:00",
             source_url="http://www.heavymusic.ru/article/1009/",
+            image_url="/assets/gallery/photos/457239057.jpg",
         ),
         _show(
             "D.E.R.F. at JamFest in Money Honey",
@@ -651,6 +707,7 @@ async def seed_default_content() -> None:
             "Money Honey",
             "2024-10-27T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239075",
+            image_url="/assets/gallery/videos/vk-456239075.jpg",
         ),
         _show(
             "Concert by D.E.R.F. at Fish Fabrique Nouvelle",
@@ -658,6 +715,7 @@ async def seed_default_content() -> None:
             "Fish Fabrique Nouvelle",
             "2024-11-17T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239098",
+            image_url="/assets/gallery/videos/vk-456239098.jpg",
         ),
         _show(
             "D.E.R.F. in Money Honey",
@@ -665,6 +723,7 @@ async def seed_default_content() -> None:
             "Money Honey",
             "2024-12-15T19:30:00",
             source_url="http://www.heavymusic.ru/article/1009/",
+            image_url="/assets/gallery/photos/457239271.jpg",
         ),
         _show(
             "Concert by D.E.R.F. at ГаражСарай",
@@ -672,6 +731,7 @@ async def seed_default_content() -> None:
             "ГаражСарай",
             "2025-07-13T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239119",
+            image_url="/assets/gallery/videos/vk-456239119.jpg",
         ),
         _show(
             "D.E.R.F. in Money Honey",
@@ -679,6 +739,7 @@ async def seed_default_content() -> None:
             "Money Honey",
             "2025-08-24T20:20:00",
             source_url="https://vkvideo.ru/video-211531138_456239124",
+            image_url="/assets/gallery/videos/vk-456239124.jpg",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest 3.0",
@@ -686,6 +747,7 @@ async def seed_default_content() -> None:
             "Ионотека",
             "2025-10-01T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239128",
+            image_url="/assets/gallery/videos/vk-456239128.jpg",
         ),
         _show(
             "D.E.R.F. at Jam Fest in Money Honey",
@@ -693,6 +755,7 @@ async def seed_default_content() -> None:
             "Money Honey",
             "2025-10-26T20:20:00",
             source_url="https://vkvideo.ru/video-211531138_456239142",
+            image_url="/assets/gallery/videos/vk-456239142.jpg",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest IV",
@@ -700,6 +763,7 @@ async def seed_default_content() -> None:
             "Ионотека",
             "2025-12-04T18:30:00",
             source_url="https://vkvideo.ru/video-211531138_456239147",
+            image_url="/assets/gallery/videos/vk-456239147.jpg",
         ),
         _show(
             "D.E.R.F. at Underground Rock SPB Fest",
@@ -707,6 +771,7 @@ async def seed_default_content() -> None:
             "Ионотека",
             "2026-01-03T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239154",
+            image_url="/assets/gallery/videos/vk-456239154.jpg",
         ),
         _show(
             "D.E.R.F. at Jam Fest in Money Honey",
@@ -714,6 +779,7 @@ async def seed_default_content() -> None:
             "Money Honey",
             "2026-01-25T20:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239158",
+            image_url="/assets/gallery/videos/vk-456239158.jpg",
         ),
         _show(
             "D.E.R.F. at Underground Rock SPB Fest 3",
@@ -721,6 +787,7 @@ async def seed_default_content() -> None:
             "Ионотека",
             "2026-03-26T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239166",
+            image_url="/assets/gallery/videos/vk-456239166.jpg",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest VI",
@@ -728,6 +795,7 @@ async def seed_default_content() -> None:
             "Ионотека",
             "2026-05-01T18:00:00",
             source_url="https://vk.com/wall-211531138_368",
+            image_url="/assets/gallery/photos/457239503.jpg",
         ),
         _show(
             "D.E.R.F. at Wolfram Fest",
@@ -735,6 +803,7 @@ async def seed_default_content() -> None:
             "ГаражСарай",
             "2026-05-30T19:00:00",
             source_url="https://vk.com/wall-211531138_379",
+            image_url="/assets/gallery/photos/457239508.jpg",
         ),
         _show(
             "D.E.R.F. at Страсть Фест",
@@ -742,6 +811,7 @@ async def seed_default_content() -> None:
             "Ионотека",
             "2026-08-21T17:00:00",
             source_url="https://vk.com/wall-211531138_386",
+            image_url="/assets/gallery/videos/vk-456239181.jpg",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest XI",
@@ -749,6 +819,7 @@ async def seed_default_content() -> None:
             "Ионотека",
             "2026-11-15T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239191",
+            image_url="/assets/gallery/videos/vk-456239191.jpg",
         ),
         _show(
             "D.E.R.F. at Свежесть Фест, day 1",
@@ -756,6 +827,7 @@ async def seed_default_content() -> None:
             "Fish Fabrique Craft & Music Bar",
             "2026-12-19T19:00:00",
             ticket_url="https://vk.cc/d0pF1t",
+            image_url="/assets/gallery/photos/457239546.jpg",
             description_en=(
                 "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, "
                 "Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. "
@@ -795,6 +867,7 @@ async def seed_default_content() -> None:
             "D.E.R.F. на Underground Metal Fest XII",
             "Ионотека",
             "2026-12-30T18:00:00",
+            image_url="/assets/gallery/photos/457239375.jpg",
             description_en=(
                 "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
                 "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
@@ -815,6 +888,7 @@ async def seed_default_content() -> None:
             "kind": "article",
             "source": "VK",
             "published_at": "2025-09-22T00:36:25",
+            "image_url": "/assets/press/credits-post-1.jpg",
             "translations": {
                 "ru": "Благодарности пост №1",
                 "en": "Credits post No. 1",
@@ -827,6 +901,7 @@ async def seed_default_content() -> None:
             "kind": "article",
             "source": "VK",
             "published_at": "2025-07-17T22:30:43",
+            "image_url": "/assets/press/song-lyrics.jpg",
             "translations": {
                 "ru": "Тексты песен D.E.R.F.",
                 "en": "D.E.R.F. song lyrics",
@@ -839,6 +914,7 @@ async def seed_default_content() -> None:
             "kind": "interview",
             "source": "MUZSMI",
             "published_at": "2024-12-18T00:00:00",
+            "image_url": "/assets/press/muzsmi-four-languages.jpg",
             "translations": {
                 "ru": "Группа D.E.R.F. – 4 языка и 1 цель на троих",
                 "en": "D.E.R.F. – 4 languages and 1 goal for three",
@@ -851,6 +927,7 @@ async def seed_default_content() -> None:
             "kind": "interview",
             "source": "HeavyMusic.ru",
             "published_at": "2024-12-12T00:00:00",
+            "image_url": "/assets/press/heavymusic-room-for-everyone.jpg",
             "translations": {
                 "ru": "«Пространства хватит на всех!»",
                 "en": "There is room for everyone!",
@@ -863,6 +940,7 @@ async def seed_default_content() -> None:
             "kind": "article",
             "source": "VK",
             "published_at": "2024-12-02T02:19:46",
+            "image_url": "/assets/press/recording-real-rock-metal.jpg",
             "translations": {
                 "ru": "О записи «настоящего» рока/метала",
                 "en": "On recording \"real\" rock/metal",
@@ -934,10 +1012,12 @@ async def seed_default_content() -> None:
             song.author = seed.get("author")
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
+            song.lyrics = PUBLISHED_SONG_LYRICS.get(seed["slug"])
             song.duration = seed.get("duration")
             song.recording_credit = seed.get("recording_credit")
             song.is_live = seed.get("is_live", False)
             song.sort_order = seed["sort_order"]
+            song.image_url = seed.get("image_url")
             session.add(song)
             await session.commit()
 
@@ -969,6 +1049,7 @@ async def seed_default_content() -> None:
                     start_at=start_at,
                     ticket_url=seed.get("ticket_url"),
                     source_url=seed.get("source_url"),
+                    image_url=seed.get("image_url"),
                 )
                 session.add(event)
                 await session.commit()
@@ -980,6 +1061,7 @@ async def seed_default_content() -> None:
                 event.start_at = start_at
                 event.ticket_url = seed.get("ticket_url")
                 event.source_url = seed.get("source_url")
+                event.image_url = seed.get("image_url")
                 session.add(event)
                 await session.commit()
             for lang, fields in seed["translations"].items():
@@ -1024,6 +1106,7 @@ async def seed_default_content() -> None:
                     kind=seed["kind"],
                     source=seed["source"],
                     published_at=published_at,
+                    image_url=seed.get("image_url"),
                 )
                 session.add(item)
                 await session.commit()
@@ -1033,6 +1116,7 @@ async def seed_default_content() -> None:
                 item.kind = seed["kind"]
                 item.source = seed["source"]
                 item.published_at = published_at
+                item.image_url = seed.get("image_url")
                 session.add(item)
                 await session.commit()
             for lang, title in seed["translations"].items():

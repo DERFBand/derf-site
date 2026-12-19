@@ -28,8 +28,9 @@ class ReleaseTranslation(SQLModel, table=True):
 class Song(SQLModel, table=True):
     """One published song in the public catalogue.
 
-    Titles stay as the band published them. Lyric text is not stored here:
-    `source_url` points at the VK article or the VK Video archive.
+    Titles stay as the band published them. Studio songs keep the published
+    lyric text in `lyrics`. `source_url` remains a credit for the VK article
+    or the VK Video archive.
     """
 
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -39,10 +40,12 @@ class Song(SQLModel, table=True):
     author: Optional[str] = None
     year_label: Optional[str] = None
     source_url: Optional[str] = None
+    lyrics: Optional[str] = None
     duration: Optional[str] = None
     recording_credit: Optional[str] = None
     is_live: bool = Field(default=False, index=True)
     sort_order: int = Field(default=0, index=True)
+    image_url: Optional[str] = None
 
 
 class Event(SQLModel, table=True):
@@ -54,6 +57,7 @@ class Event(SQLModel, table=True):
     ticket_url: Optional[str] = None
     source_url: Optional[str] = None
     is_cancelled: bool = Field(default=False, index=True)
+    image_url: Optional[str] = None
     translations: List["EventTranslation"] = Relationship(back_populates="event")
 
 
@@ -90,6 +94,7 @@ class PressItem(SQLModel, table=True):
     source: Optional[str] = Field(default=None, index=True)
     published_at: Optional[datetime] = Field(default=None, index=True)
     description: Optional[str] = None
+    image_url: Optional[str] = None
     translations: List["PressItemTranslation"] = Relationship(back_populates="press_item")
 
 

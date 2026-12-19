@@ -1,6 +1,7 @@
 import { mediaSrc } from './mediaUrl'
 
 export const HERO_PHOTO_URL = '/assets/bg-hero.jpg'
+export const HERO_CARD_PHOTO_URL = '/assets/gallery/photos/457239530.jpg'
 
 const PLACEHOLDER_URL = '/assets/logo-placeholder.svg'
 

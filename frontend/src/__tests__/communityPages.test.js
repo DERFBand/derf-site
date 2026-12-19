@@ -42,12 +42,14 @@ jest.mock('../lib/forumApi', () => ({
 jest.mock('../lib/chatApi', () => ({
   LIVE_CHAT_ROOM: 'live',
   fetchChatMessages: jest.fn(),
+  sendChatMessage: jest.fn(),
   chatSocketUrl: jest.fn(() => 'ws://localhost:8000/api/v1/ws/live'),
 }))
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import Chat from '../pages/chat'
+import { sendChatMessage } from '../lib/chatApi'
 import Forum from '../pages/forum'
 import ForumThread from '../pages/forum/[id]'
 import Login from '../pages/login'
@@ -167,6 +169,7 @@ describe('community pages', () => {
   })
 
   it('loads chat history and stays on the websocket', async () => {
+    mockUser = { username: 'listener' }
     fetchChatMessages.mockResolvedValue([{ id: 1, content: 'hello live room', sent_at: '2026-01-01T10:00:00' }])
     render(<Chat />)
     await waitFor(() => expect(screen.getByText('hello live room')).toBeInTheDocument())
@@ -182,16 +185,15 @@ describe('community pages', () => {
     expect(socket.sent).toEqual(['from the page'])
   })
 
-  it('reconnects the chat websocket after it closes', async () => {
+  it('sends a chat message over HTTP when the websocket is closed', async () => {
+    mockUser = { username: 'listener' }
     fetchChatMessages.mockResolvedValue([])
+    sendChatMessage.mockResolvedValueOnce({ id: 3, content: 'posted without a socket' })
     render(<Chat />)
     await waitFor(() => expect(FakeSocket.instances).toHaveLength(1))
-    jest.useFakeTimers()
-    const first = FakeSocket.instances[0]
-    first.open()
-    first.close()
-    await jest.advanceTimersByTimeAsync(1000)
-    expect(FakeSocket.instances).toHaveLength(2)
-    jest.useRealTimers()
+    fireEvent.change(screen.getByLabelText('chat.placeholder'), { target: { value: 'posted without a socket' } })
+    fireEvent.click(screen.getByRole('button', { name: 'actions.send' }))
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledWith('live', 'posted without a socket'))
+    expect(screen.getByText('posted without a socket')).toBeInTheDocument()
   })
 })

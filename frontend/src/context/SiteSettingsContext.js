@@ -14,7 +14,6 @@ export function SiteSettingsProvider({ children }) {
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
-    if (!router.isReady) return
     let cancelled = false
     fetchSiteSettings(lang)
       .then((data) => {
@@ -22,7 +21,7 @@ export function SiteSettingsProvider({ children }) {
       })
       .catch((error) => console.error(error))
     return () => { cancelled = true }
-  }, [lang, router.isReady])
+  }, [lang])
 
   const contextValue = useMemo(() => ({
     values,

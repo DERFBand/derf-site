@@ -84,6 +84,34 @@ describe('homepage layout', () => {
     expect(screen.getByRole('link', { name: /Jamfest/ })).toHaveAttribute('href', '/shows/2')
   })
 
+  it('prints the latest release as a calendar date and keeps the next-show clock time', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: {
+        id: 1,
+        title: 'Vollständig',
+        release_date: '2025-08-15T00:00:00',
+      },
+      next_event: {
+        id: 2,
+        title: 'Jamfest',
+        venue: 'Club',
+        city: 'Town',
+        start_at: '2026-12-19T19:00:00',
+      },
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(screen.getByText('15 August 2025')).toBeInTheDocument()
+    expect(screen.queryByText(/00:00/)).not.toBeInTheDocument()
+    expect(screen.getByText('19 December 2026 at 19:00')).toBeInTheDocument()
+  })
+
   it('shows the latest release cover when cover_url is present', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: {

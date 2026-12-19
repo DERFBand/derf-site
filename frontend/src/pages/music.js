@@ -13,11 +13,7 @@ import { fetchReleases, fetchSongs } from '../lib/contentApi'
 import { formatSongLanguages } from '../lib/catalog'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
-
-function formatDate(value, locale) {
-  if (!value) return null
-  return new Intl.DateTimeFormat(dateLocale(locale), { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(value))
-}
+import { formatReleaseDate } from '../lib/releaseDate'
 
 const AUTHOR_KEYS = {
   'Alexey Dobrov': 'music.authors.alexeyDobrov',
@@ -91,7 +87,7 @@ export default function Music() {
               </div>
               <div className="p-5">
                 <h2 className="text-2xl font-semibold text-white">{release.title || t('empty.releases')}</h2>
-                {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(release.release_date, i18n.language || lang)}</p> : null}
+                {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(release.release_date, i18n.language || lang)}</p> : null}
                 {embedSrc(release.playback_url) ? (
                   <div className="mt-5">
                     <SiteEmbed url={release.playback_url} title={release.title || t('sections.music')} />

@@ -93,7 +93,8 @@
     "placeholder": "Write a message",
     "connected": "Connected to the live room.",
     "reconnecting": "Reconnecting to the live room…",
-    "polling": "Messages refresh on their own. The live connection is unavailable.",
+    "refreshing": "Messages refresh on their own.",
+    "loadFailed": "Messages could not be loaded.",
     "signInToPost": "Sign in to write in the chat."
   },
   "empty": {

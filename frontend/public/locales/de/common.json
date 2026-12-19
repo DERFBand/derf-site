@@ -94,7 +94,8 @@
     "placeholder": "Nachricht schreiben",
     "connected": "Mit dem Live-Raum verbunden.",
     "reconnecting": "Die Verbindung zum Live-Raum wird wiederhergestellt…",
-    "polling": "Die Nachrichten aktualisieren sich selbst. Die Live-Verbindung ist gerade nicht verfügbar.",
+    "refreshing": "Die Nachrichten aktualisieren sich selbst.",
+    "loadFailed": "Die Nachrichten konnten nicht geladen werden.",
     "signInToPost": "Melden Sie sich an, um im Chat zu schreiben."
   },
   "empty": {

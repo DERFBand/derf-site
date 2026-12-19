@@ -94,7 +94,8 @@
     "placeholder": "Écrire un message",
     "connected": "Connecté au salon en direct.",
     "reconnecting": "Reconnexion au salon en direct…",
-    "polling": "Les messages se mettent à jour tout seuls. La connexion en direct est indisponible.",
+    "refreshing": "Les messages se mettent à jour tout seuls.",
+    "loadFailed": "Les messages n'ont pas pu être chargés.",
     "signInToPost": "Connectez-vous pour écrire dans le chat."
   },
   "empty": {

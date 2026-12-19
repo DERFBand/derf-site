@@ -34,7 +34,10 @@ describe('site locales', () => {
     expect(localizedPath('/fr', 'ru')).toBe('/ru')
   })
 
-  it('builds absolute canonical URLs for each locale', () => {
+  it('builds absolute alternate URLs on the public site origin', () => {
+    expect(absoluteLocalizedUrl('/', 'de')).toBe('https://derfband.com/de')
+    expect(absoluteLocalizedUrl('/', 'en-GB')).toBe('https://derfband.com/')
+    expect(absoluteLocalizedUrl('/ru/shows', 'en-GB')).toBe('https://derfband.com/shows')
     expect(absoluteLocalizedUrl('/shows', 'ru')).toBe('https://derfband.com/ru/shows')
     expect(absoluteLocalizedUrl('/shows', 'en-GB')).toBe('https://derfband.com/shows')
     expect(absoluteLocalizedUrl('/en-GB/shows', 'en-GB')).toBe('https://derfband.com/shows')

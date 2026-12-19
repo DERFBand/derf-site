@@ -50,6 +50,7 @@ export default function Forum() {
     <>
       <Head>
         <title>{buildPageTitle(t('pages.forum'), siteName)}</title>
+        <meta name="robots" content="noindex" />
       </Head>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">

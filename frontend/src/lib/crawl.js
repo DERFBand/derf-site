@@ -1,4 +1,4 @@
-import { absoluteLocalizedUrl, DEFAULT_LOCALE, SITE_LOCALES, SITE_ORIGIN } from './locale'
+import { absoluteLocalizedUrl, SITE_LOCALES, SITE_ORIGIN } from './locale'
 
 const PUBLIC_PATHS = ['/', '/music', '/shows', '/media', '/press', '/forum', '/chat']
 
@@ -41,7 +41,7 @@ export function buildSitemapXml({ events = [], threads = [] } = {}) {
   const urls = []
   SITE_LOCALES.forEach((locale) => {
     paths.forEach((path) => {
-      urls.push(`  <url><loc>${escapeXml(absoluteLocalizedUrl(path, locale, DEFAULT_LOCALE))}</loc></url>`)
+      urls.push(`  <url><loc>${escapeXml(absoluteLocalizedUrl(path, locale))}</loc></url>`)
     })
   })
   return [

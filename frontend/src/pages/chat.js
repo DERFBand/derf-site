@@ -105,6 +105,7 @@ export default function Chat() {
     <>
       <Head>
         <title>{buildPageTitle(t('pages.chat'), siteName)}</title>
+        <meta name="robots" content="noindex" />
       </Head>
 
       <section className="mx-auto max-w-3xl px-4 py-12 md:px-6">

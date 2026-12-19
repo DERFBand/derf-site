@@ -113,6 +113,7 @@ export default function ForumThread() {
       <>
         <Head>
           <title>{buildPageTitle('404', siteName)}</title>
+          <meta name="robots" content="noindex" />
         </Head>
         <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
           <h1 className="font-heading text-5xl text-white md:text-6xl">404</h1>
@@ -126,6 +127,7 @@ export default function ForumThread() {
     <>
       <Head>
         <title>{buildPageTitle(thread?.title || t('pages.forum'), siteName)}</title>
+        <meta name="robots" content="noindex" />
       </Head>
 
       <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">

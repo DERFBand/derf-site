@@ -59,7 +59,7 @@
     "password": "Passwort",
     "welcome": "Angemeldet als",
     "guest": "Gastmodus",
-    "subtitle": "Melden Sie sich an, um die Besuchsübersicht zu öffnen.",
+    "subtitle": "Melden Sie sich mit Ihrem Konto an.",
     "failed": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie Benutzername und Passwort.",
     "registerFailed": "Die Registrierung ist fehlgeschlagen. Versuchen Sie einen anderen Benutzernamen.",
     "notAdmin": "Dieses Konto ist kein Administratorkonto.",

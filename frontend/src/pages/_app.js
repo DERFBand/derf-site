@@ -9,7 +9,7 @@ import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { AuthProvider } from '../context/AuthContext'
 import { SiteSettingsProvider, useSiteSettings } from '../context/SiteSettingsContext'
-import { DEFAULT_LOCALE, SITE_LOCALES, localizedPath } from '../lib/locale'
+import { DEFAULT_LOCALE, SITE_LOCALES, absoluteLocalizedUrl } from '../lib/locale'
 
 function AppShell({ Component, pageProps }) {
   const router = useRouter()
@@ -27,10 +27,10 @@ function AppShell({ Component, pageProps }) {
             key={locale}
             rel="alternate"
             hrefLang={locale}
-            href={localizedPath(router.asPath, locale, defaultLocale)}
+            href={absoluteLocalizedUrl(router.asPath, locale, defaultLocale)}
           />
         ))}
-        <link rel="alternate" hrefLang="x-default" href={localizedPath(router.asPath, defaultLocale, defaultLocale)} />
+        <link rel="alternate" hrefLang="x-default" href={absoluteLocalizedUrl(router.asPath, defaultLocale, defaultLocale)} />
         <link rel="icon" href="/favicon.ico" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

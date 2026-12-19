@@ -64,7 +64,6 @@
     "registerFailed": "Die Registrierung ist fehlgeschlagen. Versuchen Sie einen anderen Benutzernamen.",
     "notAdmin": "Dieses Konto ist kein Administratorkonto.",
     "vkLogin": "Mit VK anmelden",
-    "vkNotConfigured": "Die Anmeldung über VK ist noch nicht eingerichtet.",
     "vkFailed": "Die Anmeldung über VK ist fehlgeschlagen."
   },
   "forum": {

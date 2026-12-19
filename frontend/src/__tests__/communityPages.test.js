@@ -107,7 +107,10 @@ describe('community pages', () => {
     fireEvent.submit(screen.getByLabelText('auth.username').closest('form'))
     await waitFor(() => expect(login).toHaveBeenCalledWith('alex', 'secret123'))
     expect(push).toHaveBeenCalledWith('/')
-    await waitFor(() => expect(screen.getByText('auth.vkNotConfigured')).toBeInTheDocument())
+    await waitFor(() => {
+      expect(screen.queryByText('auth.vkNotConfigured')).not.toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'auth.vkLogin' })).not.toBeInTheDocument()
+    })
   })
 
   it('offers VK sign-in when the app is configured', async () => {

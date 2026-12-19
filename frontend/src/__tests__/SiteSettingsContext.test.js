@@ -43,6 +43,7 @@ describe('SiteSettingsContext', () => {
       expect(screen.getByText('DERF')).toBeInTheDocument()
       expect(screen.getByText('Band website')).toBeInTheDocument()
     })
+    expect(fetchSiteSettings).toHaveBeenCalledWith('ru')
   })
 
   it('falls back to the translated suffix and description', async () => {

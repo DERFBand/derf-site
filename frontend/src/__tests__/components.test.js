@@ -55,6 +55,13 @@ describe('components', () => {
     expect(screen.queryByText('actions.tickets')).not.toBeInTheDocument()
   })
 
+  it('uses the concert photo instead of the logo placeholder', () => {
+    const { container } = render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={{ title: 'Event' }} />)
+    const painted = Array.from(container.querySelectorAll('[style]')).map((node) => node.getAttribute('style') || '')
+    expect(painted.some((style) => style.includes('/assets/bg-hero.jpg'))).toBe(true)
+    expect(painted.some((style) => style.includes('logo-placeholder'))).toBe(false)
+  })
+
   it('renders a ticket link on the next show when the band published one', () => {
     render(
       <Hero

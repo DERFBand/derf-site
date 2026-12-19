@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 
+import { HERO_PHOTO_URL } from '../lib/heroPhoto'
+
 function formatReleaseDate(value, locale) {
   if (!value) return null
   const date = new Date(value)
@@ -20,7 +22,7 @@ function formatEventDate(value, locale) {
   }).format(date)
 }
 
-export default function Hero({ latestRelease, nextEvent, backgroundImage }) {
+export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_PHOTO_URL }) {
   const { t, i18n } = useTranslation('common')
   const locale = i18n.language || 'en'
   const releaseTitle = latestRelease?.title || latestRelease?.slug || t('empty.releases')
@@ -33,7 +35,7 @@ export default function Hero({ latestRelease, nextEvent, backgroundImage }) {
     <section
       className="relative isolate overflow-hidden border-b border-white/8"
       style={{
-        backgroundImage: backgroundImage ? `url(${backgroundImage})` : 'linear-gradient(180deg, rgba(10,10,10,0.98) 0%, rgba(8,8,8,0.96) 100%)',
+        backgroundImage: `url(${backgroundImage || HERO_PHOTO_URL})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
@@ -114,7 +116,7 @@ export default function Hero({ latestRelease, nextEvent, backgroundImage }) {
             <div className="aspect-[3/4] overflow-hidden rounded-[1.5rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/0">
               <div
                 className="h-full w-full bg-cover bg-center"
-                style={{ backgroundImage: backgroundImage ? `url(${backgroundImage})` : 'linear-gradient(180deg, rgba(24,24,27,1) 0%, rgba(9,9,11,1) 100%)' }}
+                style={{ backgroundImage: `url(${backgroundImage || HERO_PHOTO_URL})` }}
               />
             </div>
             <div className="mt-4 flex items-center justify-between text-sm text-zinc-400">

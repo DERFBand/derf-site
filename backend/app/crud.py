@@ -453,13 +453,13 @@ async def seed_default_content() -> None:
         {
             "media_type": "photo",
             "source": "local",
-            "url": "/assets/logo-placeholder.svg",
-            "thumbnail_url": "/assets/logo-placeholder.svg",
-            "title": "D.E.R.F. Live",
-            "alt_text": "D.E.R.F. live performance",
-            "caption": "Live performance",
-            "lang": "en",
-            "is_featured": False,
+            "url": "/assets/bg-hero.jpg",
+            "thumbnail_url": "/assets/bg-hero.jpg",
+            "title": "D.E.R.F. at Jamfest",
+            "alt_text": "D.E.R.F. performing at Jamfest",
+            "caption": "Jamfest",
+            "lang": None,
+            "is_featured": True,
         },
     ]
     site_link_seed = [
@@ -559,11 +559,23 @@ async def seed_default_content() -> None:
                 session.add(translation)
                 await session.commit()
 
+        placeholder_rows = await session.exec(
+            select(MediaItem).where(MediaItem.url == "/assets/logo-placeholder.svg")
+        )
+        for placeholder in placeholder_rows.all():
+            await session.delete(placeholder)
+        await session.commit()
+
         for seed in media_seed:
-            result = await session.exec(select(MediaItem).where(MediaItem.url == seed["url"], MediaItem.lang == seed["lang"]))
+            result = await session.exec(select(MediaItem).where(MediaItem.url == seed["url"]))
             item = result.first()
             if not item:
                 session.add(MediaItem(**seed))
+                await session.commit()
+            elif not item.is_featured:
+                item.is_featured = True
+                item.lang = seed["lang"]
+                session.add(item)
                 await session.commit()
 
         for seed in site_link_seed:

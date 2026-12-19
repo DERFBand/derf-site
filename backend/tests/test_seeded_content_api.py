@@ -27,14 +27,17 @@ def test_links_endpoint_returns_seeded_links(client):
     assert {"vk", "youtube", "vk-video", "bandlink"}.issubset(keys)
 
 
-def test_media_endpoint_respects_lang_filter(client):
+def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
     en_response = client.get("/api/v1/media/list", params={"lang": "en"})
     ru_response = client.get("/api/v1/media/list", params={"lang": "ru"})
 
     assert en_response.status_code == 200
     assert ru_response.status_code == 200
-    assert len(en_response.json()) >= 1
-    assert len(ru_response.json()) == 0
+    for payload in (en_response.json(), ru_response.json()):
+        urls = {item["url"] for item in payload}
+        assert "/assets/bg-hero.jpg" in urls
+        assert "/assets/logo-placeholder.svg" not in urls
+        assert any(item["is_featured"] for item in payload)
 
 
 def _event_starting(events, start_at: str) -> dict:

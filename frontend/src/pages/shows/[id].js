@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import { useSiteSettings } from '../../context/SiteSettingsContext'
+import { API_BASE_URL } from '../../lib/api'
 import { fetchEvents } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
 import { buildPageTitle } from '../../lib/pageTitle'
@@ -108,6 +109,20 @@ export async function getServerSideProps({ params, locale }) {
   if (!showId || !/^\d+$/.test(String(showId))) {
     return { notFound: true }
   }
+
+  try {
+    const lang = catalogLang(locale || DEFAULT_LOCALE)
+    const response = await fetch(`${API_BASE_URL}/api/v1/events?lang=${encodeURIComponent(lang)}`)
+    if (response.ok) {
+      const events = await response.json()
+      if (Array.isArray(events) && !events.some((item) => String(item.id) === String(showId))) {
+        return { notFound: true }
+      }
+    }
+  } catch {
+    // The page still loads when the API is unreachable; the client fetch then decides.
+  }
+
   return {
     props: {
       ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),

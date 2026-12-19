@@ -260,8 +260,18 @@ describe('pages data loading', () => {
   it('loads and renders media', async () => {
     fetchMediaList.mockResolvedValueOnce([{ id: 1, media_type: 'photo' }])
     render(<Media />)
-    await waitFor(() => expect(fetchMediaList).toHaveBeenCalled())
+    await waitFor(() => expect(fetchMediaList).toHaveBeenCalledWith({ lang: 'en' }))
     expect(screen.getByText('media:1')).toBeInTheDocument()
+  })
+
+  it('shows the album name the catalogue returned for the page language', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      { id: 1, media_type: 'photo', title: 'Posters', source_id: '457239080' },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Posters' })).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Posters' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Афиши' })).not.toBeInTheDocument()
   })
 
   it('drops the photo cards when the video filter is selected', async () => {

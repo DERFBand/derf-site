@@ -16,6 +16,19 @@ describe('sortMedia', () => {
     expect(mediaDate({ title: 'Fish Fabrique, 2024 11 17' })).toBe('2024-11-17')
   })
 
+  it('keeps album dates after the title follows the page language', () => {
+    expect(mediaDate({ title: 'Musicians of D.E.R.F.' })).toBe('2024-06-01')
+    expect(mediaDate({ title: 'Музыканты группы D.E.R.F.' })).toBe('2024-06-01')
+    expect(mediaDate({ title: 'Musiker der Band D.E.R.F.' })).toBe('2024-06-01')
+    expect(mediaDate({ title: 'Musiciens du groupe D.E.R.F.' })).toBe('2024-06-01')
+    expect(mediaDate({ title: 'D.E.R.F. at Jamfest' })).toBe('2024-10-27')
+    expect(mediaDate({ title: 'D.E.R.F. на Jamfest' })).toBe('2024-10-27')
+    expect(mediaDate({ title: 'D.E.R.F. beim Jamfest' })).toBe('2024-10-27')
+    expect(mediaDate({ title: 'D.E.R.F. au Jamfest' })).toBe('2024-10-27')
+    expect(mediaDate({ title: 'GarageSarai concert 01.02.2024' })).toBe('2024-02-01')
+    expect(mediaDate({ title: 'Концертный зал Money Honey 2024-10-27' })).toBe('2024-10-27')
+  })
+
   it('lists each album once, newest album first', () => {
     expect(albumTitles([
       { title: 'Концерт ГаражСарай 01.02.2024', source_id: '10' },

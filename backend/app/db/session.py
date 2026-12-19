@@ -111,6 +111,11 @@ def _ensure_forum_archive_schema(sync_conn) -> None:
         sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_post_vk_comment_id ON post (vk_comment_id)"))
 
 
+def _ensure_media_catalog_schema(sync_conn) -> None:
+    """Add album_key when mediaitem already exists from an older deployment."""
+    _add_column_if_missing(sync_conn, "mediaitem", "album_key", "album_key VARCHAR")
+
+
 def _ensure_user_email_unique(sync_conn) -> None:
     """Add a unique index on user.email when the table already exists.
 
@@ -136,5 +141,6 @@ async def init_db():
         await conn.run_sync(_ensure_event_translation_city)
         await conn.run_sync(_ensure_song_lyrics)
         await conn.run_sync(_ensure_catalog_image_url_columns)
+        await conn.run_sync(_ensure_media_catalog_schema)
         await conn.run_sync(_ensure_user_email_unique)
         await conn.run_sync(_ensure_forum_archive_schema)

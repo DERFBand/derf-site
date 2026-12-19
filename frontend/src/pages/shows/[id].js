@@ -8,7 +8,7 @@ import { useSiteSettings } from '../../context/SiteSettingsContext'
 import { fetchEvents } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
 import { buildPageTitle } from '../../lib/pageTitle'
-import { formatShowDate } from '../../lib/showTime'
+import { formatShowDate, offersShowTickets } from '../../lib/showTime'
 
 function formatDate(value, locale) {
   return formatShowDate(value, dateLocale(locale), {
@@ -55,7 +55,7 @@ export default function ShowDetails({ event, failed }) {
               {place ? <p className="mt-4 text-base text-zinc-300">{place}</p> : null}
               {event.description ? <p className="mt-5 max-w-3xl text-base leading-7 text-zinc-300">{event.description}</p> : null}
               <div className="mt-6 flex flex-wrap gap-3">
-                {event.ticket_url ? (
+                {offersShowTickets(event) ? (
                   <a href={event.ticket_url} target="_blank" rel="noreferrer" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
                     {t('actions.tickets')}
                   </a>

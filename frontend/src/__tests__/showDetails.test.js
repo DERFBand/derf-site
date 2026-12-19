@@ -41,7 +41,13 @@ const concert = {
 describe('show details', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date('2026-12-19T15:00:00.000Z'))
     document.querySelectorAll('title').forEach((node) => node.remove())
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   function pageTitle() {
@@ -58,6 +64,18 @@ describe('show details', () => {
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
     expect(pageTitle()).toBe('Свежесть Фест — D.E.R.F.')
+  })
+
+  it('keeps the concert facts and hides tickets after the start', () => {
+    jest.setSystemTime(new Date('2026-12-19T17:00:00.000Z'))
+    render(<ShowDetails event={concert} failed={false} />)
+
+    expect(screen.getByRole('heading', { name: 'Свежесть Фест' })).toBeInTheDocument()
+    expect(screen.getByText('19 декабря 2026 г. в 19:00')).toBeInTheDocument()
+    expect(screen.getByText('Fish Fabrique Craft & Music Bar · Санкт-Петербург')).toBeInTheDocument()
+    expect(screen.getByText('Вход через арку на Лиговском проспекте, 53.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'actions.tickets' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
   })
 
   it('keeps the list title when the concert is not in the catalogue', () => {

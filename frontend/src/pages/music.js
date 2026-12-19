@@ -46,7 +46,12 @@ export default function Music({
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('sections.music'), siteName)} />
+      <PageHead
+        title={buildPageTitle(t('sections.music'), siteName)}
+        locale={i18n.language}
+        defaultLocale={DEFAULT_LOCALE}
+        path="/music"
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

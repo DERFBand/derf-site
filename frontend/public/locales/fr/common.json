@@ -116,7 +116,7 @@
   },
   "footer": {
     "rights": "Tous droits réservés.",
-    "copyright": "© {{year}} {{brand}}. Tous droits réservés.",
+    "copyright": "© {{year}} {{brand}} {{rights}}",
     "social": "Liens officiels",
     "analytics": "Les pages vues sont comptées sur ce site.",
     "stats": "Relevé des visites"

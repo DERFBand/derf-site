@@ -21,7 +21,7 @@ The app uses the Next.js Pages Router. Pages are JavaScript modules under `src/p
 
 ```
 src/
-  pages/        # routes: index, music, shows, press, media, login, stats
+  pages/        # routes: index, music, shows, press, media, forum, chat, login, stats
   components/   # reusable UI
   context/      # auth and site settings
   lib/          # API helpers
@@ -87,15 +87,23 @@ The development server listens on port 3000.
 
 * photos and videos from `/api/v1/media/list`
 
+### Forum (`/forum`, `/forum/[id]`)
+
+* thread list from `GET /api/v1/forum/threads`
+* posts and replies on `GET /api/v1/forum/threads/{id}/posts` (a missing thread is a 404)
+
+### Live chat (`/chat`)
+
+* room history from `GET /api/v1/chat/messages/{room}`
+* live messages on `WS /api/v1/ws/{room}`
+
 ### Login (`/login`)
 
-* JWT login against `/api/v1/auth/login`
+* sign-in and registration through `AuthContext` against `/api/v1/auth/login` and `/api/v1/auth/register`
 
 ### Statistics (`/stats`)
 
 * visit summary for a signed-in administrator
-
-The header also links to `/forum` and `/chat`. Those page modules are not in this tree.
 
 ---
 

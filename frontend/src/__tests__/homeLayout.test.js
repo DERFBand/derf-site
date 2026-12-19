@@ -121,4 +121,20 @@ describe('homepage layout', () => {
     await waitFor(() => expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg'))
     expect(screen.getByText('Schmerz')).toBeInTheDocument()
   })
+
+  it('links the community shortcuts to the forum and live chat pages', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: null,
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'sections.forum' })).toHaveAttribute('href', '/forum'))
+    expect(screen.getByRole('link', { name: 'sections.chat' })).toHaveAttribute('href', '/chat')
+  })
 })

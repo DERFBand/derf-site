@@ -5,15 +5,19 @@ import { useTranslation } from 'next-i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
+import SongList from '../components/SongList'
 import { useSiteSettings } from '../context/SiteSettingsContext'
+import { categoryLabel } from '../lib/catalog'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
 import { heroPhotoUrl } from '../lib/heroPhoto'
+import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function formatDate(value, locale) {
   if (!value) return ''
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -28,26 +32,47 @@ export default function Home() {
   const { siteName } = useSiteSettings()
   const [home, setHome] = useState(null)
   const [featuredMedia, setFeaturedMedia] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [homeLoading, setHomeLoading] = useState(true)
+  const [mediaLoading, setMediaLoading] = useState(true)
+  const [homeFailed, setHomeFailed] = useState(false)
+  const [mediaFailed, setMediaFailed] = useState(false)
 
-  const lang = router.locale || 'en'
+  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
     if (!router.isReady) return
     let cancelled = false
-    setLoading(true)
+    setHomeLoading(true)
+    setMediaLoading(true)
+    setHomeFailed(false)
+    setMediaFailed(false)
 
-    Promise.all([fetchHomeContent(lang), fetchMediaList({ featured_only: true })])
-      .then(([homeData, mediaData]) => {
+    fetchHomeContent(lang)
+      .then((homeData) => {
         if (cancelled) return
         setHome(homeData)
-        setFeaturedMedia(mediaData)
       })
-      .catch((error) => {
-        console.error(error)
+      .catch(() => {
+        if (cancelled) return
+        setHome(null)
+        setHomeFailed(true)
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setHomeLoading(false)
+      })
+
+    fetchMediaList({ featured_only: true, lang })
+      .then((mediaData) => {
+        if (cancelled) return
+        setFeaturedMedia(mediaData)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setFeaturedMedia([])
+        setMediaFailed(true)
+      })
+      .finally(() => {
+        if (!cancelled) setMediaLoading(false)
       })
 
     return () => { cancelled = true }
@@ -68,13 +93,21 @@ export default function Home() {
         <title>{buildPageTitle(t('brand'), siteName)}</title>
       </Head>
 
-      <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
+      <Hero
+        latestRelease={latestRelease}
+        nextEvent={nextShow}
+        backgroundImage={heroBackground}
+        loading={homeLoading}
+        loadError={homeFailed}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="grid gap-5 lg:grid-cols-3">
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
-            <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.latestRelease')}</div>
-            <h2 className="mt-3 text-2xl font-semibold text-white">{latestRelease?.title || latestRelease?.slug || t('empty.releases')}</h2>
+            <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
+            <h2 className="mt-3 text-2xl font-semibold text-white">
+              {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || latestRelease?.slug || t('empty.releases')}
+            </h2>
             {latestRelease?.description ? <p className="mt-3 text-sm leading-6 text-zinc-400">{latestRelease.description}</p> : null}
             {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(latestRelease.release_date, locale)}</p> : null}
             {latestRelease?.external_url ? (
@@ -85,8 +118,10 @@ export default function Home() {
           </article>
 
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
-            <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.nextShow')}</div>
-            <h2 className="mt-3 text-2xl font-semibold text-white">{nextShow?.title || t('empty.events')}</h2>
+            <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
+            <h2 className="mt-3 text-2xl font-semibold text-white">
+              {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : nextShow?.title || t('empty.events')}
+            </h2>
             {nextShow ? (
               <div className="mt-3 space-y-2 text-sm text-zinc-400">
                 <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
@@ -106,18 +141,25 @@ export default function Home() {
           </article>
 
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
-            <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.featuredMedia')}</div>
+            <div className="text-xs text-zinc-500">{t('sections.featuredMedia')}</div>
             <div className="mt-3 space-y-4">
               {featuredMedia.slice(0, 3).map((item) => (
                 <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]">
-                  <img src={item.thumbnail_url || item.url} alt={item.title || item.alt_text || 'Media'} className="h-20 w-20 rounded-xl object-cover" />
+                  <img src={item.thumbnail_url || item.url} alt={item.title || item.alt_text || t('fallback.media')} className="h-20 w-20 rounded-xl object-cover" />
                   <div>
-                    <div className="text-xs uppercase tracking-[0.22em] text-zinc-500">{item.media_type}</div>
-                    <div className="mt-1 text-sm font-semibold text-white">{item.title || item.alt_text || item.caption || 'Media'}</div>
+                    <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
+                    <div className="mt-1 text-sm font-semibold text-white">{item.title || item.alt_text || item.caption || t('fallback.media')}</div>
                   </div>
                 </a>
               ))}
-              {!featuredMedia.length && !loading ? <p className="text-sm text-zinc-400">{t('empty.media')}</p> : null}
+              <CatalogStatus
+                loading={mediaLoading}
+                failed={mediaFailed}
+                empty={!featuredMedia.length}
+                loadingLabel={t('status.loading')}
+                failedLabel={t('status.failed')}
+                emptyLabel={t('empty.media')}
+              />
             </div>
           </article>
         </div>
@@ -136,17 +178,26 @@ export default function Home() {
               {(home?.press_items || []).slice(0, 4).map((item) => (
                 <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="block rounded-2xl border border-white/8 bg-black/20 p-4 transition hover:border-red-500/25 hover:bg-white/[0.04]">
                   <div className="text-sm font-semibold text-white">{item.title || item.url}</div>
-                  <div className="mt-1 text-xs uppercase tracking-[0.22em] text-zinc-500">{item.kind}</div>
+                  <div className="mt-1 text-xs text-zinc-500">{categoryLabel(t, item.kind)}</div>
                   {item.description ? <p className="mt-2 text-sm leading-6 text-zinc-400">{item.description}</p> : null}
                 </a>
               ))}
-              {!home?.press_items?.length && !loading ? <p className="text-sm text-zinc-400">{t('empty.press')}</p> : null}
+              <CatalogStatus
+                loading={homeLoading}
+                failed={homeFailed}
+                empty={!home?.press_items?.length}
+                loadingLabel={t('status.loading')}
+                failedLabel={t('status.failed')}
+                emptyLabel={t('empty.press')}
+              />
             </div>
           </div>
 
           <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <h2 className="text-2xl font-semibold text-white">{t('sections.music')}</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{t('hero.body')}</p>
+            <h3 className="mt-6 text-sm font-semibold text-white">{t('sections.songs')}</h3>
+            <SongList />
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/music" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
                 {t('sections.music')}
@@ -168,7 +219,7 @@ export default function Home() {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

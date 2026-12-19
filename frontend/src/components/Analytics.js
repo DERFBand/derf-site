@@ -13,9 +13,9 @@ import {
 export default function Analytics() {
   const router = useRouter()
   const pathRef = useRef('/')
-  const localeRef = useRef(router.locale || 'en')
+  const localeRef = useRef(router.locale || 'en-GB')
   const lastHit = useRef({ key: '', at: 0 })
-  localeRef.current = router.locale || 'en'
+  localeRef.current = router.locale || 'en-GB'
 
   useEffect(() => {
     if (!router.isReady) return undefined

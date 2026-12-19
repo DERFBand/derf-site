@@ -1,4 +1,5 @@
 import Head from 'next/head'
+import { useRouter } from 'next/router'
 import { appWithTranslation } from 'next-i18next'
 import nextI18NextConfig from '../../next-i18next.config'
 
@@ -8,9 +9,12 @@ import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { AuthProvider } from '../context/AuthContext'
 import { SiteSettingsProvider, useSiteSettings } from '../context/SiteSettingsContext'
+import { DEFAULT_LOCALE, SITE_LOCALES, localizedPath } from '../lib/locale'
 
 function AppShell({ Component, pageProps }) {
+  const router = useRouter()
   const { siteName, siteTitleSuffix, siteDescription } = useSiteSettings()
+  const defaultLocale = router.defaultLocale || DEFAULT_LOCALE
 
   return (
     <>
@@ -18,6 +22,15 @@ function AppShell({ Component, pageProps }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0b0b0b" />
         <meta name="description" content={siteDescription} />
+        {SITE_LOCALES.map((locale) => (
+          <link
+            key={locale}
+            rel="alternate"
+            hrefLang={locale}
+            href={localizedPath(router.asPath, locale, defaultLocale)}
+          />
+        ))}
+        <link rel="alternate" hrefLang="x-default" href={localizedPath(router.asPath, defaultLocale, defaultLocale)} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />

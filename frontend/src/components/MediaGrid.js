@@ -1,12 +1,17 @@
+import { useTranslation } from 'next-i18next'
+
+import { categoryLabel } from '../lib/catalog'
+
 export default function MediaGrid({ items = [] }) {
+  const { t } = useTranslation('common')
   if (!items.length) return null
 
   return (
     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((item) => {
         const src = item.thumbnail_url || item.url
-        const title = item.title || item.alt_text || item.caption || 'Media'
-        const badge = (item.media_type || 'media').toUpperCase()
+        const title = item.title || item.alt_text || item.caption || t('fallback.media')
+        const badge = categoryLabel(t, item.media_type || 'media')
 
         return (
           <a
@@ -24,7 +29,7 @@ export default function MediaGrid({ items = [] }) {
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-              <span className="absolute left-4 top-4 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-zinc-100 backdrop-blur">
+              <span className="absolute left-4 top-4 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-[11px] font-semibold text-zinc-100 backdrop-blur">
                 {badge}
               </span>
             </div>

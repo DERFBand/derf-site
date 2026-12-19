@@ -4,13 +4,16 @@ import { useTranslation } from 'next-i18next'
 import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import CatalogStatus from '../components/CatalogStatus'
+import SongList from '../components/SongList'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases } from '../lib/contentApi'
+import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function formatDate(value, locale) {
   if (!value) return null
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(value))
+  return new Intl.DateTimeFormat(dateLocale(locale), { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(value))
 }
 
 export default function Music() {
@@ -18,13 +21,29 @@ export default function Music() {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const [releases, setReleases] = useState([])
-  const lang = router.locale || 'en'
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
     if (!router.isReady) return
+    let cancelled = false
+    setLoading(true)
+    setFailed(false)
     fetchReleases(lang)
-      .then((data) => setReleases(data))
-      .catch((error) => console.error(error))
+      .then((data) => {
+        if (!cancelled) setReleases(data)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReleases([])
+          setFailed(true)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => { cancelled = true }
   }, [lang, router.isReady])
 
   const primaryRelease = releases[0] || null
@@ -38,12 +57,17 @@ export default function Music() {
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.music')}</div>
+            <div className="text-xs text-zinc-500">{t('brand')}</div>
             <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('sections.music')}</h1>
           </div>
           <a href={primaryRelease?.external_url || '/music'} target={primaryRelease?.external_url ? '_blank' : undefined} rel={primaryRelease?.external_url ? 'noreferrer' : undefined} className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-5 py-3 text-sm font-semibold text-white">
             {t('actions.openRelease')}
           </a>
+        </div>
+
+        <div className="mt-8">
+          <h2 className="text-2xl font-semibold text-white">{t('sections.songs')}</h2>
+          <SongList />
         </div>
 
         <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -53,7 +77,7 @@ export default function Music() {
                 {release.cover_url ? <img src={release.cover_url} alt={release.title || release.slug} className="h-full w-full object-cover" /> : null}
               </div>
               <div className="p-5">
-                <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{release.slug}</div>
+                <div className="text-xs text-zinc-500">{release.slug}</div>
                 <h2 className="mt-2 text-2xl font-semibold text-white">{release.title || release.slug}</h2>
                 {release.description ? <p className="mt-3 text-sm leading-6 text-zinc-400">{release.description}</p> : null}
                 {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(release.release_date, i18n.language || lang)}</p> : null}
@@ -67,7 +91,14 @@ export default function Music() {
               </div>
             </article>
           ))}
-          {!releases.length ? <p className="text-sm text-zinc-400">{t('empty.releases')}</p> : null}
+          <CatalogStatus
+            loading={loading}
+            failed={failed}
+            empty={!releases.length}
+            loadingLabel={t('status.loading')}
+            failedLabel={t('status.failed')}
+            emptyLabel={t('empty.releases')}
+          />
         </div>
       </section>
     </>
@@ -77,7 +108,7 @@ export default function Music() {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

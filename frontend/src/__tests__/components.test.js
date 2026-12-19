@@ -4,7 +4,7 @@ jest.mock('next-i18next', () => ({
 
 jest.mock('next/router', () => ({
   useRouter: () => ({
-    locale: 'en',
+    locale: 'en-GB',
     pathname: '/music',
     asPath: '/music',
     push: jest.fn(),
@@ -82,5 +82,20 @@ describe('components', () => {
     const img = screen.getByRole('img')
     fireEvent.error(img)
     expect(screen.getByText('brand')).toBeInTheDocument()
+  })
+
+  it('shows language endonyms in the header', () => {
+    render(<Header />)
+    expect(screen.getByRole('link', { name: 'Deutsch' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'English' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Русский' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Français' })).toBeInTheDocument()
+  })
+
+  it('does not treat a loading hero as an empty catalog', () => {
+    render(<Hero loading />)
+    expect(screen.getAllByText('status.loading').length).toBeGreaterThan(0)
+    expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
+    expect(screen.queryByText('empty.events')).not.toBeInTheDocument()
   })
 })

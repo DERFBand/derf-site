@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import os
+
+if not os.environ.get("SECRET_KEY"):
+    os.environ["SECRET_KEY"] = "smoke-test-secret-key"
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -13,7 +18,13 @@ def main() -> None:
 
         home = client.get("/api/v1/content/home", params={"lang": "en"})
         assert home.status_code == 200
-        assert home.json().get("latest_release") is not None
+        latest = home.json().get("latest_release")
+        assert latest is not None
+        assert latest.get("title") == "Vollständig"
+
+        songs = client.get("/api/v1/content/songs")
+        assert songs.status_code == 200
+        assert len(songs.json()) == 13
 
         links = client.get("/api/v1/content/links")
         assert links.status_code == 200

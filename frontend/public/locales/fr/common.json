@@ -1,0 +1,188 @@
+{
+  "brand": "D.E.R.F.",
+  "nav": {
+    "music": "Musique",
+    "shows": "Concerts",
+    "media": "Médias",
+    "press": "Presse",
+    "forum": "Forum",
+    "chat": "Chat en direct",
+    "login": "Connexion"
+  },
+  "hero": {
+    "eyebrow": "Site officiel du groupe",
+    "body": "D.E.R.F. désigne les quatre langues des chansons : Deutsch, English, Русский et Français. Rock lourd avec heavy metal classique, doom, thrash, industrial et gothic. Histoires émotionnelles sur le désespoir et la catharsis.",
+    "primaryCta": "Écouter",
+    "secondaryCta": "Voir les concerts"
+  },
+  "sections": {
+    "latestRelease": "Sortie la plus récente",
+    "nextShow": "Prochain concert",
+    "featuredMedia": "Médias à la une",
+    "pressHighlights": "La presse en bref",
+    "about": "Le groupe",
+    "music": "Musique",
+    "shows": "Concerts",
+    "media": "Médias",
+    "press": "Presse",
+    "forum": "Forum",
+    "chat": "Chat en direct",
+    "upcomingShows": "Concerts à venir",
+    "pastShows": "Concerts passés",
+    "threads": "Sujets",
+    "recentMessages": "Messages récents",
+    "songs": "Chansons"
+  },
+  "actions": {
+    "openRelease": "Ouvrir la sortie",
+    "allReleases": "Toutes les sorties",
+    "allShows": "Tous les concerts",
+    "allMedia": "Tous les médias",
+    "openLink": "Lire",
+    "createThread": "Créer un sujet",
+    "send": "Envoyer",
+    "signIn": "Se connecter",
+    "signUp": "S'inscrire",
+    "logout": "Se déconnecter",
+    "loadMore": "Afficher plus",
+    "tickets": "Billets",
+    "source": "Source",
+    "home": "Retour à l'accueil"
+  },
+  "auth": {
+    "title": "Compte",
+    "username": "Identifiant",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "welcome": "Connecté en tant que",
+    "guest": "Mode invité",
+    "subtitle": "Connectez-vous pour ouvrir le relevé des visites.",
+    "failed": "La connexion a échoué. Vérifiez l'identifiant et le mot de passe.",
+    "notAdmin": "Ce compte n'est pas un compte administrateur."
+  },
+  "empty": {
+    "releases": "Il n'y a pas encore de sorties.",
+    "songs": "Il n'y a pas encore de chansons.",
+    "events": "Aucun concert n'est prévu pour le moment.",
+    "upcomingShows": "Aucun concert n'est prévu pour le moment.",
+    "pastShows": "Il n'y a pas encore de concerts passés.",
+    "media": "Il n'y a pas encore de médias.",
+    "press": "Il n'y a pas encore d'articles de presse.",
+    "threads": "Il n'y a pas encore de sujets.",
+    "messages": "Il n'y a pas encore de messages."
+  },
+  "status": {
+    "loading": "Chargement…",
+    "failed": "Les données n'ont pas pu être chargées."
+  },
+  "footer": {
+    "rights": "Tous droits réservés.",
+    "copyright": "© {{year}} {{brand}}. Tous droits réservés.",
+    "social": "Liens officiels",
+    "analytics": "Les pages vues sont comptées sur ce site.",
+    "stats": "Relevé des visites"
+  },
+  "stats": {
+    "title": "Visites",
+    "lead": "Les 30 derniers jours sur ce site : pages vues et visiteurs distincts. Le même navigateur sur la même page n'est compté qu'une fois en quelques secondes.",
+    "pageviews": "Pages vues",
+    "visitors": "Visiteurs",
+    "direct": "Visites directes",
+    "pages": "Pages",
+    "languages": "Langues",
+    "referrers": "Provenance",
+    "empty": "Aucune page vue pour le moment.",
+    "loading": "Chargement du relevé…",
+    "unavailable": "Le relevé des visites est indisponible.",
+    "loginRequired": "Le relevé des visites n'est disponible que pour un administrateur connecté.",
+    "forbidden": "Ce compte n'est pas un compte administrateur.",
+    "signIn": "Se connecter",
+    "externalOn": "Les villes et la carte des clics se trouvent dans les comptes Yandex Metrica et Google Analytics reliés à cette version.",
+    "externalOff": "Les numéros des compteurs Yandex et Google ne sont pas encore dans cette version. Cette page affiche le compteur du site."
+  },
+  "locale": {
+    "label": "Langue",
+    "english": "English",
+    "russian": "Русский",
+    "german": "Deutsch",
+    "french": "Français"
+  },
+  "pages": {
+    "login": "Connexion",
+    "register": "Inscription",
+    "forum": "Forum",
+    "chat": "Chat en direct",
+    "notFound": "Cette page est introuvable."
+  },
+  "music": {
+    "language": "Langue",
+    "author": "Auteur",
+    "year": "Année",
+    "duration": "Durée",
+    "lyrics": "Texte sur VK",
+    "liveVideo": "VK Video",
+    "playedLive": "Jouée en concert",
+    "recordingCredit": "Enregistré, mixé et masterisé avec Dasha Nikulina, Dmitry Prokopyev et Студия звукозаписи Captain Drake.",
+    "languageSections": "{{primary}}, avec des passages en {{rest}} dans la même chanson",
+    "languages": {
+      "de": "allemand",
+      "en": "anglais",
+      "ru": "russe",
+      "fr": "français"
+    },
+    "authors": {
+      "alexeyDobrov": "Alexey Dobrov",
+      "andreyFilippov": "Andrey Filippov"
+    }
+  },
+  "filters": {
+    "all": "Tous",
+    "photos": "Photos",
+    "videos": "Vidéos",
+    "audio": "Audio"
+  },
+  "categories": {
+    "article": "Article",
+    "video_archive": "Archive vidéo",
+    "photo": "Photo",
+    "video": "Vidéo",
+    "audio": "Audio",
+    "media": "Médias"
+  },
+  "fallback": {
+    "media": "Médias"
+  },
+  "meta": {
+    "suffix": "Site officiel",
+    "description": "D.E.R.F. — site officiel du groupe"
+  },
+  "songs": {
+    "mixed": "Deutsch, English, Русский et Français",
+    "language": {
+      "de": "Deutsch",
+      "en": "English",
+      "ru": "Русский",
+      "fr": "Français"
+    }
+  },
+  "shows": {
+    "cancelled": "Annulé"
+  },
+  "press": {
+    "kinds": {
+      "article": "Article",
+      "interview": "Interview"
+    }
+  },
+  "about": {
+    "title": "Le groupe",
+    "body": "Le nom D.E.R.F. désigne les quatre langues des chansons : allemand (D), anglais (E), russe (R) et français (F). Les chansons sont des histoires écrites de façon impressionniste, dans le désespoir ou dans la catharsis.",
+    "lineupTitle": "Formation",
+    "alexey": "Alexey Dobrov — guitare et chant",
+    "stanislav": "Stanislav Nazarov — batterie et chant",
+    "andrey": "Andrey Filippov — basse et chant",
+    "contactTitle": "Contact",
+    "contactPerson": "Maria Nazarova",
+    "email": "D.E.R.F.Metal.Band@gmail.com"
+  }
+}

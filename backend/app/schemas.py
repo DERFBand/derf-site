@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class Token(BaseModel):
@@ -14,12 +14,12 @@ class Token(BaseModel):
 class UserCreate(BaseModel):
     username: str
     email: Optional[EmailStr] = None
-    password: str
+    password: str = Field(..., min_length=1)
 
 
 class UserLogin(BaseModel):
     username: str
-    password: str
+    password: str = Field(..., min_length=1)
 
 
 class UserRead(BaseModel):
@@ -49,6 +49,20 @@ class ReleaseRead(BaseModel):
     release_date: Optional[datetime] = None
     title: Optional[str] = None
     description: Optional[str] = None
+    sort_order: int = 0
+
+
+class SongRead(BaseModel):
+    id: int
+    slug: str
+    title: str
+    language: Optional[str] = None
+    author: Optional[str] = None
+    year_label: Optional[str] = None
+    source_url: Optional[str] = None
+    duration: Optional[str] = None
+    recording_credit: Optional[str] = None
+    is_live: bool = False
     sort_order: int = 0
 
 

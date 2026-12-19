@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+import pytest
+from starlette.websockets import WebSocketDisconnect
 
-def _auth_headers(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
+from tests.conftest import auth_headers, login_token, register_user
 
 
 def test_auth_register_login_and_me(client):
@@ -22,7 +23,7 @@ def test_auth_register_login_and_me(client):
     token = login.json()["access_token"]
     assert token
 
-    me = client.get("/api/v1/auth/me", headers=_auth_headers(token))
+    me = client.get("/api/v1/auth/me", headers=auth_headers(token))
     assert me.status_code == 200
     assert me.json()["username"] == username
 
@@ -37,23 +38,68 @@ def test_auth_rejects_bad_credentials(client):
     assert bad_login.status_code == 401
 
 
+def test_login_rejects_a_disabled_user(client):
+    username = f"disabled-{uuid4().hex[:8]}"
+    register_user(client, username)
+
+    async def disable() -> None:
+        from sqlmodel import select
+
+        from app.db.session import AsyncSessionLocal
+        from app.models import User
+
+        async with AsyncSessionLocal() as session:
+            user = (await session.exec(select(User).where(User.username == username))).first()
+            user.is_active = False
+            session.add(user)
+            await session.commit()
+
+    client.portal.call(disable)
+    login = client.post("/api/v1/auth/login", json={"username": username, "password": "secret123"})
+    assert login.status_code == 401
+    assert "access_token" not in login.json()
+
+
+def test_login_and_register_reject_an_empty_password(client):
+    username = f"empty-{uuid4().hex[:8]}"
+    register = client.post(
+        "/api/v1/auth/register",
+        json={"username": username, "email": f"{username}@example.com", "password": ""},
+    )
+    assert register.status_code == 422
+
+    register_user(client, username)
+    login = client.post("/api/v1/auth/login", json={"username": username, "password": ""})
+    assert login.status_code == 422
+
+
+def test_register_rejects_a_duplicate_email(client):
+    email = f"shared-{uuid4().hex[:8]}@example.com"
+    first = client.post(
+        "/api/v1/auth/register",
+        json={"username": f"first-{uuid4().hex[:8]}", "email": email, "password": "secret123"},
+    )
+    second = client.post(
+        "/api/v1/auth/register",
+        json={"username": f"second-{uuid4().hex[:8]}", "email": email, "password": "secret123"},
+    )
+    assert first.status_code == 200
+    assert second.status_code == 400
+
+
 def test_forum_thread_and_post_flow(client):
     username = f"forum-user-{uuid4().hex[:8]}"
-    client.post(
-        "/api/v1/auth/register",
-        json={"username": username, "email": f"{username}@example.com", "password": "secret123"},
-    )
-    login = client.post("/api/v1/auth/login", json={"username": username, "password": "secret123"})
-    token = login.json()["access_token"]
+    register_user(client, username)
+    token = login_token(client, username)
 
-    thread = client.post("/api/v1/forum/threads", json={"title": "General"}, headers=_auth_headers(token))
+    thread = client.post("/api/v1/forum/threads", json={"title": "General"}, headers=auth_headers(token))
     assert thread.status_code == 200
     thread_id = thread.json()["id"]
 
     post = client.post(
         f"/api/v1/forum/threads/{thread_id}/posts",
         json={"content": "Hello forum"},
-        headers=_auth_headers(token),
+        headers=auth_headers(token),
     )
     assert post.status_code == 200
     assert post.json()["content"] == "Hello forum"
@@ -63,8 +109,16 @@ def test_forum_thread_and_post_flow(client):
     assert len(listed.json()) == 1
     assert listed.json()[0]["content"] == "Hello forum"
 
+    threads = client.get("/api/v1/forum/threads")
+    assert threads.status_code == 200
+    assert any(item["id"] == thread_id and item["title"] == "General" for item in threads.json())
 
-def test_forum_returns_404_for_missing_thread(client):
+    fetched = client.get(f"/api/v1/forum/threads/{thread_id}")
+    assert fetched.status_code == 200
+    assert fetched.json()["title"] == "General"
+
+
+def test_forum_empty_thread_lists_no_posts(client):
     username = f"forum-user-{uuid4().hex[:8]}"
     client.post(
         "/api/v1/auth/register",
@@ -72,32 +126,72 @@ def test_forum_returns_404_for_missing_thread(client):
     )
     login = client.post("/api/v1/auth/login", json={"username": username, "password": "secret123"})
     token = login.json()["access_token"]
-    missing = client.post(
+    thread = client.post("/api/v1/forum/threads", json={"title": "Empty"}, headers=auth_headers(token))
+    thread_id = thread.json()["id"]
+
+    listed = client.get(f"/api/v1/forum/threads/{thread_id}/posts")
+    assert listed.status_code == 200
+    assert listed.json() == []
+
+
+def test_forum_returns_404_for_missing_thread(client):
+    username = f"forum-user-{uuid4().hex[:8]}"
+    register_user(client, username)
+    token = login_token(client, username)
+    missing_post = client.post(
         "/api/v1/forum/threads/999999/posts",
         json={"content": "No thread"},
-        headers=_auth_headers(token),
+        headers=auth_headers(token),
     )
-    assert missing.status_code == 404
+    assert missing_post.status_code == 404
+
+    missing_thread = client.get("/api/v1/forum/threads/999999")
+    assert missing_thread.status_code == 404
+
+    missing_posts = client.get("/api/v1/forum/threads/999999/posts")
+    assert missing_posts.status_code == 404
 
 
-def test_chat_messages_endpoint_returns_persisted_messages(client):
-    with client.websocket_connect("/api/v1/ws/live") as ws:
+def test_chat_identifies_the_sender_and_sends_history_on_connect(client):
+    username = f"chat-user-{uuid4().hex[:8]}"
+    register_user(client, username)
+    token = login_token(client, username)
+    me = client.get("/api/v1/auth/me", headers=auth_headers(token))
+    sender_id = me.json()["id"]
+
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/api/v1/ws/live"):
+            pass
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/api/v1/ws/live?token=not-a-token"):
+            pass
+
+    with client.websocket_connect(f"/api/v1/ws/live?token={token}") as ws:
         ws.send_text("hello live room")
-        echoed = ws.receive_text()
-        assert echoed == "hello live room"
+        echoed = ws.receive_json()
+        assert echoed["content"] == "hello live room"
+        assert echoed["sender_id"] == sender_id
+        assert echoed["room"] == "live"
+
+    with client.websocket_connect(f"/api/v1/ws/live?token={token}") as ws:
+        history = ws.receive_json()
+        assert history["content"] == "hello live room"
+        assert history["sender_id"] == sender_id
 
     messages = client.get("/api/v1/chat/messages/live")
     assert messages.status_code == 200
     payload = messages.json()
     assert len(payload) >= 1
     assert payload[0]["content"] == "hello live room"
+    assert payload[0]["sender_id"] == sender_id
 
 
-def test_media_upload_and_list(client):
+def test_media_upload_and_list(client, admin_headers):
     upload = client.post(
         "/api/v1/media/upload",
         files={"file": ("photo.jpg", b"fake-jpeg-content", "image/jpeg")},
         data={"media_type": "photo", "title": "Uploaded", "lang": "en", "is_featured": "true"},
+        headers=admin_headers,
     )
     assert upload.status_code == 200
     item = upload.json()
@@ -107,3 +201,27 @@ def test_media_upload_and_list(client):
     listed = client.get("/api/v1/media/list", params={"lang": "en"})
     assert listed.status_code == 200
     assert any(entry["title"] == "Uploaded" for entry in listed.json())
+
+
+def test_default_secret_key_stops_startup():
+    import os
+    import subprocess
+    import sys
+
+    env = os.environ.copy()
+    env["SECRET_KEY"] = "please-change-this-secret-key"
+    env["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from fastapi.testclient import TestClient; from app.main import app; TestClient(app).__enter__()",
+        ],
+        cwd=os.path.dirname(os.path.dirname(__file__)),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert "SECRET_KEY must be set to a non-default value" in (result.stderr + result.stdout)

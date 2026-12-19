@@ -1,0 +1,206 @@
+{
+  "brand": "D.E.R.F.",
+  "nav": {
+    "music": "Music",
+    "shows": "Shows",
+    "media": "Media",
+    "press": "Press",
+    "forum": "Forum",
+    "chat": "Live chat",
+    "login": "Log in"
+  },
+  "hero": {
+    "eyebrow": "Official band site",
+    "body": "D.E.R.F. is named for the four languages of the songs: Deutsch, English, Русский and Français. Heavy rock with classic heavy metal, doom, thrash, industrial and gothic. Emotional stories about despair and catharsis.",
+    "primaryCta": "Listen now",
+    "secondaryCta": "View shows"
+  },
+  "sections": {
+    "latestRelease": "Latest release",
+    "nextShow": "Next show",
+    "featuredMedia": "Featured media",
+    "pressHighlights": "Press highlights",
+    "about": "About",
+    "music": "Music",
+    "songs": "Songs",
+    "shows": "Shows",
+    "media": "Media",
+    "press": "Press",
+    "forum": "Forum",
+    "chat": "Live chat",
+    "upcomingShows": "Upcoming shows",
+    "pastShows": "Past shows",
+    "threads": "Threads",
+    "recentMessages": "Recent messages",
+    "songs": "Songs"
+  },
+  "actions": {
+    "openRelease": "Open release",
+    "allReleases": "All releases",
+    "allShows": "All shows",
+    "allMedia": "All media",
+    "openLink": "Read",
+    "createThread": "Create thread",
+    "send": "Send",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "logout": "Log out",
+    "loadMore": "Load more",
+    "tickets": "Tickets",
+    "source": "Source",
+    "home": "Back to the homepage"
+  },
+  "auth": {
+    "title": "Account",
+    "username": "Username",
+    "email": "Email",
+    "password": "Password",
+    "welcome": "Signed in as",
+    "guest": "Guest mode",
+    "subtitle": "Sign in to open the visit summary.",
+    "failed": "Sign-in failed. Check the username and password.",
+    "registerFailed": "Registration failed. Try another username.",
+    "notAdmin": "This account is not an administrator."
+  },
+  "forum": {
+    "title": "Thread title",
+    "post": "Message",
+    "reply": "Reply",
+    "back": "Back to the forum",
+    "signInToPost": "Sign in to start a thread or reply.",
+    "createFailed": "The thread could not be created.",
+    "replyFailed": "The reply could not be posted."
+  },
+  "chat": {
+    "placeholder": "Write a message",
+    "connected": "Connected to the live room.",
+    "reconnecting": "Reconnecting to the live room…"
+  },
+  "empty": {
+    "releases": "There are no releases yet.",
+    "songs": "There are no songs yet.",
+    "events": "No shows are scheduled.",
+    "upcomingShows": "Nothing is scheduled.",
+    "pastShows": "There are no past shows.",
+    "media": "There is no media yet.",
+    "press": "There is no press yet.",
+    "threads": "No threads yet.",
+    "posts": "No posts yet.",
+    "messages": "No messages yet.",
+    "page": "This page could not be found."
+  },
+  "status": {
+    "loading": "Loading…",
+    "failed": "The data could not be loaded."
+  },
+  "footer": {
+    "rights": "All rights reserved.",
+    "copyright": "© {{year}} {{brand}}. All rights reserved.",
+    "social": "Official links",
+    "analytics": "Page views are counted on this site.",
+    "stats": "Visit summary"
+  },
+  "stats": {
+    "title": "Visits",
+    "lead": "The last 30 days on this site: page views and distinct visitors. The same browser on the same page is counted once per few seconds.",
+    "pageviews": "Page views",
+    "visitors": "Visitors",
+    "direct": "Direct visits",
+    "pages": "Pages",
+    "languages": "Languages",
+    "referrers": "Referrers",
+    "empty": "No page views yet.",
+    "loading": "Loading the summary…",
+    "unavailable": "The visit summary is unavailable.",
+    "loginRequired": "The visit summary is available only to a signed-in administrator.",
+    "forbidden": "This account is not an administrator.",
+    "signIn": "Sign in",
+    "externalOn": "Cities and the click map are in the Yandex Metrica and Google Analytics accounts connected to this build.",
+    "externalOff": "Yandex and Google counter numbers are not in this build yet. This page shows the site's own counter."
+  },
+  "locale": {
+    "label": "Language",
+    "english": "English",
+    "russian": "Русский",
+    "german": "Deutsch",
+    "french": "Français"
+  },
+  "pages": {
+    "login": "Log in",
+    "register": "Register",
+    "forum": "Forum",
+    "chat": "Live chat",
+    "notFound": "This page could not be found."
+  },
+  "music": {
+    "language": "Language",
+    "author": "Author",
+    "year": "Year",
+    "duration": "Duration",
+    "lyrics": "VK text",
+    "liveVideo": "VK Video",
+    "playedLive": "Played live",
+    "recordingCredit": "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, and Студия звукозаписи Captain Drake.",
+    "languageSections": "{{primary}}, with {{rest}} sections in the same song",
+    "languages": {
+      "de": "German",
+      "en": "English",
+      "ru": "Russian",
+      "fr": "French"
+    },
+    "authors": {
+      "alexeyDobrov": "Alexey Dobrov",
+      "andreyFilippov": "Andrey Filippov"
+    }
+  },
+  "filters": {
+    "all": "All",
+    "photos": "Photos",
+    "videos": "Videos",
+    "audio": "Audio"
+  },
+  "categories": {
+    "article": "Article",
+    "video_archive": "Video archive",
+    "photo": "Photo",
+    "video": "Video",
+    "audio": "Audio",
+    "media": "Media"
+  },
+  "fallback": {
+    "media": "Media"
+  },
+  "meta": {
+    "suffix": "Official",
+    "description": "D.E.R.F. official band website"
+  },
+  "songs": {
+    "mixed": "Deutsch, English, Русский and Français",
+    "language": {
+      "de": "Deutsch",
+      "en": "English",
+      "ru": "Русский",
+      "fr": "Français"
+    }
+  },
+  "shows": {
+    "cancelled": "Cancelled"
+  },
+  "press": {
+    "kinds": {
+      "article": "Article",
+      "interview": "Interview"
+    }
+  },
+  "about": {
+    "title": "The band",
+    "body": "The name D.E.R.F. is the four languages of the songs: German (D), English (E), Russian (R), and French (F). The songs are stories written impressionistically, in despair or in catharsis.",
+    "lineupTitle": "Line-up",
+    "alexey": "Alexey Dobrov — guitar and vocals",
+    "stanislav": "Stanislav Nazarov — drums and vocals",
+    "andrey": "Andrey Filippov — bass and vocals",
+    "contactTitle": "Contact",
+    "contactPerson": "Maria Nazarova",
+    "email": "D.E.R.F.Metal.Band@gmail.com"
+  }
+}

@@ -25,6 +25,26 @@ class ReleaseTranslation(SQLModel, table=True):
     release: Optional[Release] = Relationship(back_populates="translations")
 
 
+class Song(SQLModel, table=True):
+    """One published song in the public catalogue.
+
+    Titles stay as the band published them. Lyric text is not stored here:
+    `source_url` points at the VK article or the VK Video archive.
+    """
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    slug: str = Field(index=True, unique=True)
+    title: str = Field(index=True)
+    language: Optional[str] = None
+    author: Optional[str] = None
+    year_label: Optional[str] = None
+    source_url: Optional[str] = None
+    duration: Optional[str] = None
+    recording_credit: Optional[str] = None
+    is_live: bool = Field(default=False, index=True)
+    sort_order: int = Field(default=0, index=True)
+
+
 class Event(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     title: str = Field(index=True)
@@ -102,7 +122,7 @@ class SiteSetting(SQLModel, table=True):
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(index=True, unique=True)
-    email: Optional[str] = Field(default=None, index=True)
+    email: Optional[str] = Field(default=None, index=True, unique=True)
     hashed_password: str
     is_active: bool = True
     is_superuser: bool = False

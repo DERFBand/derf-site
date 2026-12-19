@@ -4,7 +4,7 @@ jest.mock('next-i18next', () => ({
 
 jest.mock('next/router', () => ({
   useRouter: () => ({
-    locale: 'en',
+    locale: 'en-GB',
     pathname: '/music',
     asPath: '/music',
     push: jest.fn(),
@@ -12,7 +12,7 @@ jest.mock('next/router', () => ({
 }))
 
 jest.mock('../context/AuthContext', () => ({
-  useAuth: () => ({ user: null, logout: jest.fn(), loading: false }),
+  useAuth: jest.fn(),
 }))
 
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -21,8 +21,18 @@ import EventCard from '../components/EventCard'
 import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
+import { useAuth } from '../context/AuthContext'
 
 describe('components', () => {
+  beforeEach(() => {
+    useAuth.mockReturnValue({ user: null, logout: jest.fn(), loading: false })
+    document.documentElement.style.removeProperty('--header-height')
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   it('renders EventCard with actions', () => {
     render(
       <EventCard
@@ -39,6 +49,22 @@ describe('components', () => {
     expect(screen.getByText('Show')).toBeInTheDocument()
     expect(screen.getByText('actions.tickets')).toBeInTheDocument()
     expect(screen.getByText('actions.source')).toBeInTheDocument()
+    expect(screen.queryByText('shows.cancelled')).not.toBeInTheDocument()
+  })
+
+  it('marks a cancelled concert on the event card', () => {
+    render(
+      <EventCard
+        event={{
+          title: 'Show',
+          venue: 'Club',
+          city: 'City',
+          start_at: '2030-01-01T10:00:00',
+          is_cancelled: true,
+        }}
+      />
+    )
+    expect(screen.getByText('shows.cancelled')).toBeInTheDocument()
   })
 
   it('renders MediaGrid list and null on empty', () => {
@@ -48,33 +74,79 @@ describe('components', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('renders a video credit without treating the watch URL as an image', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 2,
+          url: 'https://vkvideo.ru/video-211531138_456239124',
+          media_type: 'video',
+          title: 'D.E.R.F. - Schmerz (24.08.2025, Money Honey)',
+          caption: 'Money Honey, 24 August 2025. Filmed by Pavel Fominenko, mixed by Viktor Levchenko.',
+        }]}
+      />
+    )
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://vkvideo.ru/video-211531138_456239124')
+    expect(screen.getByText(/Pavel Fominenko/)).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('opens a video as a video and uses the local thumbnail as the image', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 4,
+          media_type: 'video',
+          url: 'https://vkvideo.ru/video-211531138_456239191',
+          thumbnail_url: '/assets/gallery/videos/vk-456239191.jpg',
+          title: 'Time of Requital',
+        }]}
+      />
+    )
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://vkvideo.ru/video-211531138_456239191')
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
+  })
+
+  it('points an uploaded photo at the API host that stores the file', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 3,
+          media_type: 'photo',
+          url: '/media/uploaded.jpg',
+          thumbnail_url: '/media/uploaded-thumb.jpg',
+          title: 'Uploaded',
+        }]}
+      />
+    )
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'http://localhost:8000/media/uploaded.jpg')
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'http://localhost:8000/media/uploaded-thumb.jpg')
+  })
+
   it('renders Hero primary sections', () => {
-    render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={{ title: 'Event' }} />)
-    expect(screen.getAllByText('Rel').length).toBeGreaterThan(0)
-    expect(screen.getByText('Event')).toBeInTheDocument()
-    expect(screen.queryByText('actions.tickets')).not.toBeInTheDocument()
+    render(<Hero latestRelease={{ title: 'Rel' }} />)
+    expect(screen.getByRole('heading', { name: 'brand' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toBeInTheDocument()
+    expect(screen.queryByText('sections.latestRelease')).not.toBeInTheDocument()
+    expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
+    expect(screen.queryByText('Rel')).not.toBeInTheDocument()
   })
 
   it('uses the concert photo instead of the logo placeholder', () => {
-    const { container } = render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={{ title: 'Event' }} />)
+    const { container } = render(<Hero latestRelease={{ title: 'Rel' }} />)
     const painted = Array.from(container.querySelectorAll('[style]')).map((node) => node.getAttribute('style') || '')
     expect(painted.some((style) => style.includes('/assets/bg-hero.jpg'))).toBe(true)
     expect(painted.some((style) => style.includes('logo-placeholder'))).toBe(false)
+    expect(screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')).toHaveAttribute('src', '/assets/bg-hero.jpg')
   })
 
-  it('renders a ticket link on the next show when the band published one', () => {
-    render(
-      <Hero
-        latestRelease={{ title: 'Rel' }}
-        nextEvent={{
-          title: 'Event',
-          venue: 'Fish Fabrique Craft & Music Bar',
-          city: 'Saint Petersburg',
-          ticket_url: 'https://vk.cc/d0pF1t',
-        }}
-      />
-    )
-    expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
+  it('makes the desktop hero card a media-page link, including the photo', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} />)
+    const card = screen.getByRole('link', { name: 'actions.allMedia' })
+    expect(card).toHaveAttribute('href', '/media')
+    expect(card.querySelector('img')).toBeTruthy()
+    expect(card).toHaveTextContent('sections.media')
+    expect(card).toHaveTextContent('actions.allMedia')
   })
 
   it('renders Header and switches to text logo on image error', () => {
@@ -82,5 +154,46 @@ describe('components', () => {
     const img = screen.getByRole('img')
     fireEvent.error(img)
     expect(screen.getByText('brand')).toBeInTheDocument()
+  })
+
+  it('shows language endonyms in the header', () => {
+    render(<Header />)
+    expect(screen.getByRole('link', { name: 'Deutsch' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'English' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Русский' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Français' })).toBeInTheDocument()
+  })
+
+  it('publishes the measured header height for the page offset', () => {
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      height: 168,
+      width: 1280,
+      top: 0,
+      left: 0,
+      bottom: 168,
+      right: 1280,
+      x: 0,
+      y: 0,
+      toJSON: () => {},
+    })
+    render(<Header />)
+    expect(document.documentElement.style.getPropertyValue('--header-height')).toBe('168px')
+  })
+
+  it('hides the login control while the session is still resolving', () => {
+    useAuth.mockReturnValue({ user: null, logout: jest.fn(), loading: true })
+    render(<Header />)
+    expect(screen.queryByRole('link', { name: 'nav.login' })).not.toBeInTheDocument()
+    expect(screen.queryByText('actions.logout')).not.toBeInTheDocument()
+  })
+
+  it('shows the account chip for a signed-in visitor and the login link otherwise', () => {
+    const { rerender } = render(<Header />)
+    expect(screen.getByRole('link', { name: 'nav.login' })).toHaveAttribute('href', '/login')
+
+    useAuth.mockReturnValue({ user: { username: 'alex' }, logout: jest.fn(), loading: false })
+    rerender(<Header />)
+    expect(screen.queryByRole('link', { name: 'nav.login' })).not.toBeInTheDocument()
+    expect(screen.getByText('actions.logout')).toBeInTheDocument()
   })
 })

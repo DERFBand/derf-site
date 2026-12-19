@@ -1,14 +1,17 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
+import { useTranslation } from 'next-i18next'
 
 import { fetchSiteSettings } from '../lib/contentApi'
+import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 
 const SiteSettingsContext = createContext({ values: {}, siteName: 'D.E.R.F.' })
 
 export function SiteSettingsProvider({ children }) {
   const router = useRouter()
+  const { t } = useTranslation('common')
   const [values, setValues] = useState({})
-  const lang = router.locale || 'en'
+  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
     if (!router.isReady) return
@@ -24,9 +27,9 @@ export function SiteSettingsProvider({ children }) {
   const contextValue = useMemo(() => ({
     values,
     siteName: values.site_name || 'D.E.R.F.',
-    siteTitleSuffix: values.site_title_suffix || 'Official',
-    siteDescription: values.site_description || 'D.E.R.F. official band website',
-  }), [values])
+    siteTitleSuffix: values.site_title_suffix || t('meta.suffix'),
+    siteDescription: values.site_description || t('meta.description'),
+  }), [values, t])
 
   return <SiteSettingsContext.Provider value={contextValue}>{children}</SiteSettingsContext.Provider>
 }

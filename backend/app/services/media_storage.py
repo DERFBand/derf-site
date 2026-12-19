@@ -1,13 +1,16 @@
-from app.core.config import settings
 from pathlib import Path
 from uuid import uuid4
+
 import aiofiles
 from PIL import Image
+
+from app.core.config import settings
+
 
 async def save_upload_file(upload_file) -> dict:
     root = Path(settings.MEDIA_ROOT)
     root.mkdir(parents=True, exist_ok=True)
-    ext = Path(upload_file.filename).suffix or ''
+    ext = Path(upload_file.filename or '').suffix or ''
     uid = uuid4().hex
     filename = f"{uid}{ext}"
     dest = root / filename

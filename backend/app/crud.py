@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Iterable, List, Optional
 
 from sqlalchemy.orm import selectinload
@@ -17,22 +17,41 @@ from app.models import (
     ReleaseTranslation,
     SiteLink,
     SiteSetting,
+    Song,
     User,
 )
 from app.core.security import get_password_hash
+from app.media_seed import MEDIA_SEED
+
+
+CATALOG_LANGS = ("de", "en", "ru", "fr")
+
+
+def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
+    """Map a site locale onto the language code stored with catalog rows."""
+    if not lang:
+        return None
+    value = lang.strip().replace("_", "-").lower()
+    if value in {"en", "en-gb", "en-us"}:
+        return "en"
+    if value in CATALOG_LANGS:
+        return value
+    return value
 
 
 def _pick_translation(translations: Iterable, lang: Optional[str]):
     translations = list(translations or [])
     if not translations:
         return None
-    if lang:
+    wanted = normalize_catalog_lang(lang)
+    if wanted:
         for translation in translations:
-            if getattr(translation, "lang", None) == lang:
+            if normalize_catalog_lang(getattr(translation, "lang", None)) == wanted:
                 return translation
-    for preferred in ("ru", "en"):
+        return None
+    for preferred in ("ru", "en", "de", "fr"):
         for translation in translations:
-            if getattr(translation, "lang", None) == preferred:
+            if normalize_catalog_lang(getattr(translation, "lang", None)) == preferred:
                 return translation
     return translations[0]
 
@@ -40,6 +59,12 @@ def _pick_translation(translations: Iterable, lang: Optional[str]):
 async def get_user_by_username(username: str) -> Optional[User]:
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).where(User.username == username))
+        return result.first()
+
+
+async def get_user_by_email(email: str) -> Optional[User]:
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(User).where(User.email == email))
         return result.first()
 
 
@@ -121,6 +146,7 @@ async def create_release_with_translation(
 
 
 async def list_releases(lang: Optional[str] = None) -> List[dict]:
+    lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(Release)
@@ -143,6 +169,28 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                 }
             )
         return items
+
+
+async def list_songs() -> List[dict]:
+    """Return the public song catalogue in published order."""
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
+        return [
+            {
+                "id": song.id,
+                "slug": song.slug,
+                "title": song.title,
+                "language": song.language,
+                "author": song.author,
+                "year_label": song.year_label,
+                "source_url": song.source_url,
+                "duration": song.duration,
+                "recording_credit": song.recording_credit,
+                "is_live": song.is_live,
+                "sort_order": song.sort_order,
+            }
+            for song in result.all()
+        ]
 
 
 async def create_event(
@@ -177,6 +225,7 @@ async def create_event(
 
 
 async def list_events(lang: Optional[str] = None) -> List[dict]:
+    lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(Event).options(selectinload(Event.translations)).order_by(Event.start_at.asc())
@@ -184,17 +233,25 @@ async def list_events(lang: Optional[str] = None) -> List[dict]:
         items = []
         for event in result.all():
             translation = _pick_translation(event.translations, lang)
+            if lang:
+                title = getattr(translation, "title", None) or ""
+                city = getattr(translation, "city", None)
+                description = getattr(translation, "description", None)
+            else:
+                title = getattr(translation, "title", None) or event.title
+                city = getattr(translation, "city", None) or event.city
+                description = getattr(translation, "description", None)
             items.append(
                 {
                     "id": event.id,
-                    "title": getattr(translation, "title", None) or event.title,
+                    "title": title,
                     "venue": event.venue,
-                    "city": getattr(translation, "city", None) or event.city,
+                    "city": city,
                     "start_at": event.start_at.isoformat() if event.start_at else None,
                     "ticket_url": event.ticket_url,
                     "source_url": event.source_url,
                     "is_cancelled": event.is_cancelled,
-                    "description": getattr(translation, "description", None),
+                    "description": description,
                 }
             )
         return items
@@ -215,8 +272,9 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
             stmt = stmt.where(MediaItem.media_type == media_type)
         if featured_only:
             stmt = stmt.where(MediaItem.is_featured.is_(True))
-        if lang:
-            stmt = stmt.where((MediaItem.lang == lang) | (MediaItem.lang.is_(None)))
+        catalog_lang = normalize_catalog_lang(lang)
+        if catalog_lang:
+            stmt = stmt.where((MediaItem.lang == catalog_lang) | (MediaItem.lang.is_(None)))
         result = await session.exec(stmt)
         return [
             {
@@ -257,6 +315,7 @@ async def list_site_links() -> List[dict]:
 
 
 async def get_site_settings(lang: Optional[str] = None) -> dict[str, str]:
+    lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(SiteSetting)
@@ -270,7 +329,7 @@ async def get_site_settings(lang: Optional[str] = None) -> dict[str, str]:
                 values[item.key] = item.value
         if lang:
             for item in items:
-                if item.lang == lang:
+                if normalize_catalog_lang(item.lang) == lang:
                     values[item.key] = item.value
         return values
 
@@ -310,6 +369,7 @@ async def create_press_item(
 
 
 async def list_press_items(lang: Optional[str] = None) -> List[dict]:
+    lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(PressItem).options(selectinload(PressItem.translations)).order_by(PressItem.published_at.desc().nullslast(), PressItem.id.desc())
@@ -317,151 +377,504 @@ async def list_press_items(lang: Optional[str] = None) -> List[dict]:
         items = []
         for item in result.all():
             translation = _pick_translation(item.translations, lang)
+            if lang:
+                title = getattr(translation, "title", None)
+                description = getattr(translation, "description", None)
+            else:
+                title = getattr(translation, "title", None) or item.title
+                description = getattr(translation, "description", None) or item.description
             items.append(
                 {
                     "id": item.id,
-                    "title": getattr(translation, "title", None) or item.title,
+                    "title": title,
                     "url": item.url,
                     "kind": item.kind,
                     "source": item.source,
                     "published_at": item.published_at.isoformat() if item.published_at else None,
-                    "description": getattr(translation, "description", None) or item.description,
+                    "description": description,
                 }
             )
         return items
 
 
-def _normalize_event_seed(seed) -> dict:
-    """Return one event seed as a record with per-language translations.
+def _event_day_bounds(start_at: datetime) -> tuple[datetime, datetime]:
+    """Return the naive midnight range that contains one concert day."""
+    day_start = datetime(start_at.year, start_at.month, start_at.day)
+    return day_start, day_start + timedelta(days=1)
 
-    Historical rows stay (title, venue, city, start_at) tuples. Newer rows are
-    dicts so they can carry a ticket link and a city in each language.
-    """
-    if isinstance(seed, dict):
-        translations = seed.get("translations") or {"en": {"title": seed["title"]}}
-        return {**seed, "translations": translations}
-    title, venue, city, start_at = seed
+
+def _normalize_event_seed(seed: dict) -> dict:
+    """Return one event seed as a record with per-language translations."""
+    translations = seed.get("translations") or {"en": {"title": seed["title"]}}
+    return {**seed, "translations": translations}
+
+
+def _show(
+    title_en: str,
+    title_ru: str,
+    venue: str,
+    start_at: str,
+    source_url: Optional[str] = None,
+    ticket_url: Optional[str] = None,
+    description_en: Optional[str] = None,
+    description_ru: Optional[str] = None,
+    title_de: Optional[str] = None,
+    title_fr: Optional[str] = None,
+    description_de: Optional[str] = None,
+    description_fr: Optional[str] = None,
+) -> dict:
+    """Build one concert seed with titles and city names in all four site languages."""
     return {
-        "title": title,
+        "title": title_en,
         "venue": venue,
-        "city": city,
+        "city": "Saint Petersburg",
         "start_at": start_at,
-        "translations": {"en": {"title": title}},
+        "ticket_url": ticket_url,
+        "source_url": source_url,
+        "translations": {
+            "en": {
+                "title": title_en,
+                "city": "Saint Petersburg",
+                "description": description_en,
+            },
+            "ru": {
+                "title": title_ru,
+                "city": "Санкт-Петербург",
+                "description": description_ru,
+            },
+            "de": {
+                "title": title_de or title_en,
+                "city": "Sankt Petersburg",
+                "description": description_de or description_en,
+            },
+            "fr": {
+                "title": title_fr or title_en,
+                "city": "Saint-Pétersbourg",
+                "description": description_fr or description_en,
+            },
+        },
     }
 
 
+LYRICS_ARTICLE_URL = "https://vk.com/@derfmusic-teksty-pesen-derf"
+LIVE_ARCHIVE_URL = "https://vkvideo.ru/@derfmusic/all"
+STUDIO_RECORDING_CREDIT = (
+    "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
+    "and Студия звукозаписи Captain Drake"
+)
+RELEASE_CREDITS = {
+    "en": (
+        "Recording, mixing, mastering, and distribution: "
+        "Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio."
+    ),
+    "ru": (
+        "Запись, сведение, мастеринг и публикация: "
+        "Даша Никулина, Дмитрий Прокопьев и Студия звукозаписи Captain Drake."
+    ),
+    "de": (
+        "Aufnahme, Mix, Mastering und Veröffentlichung: "
+        "Dasha Nikulina, Dmitry Prokopyev und das Tonstudio Captain Drake."
+    ),
+    "fr": (
+        "Enregistrement, mixage, mastering et publication : "
+        "Dasha Nikulina, Dmitry Prokopyev et le studio Captain Drake."
+    ),
+}
+
+
 async def seed_default_content() -> None:
+    """Insert or correct the public catalogue rows the site ships with.
+
+    A second run overwrites titles, covers, dates, and song fields that an
+    earlier seed left empty or wrong. Visitor-facing pages read those fields.
+    """
     release_seed = [
         {
             "slug": "UXd3W",
             "external_url": "https://band.link/UXd3W",
-            "title": None,
-            "lang": "en",
-            "description": None,
+            "title": "Vollständig",
+            "descriptions": RELEASE_CREDITS,
+            "cover_url": (
+                "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/74/29/ee/"
+                "7429ee4b-6311-c55c-e8b7-e87a6975f808/cover.jpg/500x500bb.jpg"
+            ),
+            "release_date": "2025-08-15T00:00:00",
             "sort_order": 0,
         },
         {
             "slug": "SJMpv",
             "external_url": "https://band.link/SJMpv",
-            "title": "D.E.R.F. -- Hideout",
-            "lang": "en",
-            "description": None,
+            "title": "Hideout",
+            "descriptions": RELEASE_CREDITS,
+            "cover_url": (
+                "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6c/fb/32/"
+                "6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg"
+            ),
+            "release_date": "2024-02-02T00:00:00",
             "sort_order": 1,
         },
     ]
+    song_seed = [
+        {
+            "slug": "vampir",
+            "title": "Вампир",
+            "language": "ru",
+            "author": "Alexey Dobrov",
+            "year_label": "2003",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 0,
+        },
+        {
+            "slug": "das-licht",
+            "title": "Das Licht",
+            "language": "de",
+            "author": "Alexey Dobrov",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 1,
+        },
+        {
+            "slug": "existential-misery",
+            "title": "Existential Misery",
+            "language": "en",
+            "author": "Andrey Filippov",
+            "year_label": "2022, 2025",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 2,
+        },
+        {
+            "slug": "hideout",
+            "title": "Hideout",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2015",
+            "source_url": LYRICS_ARTICLE_URL,
+            "duration": "3:51",
+            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "sort_order": 3,
+        },
+        {
+            "slug": "memory",
+            "title": "Memory",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2016",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 4,
+        },
+        {
+            "slug": "overn-over",
+            "title": "Over'n'Over",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 5,
+        },
+        {
+            "slug": "save-your-life",
+            "title": "Save Your Life",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2014",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 6,
+        },
+        {
+            "slug": "schmerz",
+            "title": "Schmerz",
+            "language": "de,fr,en,ru",
+            "author": "Alexey Dobrov",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 7,
+        },
+        {
+            "slug": "time-of-requital",
+            "title": "Time of Requital",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2004",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 8,
+        },
+        {
+            "slug": "vollstandig",
+            "title": "Vollständig",
+            "language": "de",
+            "author": "Alexey Dobrov",
+            "year_label": "2014",
+            "source_url": LYRICS_ARTICLE_URL,
+            "duration": "3:50",
+            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "sort_order": 9,
+        },
+        {
+            "slug": "you",
+            "title": "You",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2020",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 10,
+        },
+        {
+            "slug": "lovets",
+            "title": "Ловец",
+            "source_url": LIVE_ARCHIVE_URL,
+            "is_live": True,
+            "sort_order": 11,
+        },
+        {
+            "slug": "the-flood",
+            "title": "The Flood",
+            "source_url": LIVE_ARCHIVE_URL,
+            "is_live": True,
+            "sort_order": 12,
+        },
+    ]
     event_seed = [
-        ("D.E.R.F. in Money Honey: Jam Fest", "Money Honey", "Saint Petersburg", "2026-01-25T20:00:00"),
-        ("D.E.R.F. at Underground Rock Spb", "Underground Rock SPB", "Saint Petersburg", "2026-01-03T18:00:00"),
-        ("D.E.R.F. at Underground Metal Fest IV", "Underground Metal Fest IV", "Saint Petersburg", "2025-12-04T18:30:00"),
-        ("D.E.R.F. in MoneyHoney: JamFest", "MoneyHoney", "Saint Petersburg", "2025-10-26T20:20:00"),
-        ("D.E.R.F. in Ionoteka: Underground Metal", "Ionoteka", "Saint Petersburg", "2025-10-01T18:00:00"),
-        ("D.E.R.F. in Money Honey", "Money Honey", "Saint Petersburg", "2025-08-24T20:20:00"),
-        ("Concert by D.E.R.F. at GarazhSaray", "GarazhSaray", "Saint Petersburg", "2025-07-13T19:00:00"),
-        ("D.E.R.F. in Money Honey", "Money Honey", "Saint Petersburg", "2024-12-15T19:30:00"),
-        ("Concert by D.E.R.F. at Fish Fabrique", "Fish Fabrique", "Saint Petersburg", "2024-11-17T19:00:00"),
-        ("D.E.R.F. at JamFest in Money Honey", "Money Honey", "Saint Petersburg", "2024-10-27T19:00:00"),
-        ("Concert by D.E.R.F. in Saint Petersburg", "Saint Petersburg", "Saint Petersburg", "2024-05-25T19:00:00"),
-        ("Concert by D.E.R.F.", "Saint Petersburg", "Saint Petersburg", "2024-02-01T19:00:00"),
-        {
-            "title": "D.E.R.F. at Свежесть Фест, day 1",
-            "venue": "Fish Fabrique Craft & Music Bar",
-            "city": "Saint Petersburg",
-            "start_at": "2026-12-19T19:00:00",
-            "ticket_url": "https://vk.cc/d0pF1t",
-            "translations": {
-                "en": {
-                    "title": "D.E.R.F. at Свежесть Фест, day 1",
-                    "city": "Saint Petersburg",
-                    "description": (
-                        "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, "
-                        "Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. "
-                        "Line-up: Алексей Добров — guitar, vocals, songs; "
-                        "Андрей Филиппов — bass, vocals, songs; "
-                        "Стас Назаров — drums, backing vocals."
-                    ),
-                },
-                "ru": {
-                    "title": "D.E.R.F. на «Свежесть Фест», день 1",
-                    "city": "Санкт-Петербург",
-                    "description": (
-                        "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» "
-                        "в Fish Fabrique Craft & Music Bar, Пушкинская, 10Ж. "
-                        "Вход — через арку на Лиговском проспекте, 53. "
-                        "Состав: Алексей Добров — гитара, вокал, песни; "
-                        "Андрей Филиппов — бас, вокал, песни; "
-                        "Стас Назаров — ударные, бэк-вокал."
-                    ),
-                },
-            },
-        },
-        {
-            "title": "D.E.R.F. at Underground Metal Fest XII",
-            "venue": "Ионотека",
-            "city": "Saint Petersburg",
-            "start_at": "2026-12-30T18:00:00",
-            "translations": {
-                "en": {
-                    "title": "D.E.R.F. at Underground Metal Fest XII",
-                    "city": "Saint Petersburg",
-                    "description": (
-                        "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
-                        "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                        "Karburator klub and Second Try. "
-                        "Entry is 400 RUB for people subscribed to Underground Rock SPB."
-                    ),
-                },
-                "ru": {
-                    "title": "D.E.R.F. на Underground Metal Fest XII",
-                    "city": "Санкт-Петербург",
-                    "description": (
-                        "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке» "
-                        "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
-                        "Strained to Break, Karburator klub и Second Try. "
-                        "Вход — 400 рублей для подписчиков Underground Rock SPB."
-                    ),
-                },
-            },
-        },
+        _show(
+            "Concert by D.E.R.F. at ГаражСарай",
+            "Сольный концерт D.E.R.F. в «ГаражСарае»",
+            "ГаражСарай",
+            "2024-02-01T19:00:00",
+            source_url="https://vk.com/event224271480",
+        ),
+        _show(
+            "Concert by D.E.R.F. at ГаражСарай",
+            "Концерт D.E.R.F. в «ГаражСарае»",
+            "ГаражСарай",
+            "2024-05-25T19:00:00",
+            source_url="http://www.heavymusic.ru/article/1009/",
+        ),
+        _show(
+            "D.E.R.F. at JamFest in Money Honey",
+            "D.E.R.F. на JamFest в Money Honey",
+            "Money Honey",
+            "2024-10-27T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239075",
+        ),
+        _show(
+            "Concert by D.E.R.F. at Fish Fabrique Nouvelle",
+            "Сольный концерт D.E.R.F. в Fish Fabrique Nouvelle",
+            "Fish Fabrique Nouvelle",
+            "2024-11-17T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239098",
+        ),
+        _show(
+            "D.E.R.F. in Money Honey",
+            "D.E.R.F. в Money Honey",
+            "Money Honey",
+            "2024-12-15T19:30:00",
+            source_url="http://www.heavymusic.ru/article/1009/",
+        ),
+        _show(
+            "Concert by D.E.R.F. at ГаражСарай",
+            "Концерт D.E.R.F. в «ГаражСарае»",
+            "ГаражСарай",
+            "2025-07-13T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239119",
+        ),
+        _show(
+            "D.E.R.F. in Money Honey",
+            "D.E.R.F. в Money Honey",
+            "Money Honey",
+            "2025-08-24T20:20:00",
+            source_url="https://vkvideo.ru/video-211531138_456239124",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest 3.0",
+            "D.E.R.F. на Underground Metal Fest 3.0",
+            "Ионотека",
+            "2025-10-01T18:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239128",
+        ),
+        _show(
+            "D.E.R.F. at Jam Fest in Money Honey",
+            "D.E.R.F. на Jam Fest в Money Honey",
+            "Money Honey",
+            "2025-10-26T20:20:00",
+            source_url="https://vkvideo.ru/video-211531138_456239142",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest IV",
+            "D.E.R.F. на Underground Metal Fest IV",
+            "Ионотека",
+            "2025-12-04T18:30:00",
+            source_url="https://vkvideo.ru/video-211531138_456239147",
+        ),
+        _show(
+            "D.E.R.F. at Underground Rock SPB Fest",
+            "D.E.R.F. на Underground Rock SPB Fest",
+            "Ионотека",
+            "2026-01-03T18:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239154",
+        ),
+        _show(
+            "D.E.R.F. at Jam Fest in Money Honey",
+            "D.E.R.F. на Jam Fest в Money Honey",
+            "Money Honey",
+            "2026-01-25T20:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239158",
+        ),
+        _show(
+            "D.E.R.F. at Underground Rock SPB Fest 3",
+            "D.E.R.F. на Underground Rock SPB Fest 3",
+            "Ионотека",
+            "2026-03-26T18:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239166",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest VI",
+            "D.E.R.F. на Underground Metal Fest VI",
+            "Ионотека",
+            "2026-05-01T18:00:00",
+            source_url="https://vk.com/wall-211531138_368",
+        ),
+        _show(
+            "D.E.R.F. at Wolfram Fest",
+            "D.E.R.F. на Wolfram Fest",
+            "ГаражСарай",
+            "2026-05-30T19:00:00",
+            source_url="https://vk.com/wall-211531138_379",
+        ),
+        _show(
+            "D.E.R.F. at Страсть Фест",
+            "D.E.R.F. на Страсть Фест",
+            "Ионотека",
+            "2026-08-21T17:00:00",
+            source_url="https://vk.com/wall-211531138_386",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest XI",
+            "D.E.R.F. на Underground Metal Fest XI",
+            "Ионотека",
+            "2026-11-15T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239191",
+        ),
+        _show(
+            "D.E.R.F. at Свежесть Фест, day 1",
+            "D.E.R.F. на «Свежесть Фест», день 1",
+            "Fish Fabrique Craft & Music Bar",
+            "2026-12-19T19:00:00",
+            ticket_url="https://vk.cc/d0pF1t",
+            description_en=(
+                "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, "
+                "Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. "
+                "Line-up: Алексей Добров — guitar, vocals, songs; "
+                "Андрей Филиппов — bass, vocals, songs; "
+                "Стас Назаров — drums, backing vocals."
+            ),
+            description_ru=(
+                "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» "
+                "в Fish Fabrique Craft & Music Bar, Пушкинская, 10Ж. "
+                "Вход — через арку на Лиговском проспекте, 53. "
+                "Состав: Алексей Добров — гитара, вокал, песни; "
+                "Андрей Филиппов — бас, вокал, песни; "
+                "Стас Назаров — ударные, бэк-вокал."
+            ),
+            title_de="D.E.R.F. beim Свежесть Фест, Tag 1",
+            title_fr="D.E.R.F. au Свежесть Фест, jour 1",
+            description_de=(
+                "D.E.R.F. spielen am ersten Tag des Festivals Свежесть Фест "
+                "im Fish Fabrique Craft & Music Bar, Puschkinskaja 10Zh. "
+                "Der Eingang liegt im Torbogen am Ligowski-Prospekt 53. "
+                "Besetzung: Алексей Добров — Gitarre, Gesang, Songs; "
+                "Андрей Филиппов — Bass, Gesang, Songs; "
+                "Стас Назаров — Schlagzeug, Hintergrundgesang."
+            ),
+            description_fr=(
+                "D.E.R.F. jouent le premier jour du festival Свежесть Фест "
+                "au Fish Fabrique Craft & Music Bar, Pouchkinskaïa 10Zh. "
+                "L'entrée se fait par l'arche du perspective Ligovski, 53. "
+                "Formation : Алексей Добров — guitare, chant, chansons ; "
+                "Андрей Филиппов — basse, chant, chansons ; "
+                "Стас Назаров — batterie, chœurs."
+            ),
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest XII",
+            "D.E.R.F. на Underground Metal Fest XII",
+            "Ионотека",
+            "2026-12-30T18:00:00",
+            description_en=(
+                "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
+                "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
+                "Karburator klub and Second Try. "
+                "Entry is 400 RUB for people subscribed to Underground Rock SPB."
+            ),
+            description_ru=(
+                "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке» "
+                "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
+                "Strained to Break, Karburator klub и Second Try. "
+                "Вход — 400 рублей для подписчиков Underground Rock SPB."
+            ),
+        ),
     ]
     press_seed = [
-        ("https://vk.com/@derfmusic-teksty-pesen-derf", "Тексты песен D.E.R.F.", "article", "VK"),
-        ("https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala", "О записи настоящего рокаметала", "article", "VK"),
-        ("https://www.youtube.com/@D_E_R_F", "YouTube channel", "video_archive", "YouTube"),
-        ("https://vkvideo.ru/@derfmusic/all", "VK Video archive", "video_archive", "VK Video"),
-    ]
-    media_seed = [
         {
-            "media_type": "photo",
-            "source": "local",
-            "url": "/assets/bg-hero.jpg",
-            "thumbnail_url": "/assets/bg-hero.jpg",
-            "title": "D.E.R.F. at Jamfest",
-            "alt_text": "D.E.R.F. performing at Jamfest",
-            "caption": "Jamfest",
-            "lang": None,
-            "is_featured": True,
+            "url": "https://vk.com/@derfmusic-blagodarnosti-post-1",
+            "kind": "article",
+            "source": "VK",
+            "published_at": "2025-09-22T00:36:25",
+            "translations": {
+                "ru": "Благодарности пост №1",
+                "en": "Credits post No. 1",
+                "de": "Danksagung Nr. 1",
+                "fr": "Remerciements n° 1",
+            },
+        },
+        {
+            "url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+            "kind": "article",
+            "source": "VK",
+            "published_at": "2025-07-17T22:30:43",
+            "translations": {
+                "ru": "Тексты песен D.E.R.F.",
+                "en": "D.E.R.F. song lyrics",
+                "de": "Songtexte von D.E.R.F.",
+                "fr": "Paroles des chansons de D.E.R.F.",
+            },
+        },
+        {
+            "url": "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/",
+            "kind": "interview",
+            "source": "MUZSMI",
+            "published_at": "2024-12-18T00:00:00",
+            "translations": {
+                "ru": "Группа D.E.R.F. – 4 языка и 1 цель на троих",
+                "en": "D.E.R.F. – 4 languages and 1 goal for three",
+                "de": "D.E.R.F. – 4 Sprachen und 1 Ziel zu dritt",
+                "fr": "D.E.R.F. – 4 langues et 1 objectif à trois",
+            },
+        },
+        {
+            "url": "http://www.heavymusic.ru/article/1009/",
+            "kind": "interview",
+            "source": "HeavyMusic.ru",
+            "published_at": "2024-12-12T00:00:00",
+            "translations": {
+                "ru": "«Пространства хватит на всех!»",
+                "en": "There is room for everyone!",
+                "de": "Es ist Platz für alle!",
+                "fr": "Il y a de la place pour tout le monde !",
+            },
+        },
+        {
+            "url": "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala",
+            "kind": "article",
+            "source": "VK",
+            "published_at": "2024-12-02T02:19:46",
+            "translations": {
+                "ru": "О записи «настоящего» рока/метала",
+                "en": "On recording \"real\" rock/metal",
+                "de": "Über die Aufnahme von „echtem“ Rock/Metal",
+                "fr": "Sur l'enregistrement d'un « vrai » rock/metal",
+            },
         },
     ]
+    archive_press_urls = {
+        "https://www.youtube.com/@D_E_R_F",
+        "https://vkvideo.ru/@derfmusic/all",
+    }
     site_link_seed = [
         {"key": "vk", "label": "VK", "url": "https://vk.com/derfmusic", "sort_order": 0},
         {"key": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@D_E_R_F", "sort_order": 1},
@@ -470,46 +883,84 @@ async def seed_default_content() -> None:
     ]
     site_setting_seed = [
         {"key": "site_name", "lang": None, "value": "D.E.R.F."},
-        {"key": "site_title_suffix", "lang": None, "value": "Official"},
+        {"key": "site_title_suffix", "lang": "en", "value": "Official"},
+        {"key": "site_title_suffix", "lang": "ru", "value": "Официальный сайт"},
+        {"key": "site_title_suffix", "lang": "de", "value": "Offizielle Website"},
+        {"key": "site_title_suffix", "lang": "fr", "value": "Site officiel"},
         {"key": "site_description", "lang": "en", "value": "D.E.R.F. — official band website"},
         {"key": "site_description", "lang": "ru", "value": "D.E.R.F. — официальный сайт группы"},
+        {"key": "site_description", "lang": "de", "value": "D.E.R.F. — offizielle Bandwebsite"},
+        {"key": "site_description", "lang": "fr", "value": "D.E.R.F. — site officiel du groupe"},
     ]
 
     async with AsyncSessionLocal() as session:
         for seed in release_seed:
+            release_date = datetime.fromisoformat(seed["release_date"])
             result = await session.exec(select(Release).where(Release.slug == seed["slug"]))
             release = result.first()
             if not release:
-                release = Release(
-                    slug=seed["slug"],
-                    external_url=seed["external_url"],
-                    sort_order=seed["sort_order"],
-                )
+                release = Release(slug=seed["slug"])
                 session.add(release)
                 await session.commit()
                 await session.refresh(release)
-            tr_result = await session.exec(
-                select(ReleaseTranslation).where(
-                    ReleaseTranslation.release_id == release.id,
-                    ReleaseTranslation.lang == seed["lang"],
+            release.external_url = seed["external_url"]
+            release.cover_url = seed["cover_url"]
+            release.release_date = release_date
+            release.sort_order = seed["sort_order"]
+            session.add(release)
+            await session.commit()
+            for lang in CATALOG_LANGS:
+                tr_result = await session.exec(
+                    select(ReleaseTranslation).where(
+                        ReleaseTranslation.release_id == release.id,
+                        ReleaseTranslation.lang == lang,
+                    )
                 )
-            )
-            translation = tr_result.first()
-            if not translation:
-                translation = ReleaseTranslation(
-                    release_id=release.id,
-                    lang=seed["lang"],
-                    title=seed["title"],
-                    description=seed["description"],
-                )
+                translation = tr_result.first()
+                if not translation:
+                    translation = ReleaseTranslation(release_id=release.id, lang=lang)
+                translation.title = seed["title"]
+                translation.description = seed["descriptions"][lang]
                 session.add(translation)
-                await session.commit()
+            await session.commit()
+
+        for seed in song_seed:
+            result = await session.exec(select(Song).where(Song.slug == seed["slug"]))
+            song = result.first()
+            if not song:
+                song = Song(slug=seed["slug"], title=seed["title"])
+            song.title = seed["title"]
+            song.language = seed.get("language")
+            song.author = seed.get("author")
+            song.year_label = seed.get("year_label")
+            song.source_url = seed.get("source_url")
+            song.duration = seed.get("duration")
+            song.recording_credit = seed.get("recording_credit")
+            song.is_live = seed.get("is_live", False)
+            song.sort_order = seed["sort_order"]
+            session.add(song)
+            await session.commit()
 
         for raw_seed in event_seed:
             seed = _normalize_event_seed(raw_seed)
             start_at = datetime.fromisoformat(seed["start_at"])
-            result = await session.exec(select(Event).where(Event.title == seed["title"], Event.start_at == start_at))
-            event = result.first()
+            day_start, day_end = _event_day_bounds(start_at)
+            result = await session.exec(
+                select(Event)
+                .where(Event.start_at >= day_start, Event.start_at < day_end)
+                .order_by(Event.id.asc())
+            )
+            same_day = list(result.all())
+            event = same_day[0] if same_day else None
+            for duplicate in same_day[1:]:
+                translation_rows = await session.exec(
+                    select(EventTranslation).where(EventTranslation.event_id == duplicate.id)
+                )
+                for translation in translation_rows.all():
+                    await session.delete(translation)
+                await session.delete(duplicate)
+            if same_day[1:]:
+                await session.commit()
             if not event:
                 event = Event(
                     title=seed["title"],
@@ -522,6 +973,15 @@ async def seed_default_content() -> None:
                 session.add(event)
                 await session.commit()
                 await session.refresh(event)
+            else:
+                event.title = seed["title"]
+                event.venue = seed["venue"]
+                event.city = seed["city"]
+                event.start_at = start_at
+                event.ticket_url = seed.get("ticket_url")
+                event.source_url = seed.get("source_url")
+                session.add(event)
+                await session.commit()
             for lang, fields in seed["translations"].items():
                 tr_result = await session.exec(
                     select(EventTranslation).where(
@@ -529,33 +989,65 @@ async def seed_default_content() -> None:
                         EventTranslation.lang == lang,
                     )
                 )
-                if tr_result.first():
-                    continue
-                session.add(
-                    EventTranslation(
-                        event_id=event.id,
-                        lang=lang,
-                        title=fields.get("title") or seed["title"],
-                        description=fields.get("description"),
-                        city=fields.get("city"),
-                    )
-                )
+                translation = tr_result.first()
+                if not translation:
+                    translation = EventTranslation(event_id=event.id, lang=lang)
+                translation.title = fields.get("title") or seed["title"]
+                translation.description = fields.get("description")
+                translation.city = fields.get("city")
+                session.add(translation)
                 await session.commit()
 
-        for url, title, kind, source in press_seed:
-            result = await session.exec(select(PressItem).where(PressItem.url == url))
+        archive_rows = await session.exec(
+            select(PressItem).where(
+                (PressItem.kind == "video_archive") | (PressItem.url.in_(archive_press_urls))
+            )
+        )
+        for archive in archive_rows.all():
+            translations = await session.exec(
+                select(PressItemTranslation).where(PressItemTranslation.press_item_id == archive.id)
+            )
+            for translation in translations.all():
+                await session.delete(translation)
+            await session.delete(archive)
+        await session.commit()
+
+        for seed in press_seed:
+            published_at = datetime.fromisoformat(seed["published_at"])
+            original_title = seed["translations"].get("ru") or seed["translations"]["en"]
+            result = await session.exec(select(PressItem).where(PressItem.url == seed["url"]))
             item = result.first()
             if not item:
-                item = PressItem(url=url, title=title, kind=kind, source=source)
+                item = PressItem(
+                    url=seed["url"],
+                    title=original_title,
+                    kind=seed["kind"],
+                    source=seed["source"],
+                    published_at=published_at,
+                )
                 session.add(item)
                 await session.commit()
                 await session.refresh(item)
-            tr_result = await session.exec(
-                select(PressItemTranslation).where(PressItemTranslation.press_item_id == item.id, PressItemTranslation.lang == "en")
-            )
-            translation = tr_result.first()
-            if not translation:
-                translation = PressItemTranslation(press_item_id=item.id, lang="en", title=title)
+            else:
+                item.title = original_title
+                item.kind = seed["kind"]
+                item.source = seed["source"]
+                item.published_at = published_at
+                session.add(item)
+                await session.commit()
+            for lang, title in seed["translations"].items():
+                tr_result = await session.exec(
+                    select(PressItemTranslation).where(
+                        PressItemTranslation.press_item_id == item.id,
+                        PressItemTranslation.lang == lang,
+                    )
+                )
+                translation = tr_result.first()
+                if not translation:
+                    session.add(PressItemTranslation(press_item_id=item.id, lang=lang, title=title))
+                    await session.commit()
+                    continue
+                translation.title = title
                 session.add(translation)
                 await session.commit()
 
@@ -566,17 +1058,26 @@ async def seed_default_content() -> None:
             await session.delete(placeholder)
         await session.commit()
 
-        for seed in media_seed:
-            result = await session.exec(select(MediaItem).where(MediaItem.url == seed["url"]))
-            item = result.first()
-            if not item:
-                session.add(MediaItem(**seed))
-                await session.commit()
-            elif not item.is_featured:
-                item.is_featured = True
-                item.lang = seed["lang"]
+        existing_media = (await session.exec(select(MediaItem))).all()
+        existing_by_url = {item.url: item for item in existing_media}
+        for seed in MEDIA_SEED:
+            item = existing_by_url.get(seed["url"])
+            if item is None:
+                item = MediaItem(**seed)
                 session.add(item)
-                await session.commit()
+                existing_by_url[seed["url"]] = item
+                continue
+            item.media_type = seed["media_type"]
+            item.source = seed["source"]
+            item.source_id = seed.get("source_id")
+            item.thumbnail_url = seed.get("thumbnail_url")
+            item.title = seed["title"]
+            item.alt_text = seed["alt_text"]
+            item.caption = seed["caption"]
+            item.lang = seed["lang"]
+            item.is_featured = seed["is_featured"]
+            session.add(item)
+        await session.commit()
 
         for seed in site_link_seed:
             result = await session.exec(select(SiteLink).where(SiteLink.key == seed["key"]))
@@ -588,6 +1089,18 @@ async def seed_default_content() -> None:
             result = await session.exec(
                 select(SiteSetting).where(SiteSetting.key == seed["key"], SiteSetting.lang == seed["lang"])
             )
-            if result.first() is None:
+            existing = result.first()
+            if existing is None:
                 session.add(SiteSetting(**seed))
                 await session.commit()
+            elif existing.value != seed["value"]:
+                existing.value = seed["value"]
+                session.add(existing)
+                await session.commit()
+
+        leftover_suffix = await session.exec(
+            select(SiteSetting).where(SiteSetting.key == "site_title_suffix", SiteSetting.lang.is_(None))
+        )
+        for item in leftover_suffix.all():
+            await session.delete(item)
+        await session.commit()

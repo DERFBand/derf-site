@@ -1,5 +1,7 @@
 jest.mock('next-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key }),
+  useTranslation: () => ({
+    t: (key, values) => (values ? `${key}:${values.year}:${values.brand}` : key),
+  }),
 }))
 
 jest.mock('../lib/contentApi', () => ({
@@ -28,5 +30,6 @@ describe('Footer', () => {
       expect(screen.getByText('VK')).toBeInTheDocument()
       expect(screen.getByText('YouTube')).toBeInTheDocument()
     })
+    expect(screen.getByText(/footer.copyright:/)).toBeInTheDocument()
   })
 })

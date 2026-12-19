@@ -2,7 +2,6 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
-import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import { useSiteSettings } from '../../context/SiteSettingsContext'
@@ -21,38 +20,11 @@ function formatDate(value, locale) {
   })
 }
 
-export default function ShowDetails() {
+export default function ShowDetails({ event, failed }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const [event, setEvent] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
-  const showId = router.query.id
-
-  useEffect(() => {
-    if (!showId) return undefined
-    let cancelled = false
-    setLoading(true)
-    setFailed(false)
-    fetchEvents(lang)
-      .then((events) => {
-        if (cancelled) return
-        const match = events.find((item) => String(item.id) === String(showId))
-        setEvent(match || null)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setEvent(null)
-        setFailed(true)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [lang, showId])
-
   const place = event ? [event.venue, event.city].filter(Boolean).join(' · ') : ''
 
   return (
@@ -66,9 +38,8 @@ export default function ShowDetails() {
           {t('shows.back')}
         </Link>
 
-        {loading ? <p className="mt-8 text-sm text-zinc-400">{t('status.loading')}</p> : null}
         {failed ? <p className="mt-8 text-sm text-zinc-400">{t('status.failed')}</p> : null}
-        {!loading && !failed && !event ? <p className="mt-8 text-sm text-zinc-400">{t('shows.missing')}</p> : null}
+        {!failed && !event ? <p className="mt-8 text-sm text-zinc-400">{t('shows.missing')}</p> : null}
 
         {event ? (
           <article className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
@@ -108,8 +79,20 @@ export async function getServerSideProps({ params, locale }) {
   if (!showId || !/^\d+$/.test(String(showId))) {
     return { notFound: true }
   }
+
+  let event = null
+  let failed = false
+  try {
+    const events = await fetchEvents(catalogLang(locale || DEFAULT_LOCALE))
+    event = events.find((item) => String(item.id) === String(showId)) || null
+  } catch {
+    failed = true
+  }
+
   return {
     props: {
+      event,
+      failed,
       ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }

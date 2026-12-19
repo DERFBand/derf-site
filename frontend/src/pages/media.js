@@ -8,12 +8,20 @@ import CatalogStatus from '../components/CatalogStatus'
 import MediaGrid from '../components/MediaGrid'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchMediaList } from '../lib/contentApi'
+import { buildCatalogStaticResult, loadMediaList } from '../lib/contentServer'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
+import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { albumTitles, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
 import { buildPageTitle } from '../lib/pageTitle'
 import { groupVideos } from '../lib/videoGroups'
 
 const PAGE_SIZE = 24
+const EMPTY_ITEMS = []
+
+async function fetchSortedMedia(lang) {
+  const data = await fetchMediaList({ lang })
+  return sortMedia(data)
+}
 const EMPTY_LABEL_BY_FILTER = {
   photo: 'empty.photos',
   video: 'empty.videos',
@@ -85,19 +93,24 @@ function visibleGroups(groups, visibleCount) {
   return shown
 }
 
-export default function Media() {
+export default function Media({
+  initialItems = EMPTY_ITEMS,
+  catalogLang: staticLang = null,
+  catalogFailed = false,
+}) {
   const router = useRouter()
   const { t } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const [items, setItems] = useState([])
+  const { value: items, loading, failed } = useLocalizedCatalog({
+    staticLang,
+    initialValue: initialItems,
+    fetchValue: fetchSortedMedia,
+    initiallyFailed: catalogFailed,
+  })
   const [filter, setFilter] = useState('photo')
   const [album, setAlbum] = useState('all')
   const [videoMode, setVideoMode] = useState('concert')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
-
   useEffect(() => {
     if (!router.isReady) return
     const albumQuery = router.query.album
@@ -107,29 +120,11 @@ export default function Media() {
     }
   }, [router.isReady, router.query.album])
 
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setFailed(false)
-    fetchMediaList({ lang })
-      .then((data) => {
-        if (!cancelled) setItems(sortMedia(data))
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setItems([])
-          setFailed(true)
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [lang])
+  const catalogItems = items || []
 
   const typed = useMemo(() => (
-    filter === 'all' ? items : items.filter((item) => item.media_type === filter)
-  ), [filter, items])
+    filter === 'all' ? catalogItems : catalogItems.filter((item) => item.media_type === filter)
+  ), [filter, catalogItems])
 
   const groups = useMemo(
     () => groupLibrary(typed, filter, videoMode, t),
@@ -283,9 +278,16 @@ export default function Media() {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
+  const pageLocale = locale || DEFAULT_LOCALE
+  const lang = catalogLang(pageLocale)
+  const translations = await serverSideTranslations(pageLocale, ['common'])
+  try {
+    const initialItems = sortMedia(await loadMediaList({ lang }))
+    return buildCatalogStaticResult(translations, lang, { initialItems })
+  } catch {
+    return buildCatalogStaticResult(translations, lang, {
+      initialItems: [],
+      catalogFailed: true,
+    }, true)
   }
 }

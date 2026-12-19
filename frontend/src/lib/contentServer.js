@@ -1,0 +1,69 @@
+import { API_BASE_URL } from './api'
+
+const REQUEST_TIMEOUT_MS = 20000
+
+export const CATALOG_REVALIDATE_SECONDS = 300
+export const CATALOG_FAILED_REVALIDATE_SECONDS = 60
+
+async function fetchCatalog(path, params = {}) {
+  const url = new URL(path, API_BASE_URL)
+  for (const [key, value] of Object.entries(params)) {
+    if (value != null && value !== '') url.searchParams.set(key, String(value))
+  }
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`)
+  return response.json()
+}
+
+export async function loadHomeContent(lang) {
+  return fetchCatalog('/api/v1/content/home', { lang })
+}
+
+export async function loadMediaList(params = {}) {
+  const data = await fetchCatalog('/api/v1/media/list', params)
+  return data || []
+}
+
+export async function loadReleases(lang) {
+  const data = await fetchCatalog('/api/v1/content/releases', { lang })
+  return data || []
+}
+
+export async function loadSongs(lang) {
+  const data = await fetchCatalog('/api/v1/content/songs', { lang })
+  return data || []
+}
+
+export async function loadPressItems(lang) {
+  const data = await fetchCatalog('/api/v1/content/press', { lang })
+  return data || []
+}
+
+export async function loadEvents(lang) {
+  const data = await fetchCatalog('/api/v1/events', { lang })
+  return data || []
+}
+
+export async function loadMusicCatalog(lang) {
+  const [releases, songs] = await Promise.all([loadReleases(lang), loadSongs(lang)])
+  return { releases, songs }
+}
+
+/** @param {boolean} failed */
+export function buildCatalogStaticResult(translations, catalogLang, payload, failed = false) {
+  return {
+    props: {
+      ...translations,
+      catalogLang,
+      ...payload,
+    },
+    revalidate: failed ? CATALOG_FAILED_REVALIDATE_SECONDS : CATALOG_REVALIDATE_SECONDS,
+  }
+}

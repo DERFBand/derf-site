@@ -85,6 +85,9 @@ export async function getServerSideProps({ params, locale }) {
   try {
     const events = await fetchEvents(catalogLang(locale || DEFAULT_LOCALE))
     event = events.find((item) => String(item.id) === String(showId)) || null
+    if (!event) {
+      return { notFound: true }
+    }
   } catch {
     failed = true
   }

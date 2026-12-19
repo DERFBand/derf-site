@@ -93,15 +93,11 @@ describe('show details server props', () => {
     expect(fetchEvents).toHaveBeenCalledWith('ru')
   })
 
-  it('returns an empty concert when the path id is not in the list', async () => {
-    fetchEvents.mockResolvedValueOnce([])
+  it('returns not found when the path id is not in the list', async () => {
+    fetchEvents.mockResolvedValueOnce([{ id: 13, title: 'Other show' }])
 
-    await expect(getServerSideProps({ params: { id: '18' }, locale: 'en-GB' })).resolves.toEqual({
-      props: {
-        event: null,
-        failed: false,
-        _nextI18Next: { initialLocale: 'ru' },
-      },
+    await expect(getServerSideProps({ params: { id: '9999' }, locale: 'en-GB' })).resolves.toEqual({
+      notFound: true,
     })
     expect(fetchEvents).toHaveBeenCalledWith('en')
   })

@@ -33,11 +33,10 @@ export default function Forum() {
   const locale = i18n.language || router.locale || 'en'
 
   useEffect(() => {
-    if (!router.isReady) return
     fetchThreads()
       .then((data) => setThreads(data))
       .catch((loadError) => console.error(loadError))
-  }, [router.isReady])
+  }, [])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -119,7 +118,7 @@ export default function Forum() {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || 'en-GB', ['common'])),
     },
   }
 }

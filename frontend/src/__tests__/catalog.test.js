@@ -43,6 +43,17 @@ describe('locale dictionaries', () => {
     expect(dictionary.status.failed).toBeTruthy()
     expect(dictionary.hero.body).toMatch(/Deutsch/)
     expect(dictionary.hero.body).toMatch(/Français/)
+    expect(dictionary.hero.body).not.toMatch(/heavy rock|rock lourd/i)
+  })
+
+  it('calls the Russian phrase тяжёлый рок hard rock in the other languages', () => {
+    const read = (locale) => JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    expect(read('ru').hero.body).toContain('Тяжёлый рок')
+    expect(read('en-GB').hero.body).toContain('Hard rock')
+    expect(read('de').hero.body).toContain('Hard Rock')
+    expect(read('fr').hero.body).toContain('Hard rock')
   })
 
   it('keeps the Russian copy defects named in the language issues', () => {

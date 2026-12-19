@@ -7,11 +7,12 @@
     "press": "Press",
     "forum": "Forum",
     "chat": "Live chat",
-    "login": "Log in"
+    "login": "Log in",
+    "admin": "Admin"
   },
   "hero": {
     "eyebrow": "Official band site",
-    "body": "D.E.R.F. is named for the four languages of the songs: Deutsch, English, Русский and Français. Heavy rock with classic heavy metal, doom, thrash, industrial and gothic. Emotional stories about despair and catharsis.",
+    "body": "D.E.R.F. is named for the four languages of the songs: Deutsch, English, Русский and Français. Hard rock with classic heavy metal, doom, thrash, industrial and gothic. Emotional stories about despair and catharsis.",
     "primaryCta": "Listen now",
     "secondaryCta": "View shows"
   },
@@ -74,7 +75,9 @@
   "chat": {
     "placeholder": "Write a message",
     "connected": "Connected to the live room.",
-    "reconnecting": "Reconnecting to the live room…"
+    "reconnecting": "Reconnecting to the live room…",
+    "polling": "Messages refresh on their own. The live connection is unavailable.",
+    "signInToPost": "Sign in to write in the chat."
   },
   "empty": {
     "releases": "There are no releases yet.",
@@ -130,6 +133,7 @@
     "register": "Register",
     "forum": "Forum",
     "chat": "Live chat",
+    "admin": "Admin",
     "notFound": "This page could not be found."
   },
   "music": {
@@ -138,6 +142,7 @@
     "year": "Year",
     "duration": "Duration",
     "lyrics": "VK text",
+    "lyricsTitle": "Lyrics",
     "liveVideo": "VK Video",
     "playedLive": "Played live",
     "recordingCredit": "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, and Студия звукозаписи Captain Drake.",
@@ -157,7 +162,8 @@
     "all": "All",
     "photos": "Photos",
     "videos": "Videos",
-    "audio": "Audio"
+    "audio": "Audio",
+    "allAlbums": "All albums"
   },
   "categories": {
     "article": "Article",
@@ -184,7 +190,9 @@
     }
   },
   "shows": {
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "back": "Back to shows",
+    "missing": "This show is not in the list."
   },
   "press": {
     "kinds": {
@@ -202,5 +210,15 @@
     "contactTitle": "Contact",
     "contactPerson": "Maria Nazarova",
     "email": "D.E.R.F.Metal.Band@gmail.com"
+  },
+  "admin": {
+    "lead": "Upload a photo, correct its caption, and choose the picture for the homepage.",
+    "loginRequired": "The admin page is available only after an administrator signs in.",
+    "forbidden": "This account is not an administrator.",
+    "title": "Title",
+    "caption": "Caption",
+    "upload": "Upload photo",
+    "featured": "On the homepage",
+    "save": "Save"
   }
 }

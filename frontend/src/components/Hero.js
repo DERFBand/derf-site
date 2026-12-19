@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 
-import { HERO_PHOTO_URL } from '../lib/heroPhoto'
+import { HERO_CARD_PHOTO_URL, HERO_PHOTO_URL } from '../lib/heroPhoto'
 
-export default function Hero({ latestRelease, backgroundImage = HERO_PHOTO_URL }) {
+export default function Hero({ latestRelease, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL }) {
   const { t } = useTranslation('common')
   const releaseLink = latestRelease?.external_url || '/music'
   const releaseIsExternal = Boolean(latestRelease?.external_url)
   const photoUrl = backgroundImage || HERO_PHOTO_URL
+  const cardUrl = cardImage || HERO_CARD_PHOTO_URL
 
   return (
     <section
@@ -56,7 +57,7 @@ export default function Hero({ latestRelease, backgroundImage = HERO_PHOTO_URL }
             className="block rounded-[2rem] border border-white/10 bg-black/45 p-5 shadow-2xl shadow-black/50 backdrop-blur-xl transition hover:border-white/20 hover:bg-black/55"
           >
             <div className="aspect-[3/4] overflow-hidden rounded-[1.5rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/0">
-              <img src={photoUrl} alt="" className="h-full w-full object-cover" />
+              <img src={cardUrl} alt="" className="h-full w-full object-cover" />
             </div>
             <div className="mt-4 flex items-center justify-between text-sm text-zinc-300">
               <span>{t('sections.media')}</span>

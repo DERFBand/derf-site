@@ -89,6 +89,18 @@ export default function Header() {
         </div>
 
         <nav className="flex items-center gap-3 overflow-x-auto pb-1 text-sm text-zinc-300">
+          {user?.is_superuser ? (
+            <Link
+              href="/admin"
+              className={`whitespace-nowrap rounded-full border px-4 py-2 transition ${
+                router.pathname === '/admin'
+                  ? 'border-red-500/50 bg-red-500/12 text-white'
+                  : 'border-white/8 bg-white/[0.03] hover:border-white/18 hover:bg-white/[0.06]'
+              }`}
+            >
+              {t('nav.admin')}
+            </Link>
+          ) : null}
           {navItems.map((item) => (
             <Link
               key={item.href}

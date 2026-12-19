@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
+import SongLyrics from '../components/SongLyrics'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
@@ -49,7 +50,6 @@ export default function Music() {
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
-    if (!router.isReady) return
     let cancelled = false
     setLoading(true)
     setFailed(false)
@@ -69,7 +69,7 @@ export default function Music() {
         if (!cancelled) setLoading(false)
       })
     return () => { cancelled = true }
-  }, [lang, router.isReady])
+  }, [lang])
 
   const primaryRelease = releases[0] || null
 
@@ -98,7 +98,6 @@ export default function Music() {
               </div>
               <div className="p-5">
                 <h2 className="text-2xl font-semibold text-white">{release.title || t('empty.releases')}</h2>
-                {release.description ? <p className="mt-3 text-sm leading-6 text-zinc-400">{release.description}</p> : null}
                 {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(release.release_date, i18n.language || lang)}</p> : null}
                 <div className="mt-5 flex flex-wrap gap-3">
                   {release.external_url ? (
@@ -107,6 +106,7 @@ export default function Music() {
                     </a>
                   ) : null}
                 </div>
+                {release.description ? <p className="mt-4 text-xs leading-5 text-zinc-500">{release.description}</p> : null}
               </div>
             </article>
           ))}
@@ -128,21 +128,36 @@ export default function Music() {
             const language = languageLabel(song.language, t, i18n.language || lang)
             const author = authorLabel(song.author, t)
             return (
-              <article key={song.id} className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-xl">
-                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                  <div>
-                    <h3 className="text-2xl font-semibold text-white">{song.title}</h3>
-                    <p className="mt-2 text-sm text-zinc-400">
-                      {[language, author, song.year_label].filter(Boolean).join(' · ')}
-                    </p>
-                    {song.is_live ? <p className="mt-2 text-sm text-zinc-500">{t('music.playedLive')}</p> : null}
-                    {song.duration ? <p className="mt-2 text-sm text-zinc-500">{t('music.duration')}: {song.duration}</p> : null}
-                    {song.recording_credit ? <p className="mt-2 text-sm leading-6 text-zinc-400">{t('music.recordingCredit')}</p> : null}
+              <article key={song.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
+                {song.image_url ? (
+                  <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
+                    <img src={song.image_url} alt={song.title} className="h-full w-full object-cover" />
                   </div>
-                  {song.source_url ? (
-                    <a href={song.source_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
-                      {song.is_live ? t('music.liveVideo') : t('music.lyrics')}
-                    </a>
+                ) : null}
+                <div className="p-5">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                    <div>
+                      <h3 className="text-2xl font-semibold text-white">{song.title}</h3>
+                      <p className="mt-2 text-sm text-zinc-400">
+                        {[language, author, song.year_label].filter(Boolean).join(' · ')}
+                      </p>
+                      {song.is_live ? <p className="mt-2 text-sm text-zinc-500">{t('music.playedLive')}</p> : null}
+                      {song.duration ? <p className="mt-2 text-sm text-zinc-500">{t('music.duration')}: {song.duration}</p> : null}
+                      {song.recording_credit ? <p className="mt-3 text-xs leading-5 text-zinc-500">{t('music.recordingCredit')}</p> : null}
+                    </div>
+                    {song.is_live && song.source_url ? (
+                      <a href={song.source_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
+                        {t('music.liveVideo')}
+                      </a>
+                    ) : null}
+                  </div>
+                  {song.lyrics ? (
+                    <div className="mt-5">
+                      <h4 className="text-xs uppercase tracking-[0.18em] text-zinc-500">{t('music.lyricsTitle')}</h4>
+                      <div className="mt-3">
+                        <SongLyrics lyrics={song.lyrics} />
+                      </div>
+                    </div>
                   ) : null}
                 </div>
               </article>

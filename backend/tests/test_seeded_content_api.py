@@ -115,7 +115,7 @@ def test_reseed_corrects_an_existing_release_row(client):
     assert _release_by_slug(repaired_ru, "SJMpv")["title"] == "Hideout"
 
 
-def test_song_catalogue_lists_published_titles_without_lyrics(client):
+def test_song_catalogue_lists_published_titles_with_lyrics(client):
     response = client.get("/api/v1/content/songs")
     assert response.status_code == 200
     songs = response.json()
@@ -148,13 +148,35 @@ def test_song_catalogue_lists_published_titles_without_lyrics(client):
     assert by_title["Ловец"]["is_live"] is True
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
+    vampire = by_title["Вампир"]
+    assert vampire["lyrics"]
+    assert vampire["lyrics"].startswith("Чтобы не сбиться с пути,")
+    assert "Я вампир." in vampire["lyrics"]
+    assert "просмотр" not in vampire["lyrics"]
+    studio_first_lines = {
+        "Вампир": "Чтобы не сбиться с пути,",
+        "Das Licht": "Hier kommt das Licht,",
+        "Existential Misery": "Fine on the surface but washed-out inside.",
+        "Hideout": "So many dangers around you...",
+        "Memory": "I",
+        "Over'n'Over": "Stay alone",
+        "Save Your Life": "Stop these dreams and keep your lies away from me",
+        "Schmerz": "Ich, ich bin verliebt, alter Narr, ich liebe sie,",
+        "Time of Requital": "Is it honest to sing with rifle drum?",
+        "Vollständig": "Ich führe dich wie der Rattenfänger,",
+        "You": "The Sun",
+    }
     for song in songs:
-        assert "lyrics" not in song
+        assert "lyrics" in song
         assert song["source_url"]
         if song["is_live"]:
             assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
+            assert not song["lyrics"]
         else:
             assert song["source_url"] == "https://vk.com/@derfmusic-teksty-pesen-derf"
+            assert song["lyrics"]
+            assert song["lyrics"].splitlines()[0] == studio_first_lines[song["title"]]
+            assert "vk.com" not in song["lyrics"]
 
 
 def test_links_endpoint_returns_seeded_links(client):
@@ -794,3 +816,63 @@ def test_releases_carry_public_credits(client):
     assert "Виктор Левченко" in russian_videos[save_your_life]["caption"]
     assert english_videos[schmerz]["is_featured"] is False
     assert english_videos[save_your_life]["is_featured"] is False
+
+    photoshoot = [item for item in russian_media if item.get("source_id") == "457239542"]
+    assert len(photoshoot) == 1
+    assert photoshoot[0]["title"] == "Фотосессия в Вещёво"
+    assert photoshoot[0]["url"] == "/assets/gallery/photos/457239542.jpg"
+
+
+def _assert_local_image(image_url: str) -> None:
+    from pathlib import Path
+
+    public_root = Path(__file__).resolve().parents[2] / "frontend" / "public"
+    assert image_url
+    assert image_url.startswith("/assets/")
+    assert (public_root / image_url.lstrip("/")).is_file(), image_url
+
+
+def test_seeded_events_songs_and_press_return_local_image_urls(client):
+    events = client.get("/api/v1/events", params={"lang": "en"}).json()
+    songs = client.get("/api/v1/content/songs").json()
+    press_items = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    home = client.get("/api/v1/content/home", params={"lang": "en"}).json()
+
+    assert events
+    assert songs
+    assert press_items
+    for event in events:
+        _assert_local_image(event["image_url"])
+    for song in songs:
+        _assert_local_image(song["image_url"])
+        assert song["image_url"].startswith("/assets/gallery/videos/")
+    for item in press_items:
+        _assert_local_image(item["image_url"])
+        assert item["image_url"].startswith("/assets/press/")
+
+    concert_with_video = _event_starting(events, "2026-11-15T19:00:00")
+    assert concert_with_video["image_url"].startswith("/assets/gallery/videos/")
+    premiere = _event_starting(events, "2024-02-01T19:00:00")
+    assert premiere["image_url"].startswith("/assets/gallery/videos/")
+
+    if home["next_event"] is not None:
+        _assert_local_image(home["next_event"]["image_url"])
+    for item in home["press_items"]:
+        _assert_local_image(item["image_url"])
+
+
+def test_catalog_image_url_columns_are_added_when_missing(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    from app.db.session import _ensure_catalog_image_url_columns
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-images.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE event (id INTEGER PRIMARY KEY, title VARCHAR)"))
+        conn.execute(text("CREATE TABLE song (id INTEGER PRIMARY KEY, slug VARCHAR)"))
+        conn.execute(text("CREATE TABLE pressitem (id INTEGER PRIMARY KEY, url VARCHAR)"))
+        _ensure_catalog_image_url_columns(conn)
+        _ensure_catalog_image_url_columns(conn)
+        for table_name in ("event", "song", "pressitem"):
+            columns = {column["name"] for column in inspect(conn).get_columns(table_name)}
+            assert "image_url" in columns

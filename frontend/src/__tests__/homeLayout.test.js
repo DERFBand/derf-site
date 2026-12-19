@@ -52,4 +52,73 @@ describe('homepage layout', () => {
     expect(screen.getAllByText('sections.nextShow')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'actions.allMedia' })).toHaveAttribute('href', '/media')
   })
+
+  it('shows the next-show image when next_event.image_url is present', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: {
+        id: 2,
+        title: 'Jamfest',
+        venue: 'Club',
+        city: 'Town',
+        start_at: '2026-12-19T19:00:00',
+        ticket_url: 'https://vk.cc/d0pF1t',
+        image_url: '/assets/gallery/videos/vk-456239191.jpg',
+      },
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Jamfest' })).toBeInTheDocument())
+    const image = screen.getByRole('img', { name: 'Jamfest' })
+    expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
+    expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
+    expect(screen.getByRole('link', { name: /Jamfest/ })).toHaveAttribute('href', '/shows/2')
+  })
+
+  it('shows the latest release cover when cover_url is present', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: {
+        id: 1,
+        title: 'Hideout',
+        cover_url: 'https://example.com/hideout-cover.jpg',
+      },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
+    expect(screen.getByRole('img', { name: 'Hideout' })).toHaveAttribute('src', 'https://example.com/hideout-cover.jpg')
+  })
+
+  it('shows a song image in the homepage song list when image_url is present', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([{
+      id: 3,
+      slug: 'schmerz',
+      title: 'Schmerz',
+      language: 'de',
+      image_url: 'https://example.com/song-schmerz.jpg',
+    }])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg'))
+    expect(screen.getByText('Schmerz')).toBeInTheDocument()
+  })
 })

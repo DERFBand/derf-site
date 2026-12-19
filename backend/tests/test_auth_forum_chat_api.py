@@ -185,6 +185,17 @@ def test_chat_identifies_the_sender_and_sends_history_on_connect(client):
     assert payload[0]["content"] == "hello live room"
     assert payload[0]["sender_id"] == sender_id
 
+    anonymous = client.post("/api/v1/chat/messages/live", json={"content": "no token"})
+    assert anonymous.status_code == 401
+    posted = client.post(
+        "/api/v1/chat/messages/live",
+        json={"content": "posted over http"},
+        headers=auth_headers(token),
+    )
+    assert posted.status_code == 200
+    assert posted.json()["content"] == "posted over http"
+    assert posted.json()["sender_id"] == sender_id
+
 
 def test_media_upload_and_list(client, admin_headers):
     upload = client.post(
@@ -201,6 +212,15 @@ def test_media_upload_and_list(client, admin_headers):
     listed = client.get("/api/v1/media/list", params={"lang": "en"})
     assert listed.status_code == 200
     assert any(entry["title"] == "Uploaded" for entry in listed.json())
+
+    patched = client.patch(
+        f"/api/v1/media/{item['id']}",
+        json={"title": "Фотосессия в Вещёво", "caption": "August", "is_featured": False},
+        headers=admin_headers,
+    )
+    assert patched.status_code == 200
+    assert patched.json()["title"] == "Фотосессия в Вещёво"
+    assert patched.json()["caption"] == "August"
 
 
 def test_default_secret_key_stops_startup():

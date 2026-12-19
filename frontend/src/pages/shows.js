@@ -22,7 +22,6 @@ export default function Shows() {
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
-    if (!router.isReady) return
     let cancelled = false
     setLoading(true)
     setFailed(false)
@@ -40,7 +39,7 @@ export default function Shows() {
         if (!cancelled) setLoading(false)
       })
     return () => { cancelled = true }
-  }, [lang, router.isReady])
+  }, [lang])
 
   const { upcoming, past } = useMemo(() => {
     const now = new Date()
@@ -50,6 +49,8 @@ export default function Shows() {
       if (isUpcomingShow(event.start_at, now)) upcomingItems.push(event)
       else pastItems.push(event)
     }
+    upcomingItems.sort((left, right) => String(left.start_at).localeCompare(String(right.start_at)))
+    pastItems.sort((left, right) => String(right.start_at).localeCompare(String(left.start_at)))
     return { upcoming: upcomingItems, past: pastItems }
   }, [events])
 
@@ -68,7 +69,7 @@ export default function Shows() {
             <h2 className="text-2xl font-semibold text-white">{t('sections.upcomingShows')}</h2>
             <div className="mt-5 space-y-4">
               {upcoming.map((event) => (
-                <EventCard key={event.id} event={event} locale={i18n.language || lang} />
+                <EventCard key={event.id} event={event} locale={i18n.language || lang} openDetails />
               ))}
               <CatalogStatus
                 loading={loading}

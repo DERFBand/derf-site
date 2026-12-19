@@ -50,6 +50,47 @@ describe('components', () => {
     expect(screen.getByText('actions.tickets')).toBeInTheDocument()
     expect(screen.getByText('actions.source')).toBeInTheDocument()
     expect(screen.queryByText('shows.cancelled')).not.toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('opens an upcoming concert from the card', () => {
+    render(
+      <EventCard
+        openDetails
+        event={{
+          id: 18,
+          title: 'Fresh fest',
+          venue: 'Club',
+          city: 'City',
+          start_at: '2030-01-01T10:00:00',
+          ticket_url: 'https://ticket',
+        }}
+      />
+    )
+    expect(screen.getByRole('link', { name: /Fresh fest/ })).toHaveAttribute('href', '/shows/18')
+    expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://ticket')
+  })
+
+  it('renders the concert image when the event has image_url', () => {
+    render(
+      <EventCard
+        event={{
+          title: 'Jamfest',
+          venue: 'Club',
+          city: 'City',
+          start_at: '2030-01-01T10:00:00',
+          image_url: '/assets/gallery/videos/vk-456239191.jpg',
+          ticket_url: 'https://ticket',
+          source_url: 'https://source',
+        }}
+      />
+    )
+    const image = screen.getByRole('img')
+    expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
+    expect(image).toHaveAttribute('alt', 'Jamfest')
+    expect(screen.getByText('Jamfest')).toBeInTheDocument()
+    expect(screen.getByText('actions.tickets')).toBeInTheDocument()
+    expect(screen.getByText('actions.source')).toBeInTheDocument()
   })
 
   it('marks a cancelled concert on the event card', () => {
@@ -137,7 +178,7 @@ describe('components', () => {
     const painted = Array.from(container.querySelectorAll('[style]')).map((node) => node.getAttribute('style') || '')
     expect(painted.some((style) => style.includes('/assets/bg-hero.jpg'))).toBe(true)
     expect(painted.some((style) => style.includes('logo-placeholder'))).toBe(false)
-    expect(screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')).toHaveAttribute('src', '/assets/bg-hero.jpg')
+    expect(screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')).toHaveAttribute('src', '/assets/gallery/photos/457239530.jpg')
   })
 
   it('makes the desktop hero card a media-page link, including the photo', () => {

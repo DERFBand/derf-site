@@ -43,7 +43,6 @@ export default function Home() {
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
-    if (!router.isReady) return
     let cancelled = false
     setHomeLoading(true)
     setMediaLoading(true)
@@ -79,7 +78,7 @@ export default function Home() {
       })
 
     return () => { cancelled = true }
-  }, [lang, router.isReady])
+  }, [lang])
 
   const latestRelease = home?.latest_release || null
   const nextShow = home?.next_event || null
@@ -121,31 +120,64 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="grid gap-5 lg:grid-cols-3">
-          <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
-            <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
-            <h2 className="mt-3 text-2xl font-semibold text-white">
-              {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || t('empty.releases')}
-            </h2>
-            {latestRelease?.description ? <p className="mt-3 text-sm leading-6 text-zinc-400">{latestRelease.description}</p> : null}
-            {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(latestRelease.release_date, locale)}</p> : null}
-            {latestRelease?.external_url ? (
-              <a href={latestRelease.external_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
-                {t('actions.openRelease')}
-              </a>
+          <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
+            {latestRelease?.cover_url ? (
+              <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
+                <img src={latestRelease.cover_url} alt={latestRelease.title || t('sections.latestRelease')} className="h-full w-full object-cover" />
+              </div>
             ) : null}
+            <div className="p-6">
+              <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
+              <h2 className="mt-3 text-2xl font-semibold text-white">
+                {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || t('empty.releases')}
+              </h2>
+              {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(latestRelease.release_date, locale)}</p> : null}
+              {latestRelease?.external_url ? (
+                <a href={latestRelease.external_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
+                  {t('actions.openRelease')}
+                </a>
+              ) : null}
+              {latestRelease?.description ? <p className="mt-4 text-xs leading-5 text-zinc-500">{latestRelease.description}</p> : null}
+            </div>
           </article>
 
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
-            <h2 className="mt-3 text-2xl font-semibold text-white">
-              {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : nextShow?.title || t('empty.events')}
-            </h2>
-            {nextShow ? (
-              <div className="mt-3 space-y-2 text-sm text-zinc-400">
-                <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
-                <p>{formatDate(nextShow.start_at, locale)}</p>
-              </div>
-            ) : null}
+            {nextShow?.id ? (
+              <Link href={`/shows/${nextShow.id}`} className="mt-3 block">
+                {nextShow.image_url ? (
+                  <img
+                    src={nextShow.image_url}
+                    alt={nextShow.title}
+                    className="h-40 w-full rounded-2xl object-cover"
+                  />
+                ) : null}
+                <h2 className="mt-3 text-2xl font-semibold text-white">{nextShow.title}</h2>
+                <div className="mt-3 space-y-2 text-sm text-zinc-400">
+                  <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
+                  <p>{formatDate(nextShow.start_at, locale)}</p>
+                </div>
+              </Link>
+            ) : (
+              <>
+                {nextShow?.image_url ? (
+                  <img
+                    src={nextShow.image_url}
+                    alt={nextShow.title}
+                    className="mt-3 h-40 w-full rounded-2xl object-cover"
+                  />
+                ) : null}
+                <h2 className="mt-3 text-2xl font-semibold text-white">
+                  {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : nextShow?.title || t('empty.events')}
+                </h2>
+                {nextShow ? (
+                  <div className="mt-3 space-y-2 text-sm text-zinc-400">
+                    <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
+                    <p>{formatDate(nextShow.start_at, locale)}</p>
+                  </div>
+                ) : null}
+              </>
+            )}
             <div className="mt-5 flex flex-wrap gap-3">
               {nextShow?.ticket_url ? (
                 <a href={nextShow.ticket_url} target="_blank" rel="noreferrer" className="inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
@@ -194,12 +226,17 @@ export default function Home() {
             </div>
             <div className="mt-5 space-y-3">
               {(home?.press_items || []).slice(0, 4).map((item) => (
-                <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="block rounded-2xl border border-white/8 bg-black/20 p-4 transition hover:border-red-500/25 hover:bg-white/[0.04]">
-                  <div className="text-sm font-semibold text-white">{item.title || item.url}</div>
-                  <div className="mt-1 text-xs text-zinc-500">
-                    {[pressKindLabel(t, item.kind), item.source, formatPressDate(item.published_at, locale)].filter(Boolean).join(' · ')}
+                <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="flex gap-4 rounded-2xl border border-white/8 bg-black/20 p-4 transition hover:border-red-500/25 hover:bg-white/[0.04]">
+                  {item.image_url ? (
+                    <img src={item.image_url} alt={item.title || ''} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+                  ) : null}
+                  <div>
+                    <div className="text-sm font-semibold text-white">{item.title || item.url}</div>
+                    <div className="mt-1 text-xs text-zinc-500">
+                      {[pressKindLabel(t, item.kind), item.source, formatPressDate(item.published_at, locale)].filter(Boolean).join(' · ')}
+                    </div>
+                    {item.description ? <p className="mt-2 text-sm leading-6 text-zinc-400">{item.description}</p> : null}
                   </div>
-                  {item.description ? <p className="mt-2 text-sm leading-6 text-zinc-400">{item.description}</p> : null}
                 </a>
               ))}
               <CatalogStatus

@@ -36,6 +36,10 @@ export default function Footer() {
               <Link href="/stats" className="text-zinc-300 underline decoration-white/20 underline-offset-4">
                 {t('footer.stats')}
               </Link>
+              {' · '}
+              <Link href="/admin" className="text-zinc-300 underline decoration-white/20 underline-offset-4">
+                {t('nav.admin')}
+              </Link>
             </p>
           ) : null}
         </div>

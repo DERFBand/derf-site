@@ -1,10 +1,14 @@
 import Head from 'next/head'
+import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 import { useEffect, useRef, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
-import { LIVE_CHAT_ROOM, chatSocketUrl, fetchChatMessages } from '../lib/chatApi'
+import { LIVE_CHAT_ROOM, chatSocketUrl, fetchChatMessages, sendChatMessage } from '../lib/chatApi'
+import { getStoredToken } from '../lib/api'
+import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function formatDate(value, locale) {
@@ -18,15 +22,17 @@ function formatDate(value, locale) {
 export default function Chat() {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
+  const { user } = useAuth()
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [connected, setConnected] = useState(false)
+  const [sending, setSending] = useState(false)
   const socketRef = useRef(null)
   const locale = i18n.language || 'en'
 
   useEffect(() => {
     let cancelled = false
-    let reconnectTimer
+    let pollTimer
 
     const loadHistory = () => fetchChatMessages(LIVE_CHAT_ROOM)
       .then((history) => {
@@ -35,40 +41,38 @@ export default function Chat() {
       .catch((error) => console.error(error))
 
     const connect = () => {
-      const socket = new WebSocket(chatSocketUrl(LIVE_CHAT_ROOM))
+      const token = getStoredToken()
+      const socket = new WebSocket(chatSocketUrl(LIVE_CHAT_ROOM, token))
       socketRef.current = socket
       socket.onopen = () => {
         if (!cancelled) setConnected(true)
       }
       socket.onmessage = (event) => {
         if (cancelled) return
-        setMessages((current) => [
-          ...current,
-          {
-            id: `live-${current.length}-${event.data}`,
-            content: event.data,
-            sent_at: new Date().toISOString(),
-          },
-        ])
+        let payload = event.data
+        try {
+          payload = JSON.parse(event.data)
+        } catch {
+          payload = { content: event.data }
+        }
+        setMessages((current) => {
+          if (payload.id && current.some((message) => message.id === payload.id)) return current
+          return [...current, payload]
+        })
       }
       socket.onclose = () => {
         if (cancelled) return
         setConnected(false)
-        reconnectTimer = setTimeout(() => {
-          loadHistory().finally(() => {
-            if (!cancelled) connect()
-          })
-        }, 1000)
       }
     }
 
-    loadHistory().finally(() => {
-      if (!cancelled) connect()
-    })
+    loadHistory()
+    connect()
+    pollTimer = setInterval(loadHistory, 4000)
 
     return () => {
       cancelled = true
-      clearTimeout(reconnectTimer)
+      clearInterval(pollTimer)
       const socket = socketRef.current
       socketRef.current = null
       if (socket) {
@@ -78,12 +82,23 @@ export default function Chat() {
     }
   }, [])
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    const socket = socketRef.current
-    if (!draft.trim() || !socket || socket.readyState !== WebSocket.OPEN) return
-    socket.send(draft.trim())
-    setDraft('')
+    const text = draft.trim()
+    if (!text || !user || sending) return
+    setSending(true)
+    try {
+      const socket = socketRef.current
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(text)
+      } else {
+        const saved = await sendChatMessage(LIVE_CHAT_ROOM, text)
+        setMessages((current) => (current.some((message) => message.id === saved.id) ? current : [...current, saved]))
+      }
+      setDraft('')
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -95,7 +110,7 @@ export default function Chat() {
       <section className="mx-auto max-w-3xl px-4 py-12 md:px-6">
         <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.chat')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('pages.chat')}</h1>
-        <p className="mt-3 text-sm text-zinc-500">{connected ? t('chat.connected') : t('chat.reconnecting')}</p>
+        <p className="mt-3 text-sm text-zinc-500">{connected ? t('chat.connected') : t('chat.polling')}</p>
 
         <h2 className="mt-8 text-2xl font-semibold text-white">{t('sections.recentMessages')}</h2>
         <div className="mt-5 space-y-3">
@@ -112,23 +127,32 @@ export default function Chat() {
           {!messages.length ? <p className="text-sm text-zinc-400">{t('empty.messages')}</p> : null}
         </div>
 
-        <form className="mt-8 flex flex-col gap-3 md:flex-row" onSubmit={submit}>
-          <label className="sr-only" htmlFor="chat-draft">{t('chat.placeholder')}</label>
-          <input
-            id="chat-draft"
-            className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={t('chat.placeholder')}
-          />
-          <button
-            type="submit"
-            disabled={!connected}
-            className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
-          >
-            {t('actions.send')}
-          </button>
-        </form>
+        {user ? (
+          <form className="mt-8 flex flex-col gap-3 md:flex-row" onSubmit={submit}>
+            <label className="sr-only" htmlFor="chat-draft">{t('chat.placeholder')}</label>
+            <input
+              id="chat-draft"
+              className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder={t('chat.placeholder')}
+            />
+            <button
+              type="submit"
+              disabled={sending || !draft.trim()}
+              className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {t('actions.send')}
+            </button>
+          </form>
+        ) : (
+          <p className="mt-8 text-sm text-zinc-400">
+            {t('chat.signInToPost')}{' '}
+            <Link href="/login" className="text-zinc-200 underline decoration-white/20 underline-offset-4">
+              {t('nav.login')}
+            </Link>
+          </p>
+        )}
       </section>
     </>
   )
@@ -137,7 +161,7 @@ export default function Chat() {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

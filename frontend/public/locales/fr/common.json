@@ -7,11 +7,12 @@
     "press": "Presse",
     "forum": "Forum",
     "chat": "Chat en direct",
-    "login": "Connexion"
+    "login": "Connexion",
+    "admin": "Admin"
   },
   "hero": {
     "eyebrow": "Site officiel du groupe",
-    "body": "D.E.R.F. désigne les quatre langues des chansons : Deutsch, English, Русский et Français. Rock lourd avec heavy metal classique, doom, thrash, industrial et gothic. Histoires émotionnelles sur le désespoir et la catharsis.",
+    "body": "D.E.R.F. désigne les quatre langues des chansons : Deutsch, English, Русский et Français. Hard rock avec heavy metal classique, doom, thrash, industrial et gothic. Histoires émotionnelles sur le désespoir et la catharsis.",
     "primaryCta": "Écouter",
     "secondaryCta": "Voir les concerts"
   },
@@ -59,6 +60,13 @@
     "subtitle": "Connectez-vous pour ouvrir le relevé des visites.",
     "failed": "La connexion a échoué. Vérifiez l'identifiant et le mot de passe.",
     "notAdmin": "Ce compte n'est pas un compte administrateur."
+  },
+  "chat": {
+    "placeholder": "Écrire un message",
+    "connected": "Connecté au salon en direct.",
+    "reconnecting": "Reconnexion au salon en direct…",
+    "polling": "Les messages se mettent à jour tout seuls. La connexion en direct est indisponible.",
+    "signInToPost": "Connectez-vous pour écrire dans le chat."
   },
   "empty": {
     "releases": "Il n'y a pas encore de sorties.",
@@ -112,6 +120,7 @@
     "register": "Inscription",
     "forum": "Forum",
     "chat": "Chat en direct",
+    "admin": "Admin",
     "notFound": "Cette page est introuvable."
   },
   "music": {
@@ -120,6 +129,7 @@
     "year": "Année",
     "duration": "Durée",
     "lyrics": "Texte sur VK",
+    "lyricsTitle": "Paroles",
     "liveVideo": "VK Video",
     "playedLive": "Jouée en concert",
     "recordingCredit": "Enregistré, mixé et masterisé avec Dasha Nikulina, Dmitry Prokopyev et Студия звукозаписи Captain Drake.",
@@ -139,7 +149,8 @@
     "all": "Tous",
     "photos": "Photos",
     "videos": "Vidéos",
-    "audio": "Audio"
+    "audio": "Audio",
+    "allAlbums": "Tous les albums"
   },
   "categories": {
     "article": "Article",
@@ -166,7 +177,9 @@
     }
   },
   "shows": {
-    "cancelled": "Annulé"
+    "cancelled": "Annulé",
+    "back": "Retour aux concerts",
+    "missing": "Ce concert ne figure pas dans la liste."
   },
   "press": {
     "kinds": {
@@ -184,5 +197,15 @@
     "contactTitle": "Contact",
     "contactPerson": "Maria Nazarova",
     "email": "D.E.R.F.Metal.Band@gmail.com"
+  },
+  "admin": {
+    "lead": "Téléversez une photo, corrigez sa légende et choisissez l'image de la page d'accueil.",
+    "loginRequired": "L'administration n'est disponible qu'après la connexion d'un administrateur.",
+    "forbidden": "Ce compte n'est pas un compte administrateur.",
+    "title": "Titre",
+    "caption": "Légende",
+    "upload": "Téléverser la photo",
+    "featured": "Sur la page d'accueil",
+    "save": "Enregistrer"
   }
 }

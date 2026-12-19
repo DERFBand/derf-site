@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from app.core.security import get_current_superuser
 from app.crud import list_media, save_media_item, update_media_item
 from app.models import MediaItem, User
 from app.schemas import MediaItemRead
-from app.services.media_storage import save_upload_file
+from app.services.media_storage import UploadRejected, save_upload_file
 
 router = APIRouter()
 
@@ -23,7 +23,11 @@ async def upload_media(
     is_featured: bool = Form(default=False),
     _: User = Depends(get_current_superuser),
 ):
-    stored = await save_upload_file(file)
+    try:
+        stored = await save_upload_file(file)
+    except UploadRejected as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     item = MediaItem(
         media_type=media_type,
         source=source,
@@ -66,7 +70,6 @@ async def patch_media(
         is_featured=payload.get('is_featured'),
     )
     if saved is None:
-        from fastapi import HTTPException, status
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Media item not found')
     return MediaItemRead(
         id=saved.id,

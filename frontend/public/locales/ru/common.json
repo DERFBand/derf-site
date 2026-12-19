@@ -49,7 +49,9 @@
     "loadMore": "Показать ещё",
     "tickets": "Билеты",
     "source": "Источник",
-    "home": "На главную"
+    "home": "На главную",
+    "closePlayer": "Закрыть плеер",
+    "play": "Слушать"
   },
   "auth": {
     "title": "Аккаунт",
@@ -81,7 +83,15 @@
     "cancel": "Отмена",
     "edited": "Изменено",
     "editFailed": "Сообщение изменить не удалось.",
-    "unknownAuthor": "Участник"
+    "unknownAuthor": "Участник",
+    "startedBy": "Автор: {{name}}",
+    "lastActivity": "Последнее сообщение",
+    "replyCount": "{{count}} ответ",
+    "replyCount_plural_2": "{{count}} ответа",
+    "replyCount_plural_5": "{{count}} ответов",
+    "threadOpener": "Первое сообщение",
+    "bandAccount": "Группа",
+    "bandMember": "Участник группы"
   },
   "chat": {
     "placeholder": "Напишите сообщение",

@@ -3,10 +3,12 @@ from __future__ import annotations
 import importlib
 import os
 import tempfile
+from io import BytesIO
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 # Coverage imports the application while pytest starts, before any fixture runs.
 # The engine is created at that import, so the test database URL has to be set
@@ -28,6 +30,12 @@ def client():
 
 def auth_headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+def jpeg_bytes() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8), color=(20, 40, 60)).save(buffer, format="JPEG")
+    return buffer.getvalue()
 
 
 def register_user(client, username: str, password: str = "secret123", email: str | None = None) -> None:

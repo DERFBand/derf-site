@@ -357,6 +357,10 @@ if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://d
   echo "https://derfband.com:8443/ is not the Next site."
   exit 1
 fi
+if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/media | grep -qi '^x-powered-by: Next.js'; then
+  echo "https://derfband.com:8443/media is not the Next.js gallery. Merge deploy/derf-tls-media.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
 
 PHASE=idle
 NGINX_AFTER="$(nginx_hash)"

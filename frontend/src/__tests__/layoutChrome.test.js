@@ -34,4 +34,15 @@ describe('layout chrome', () => {
     const app = readFrontend('src/pages/_app.js')
     expect(app).toContain('href="/favicon.ico"')
   })
+
+  it('ships a page module for every primary nav route', () => {
+    const header = readFrontend('src/components/Header.js')
+    const navHrefs = [...header.matchAll(/href: '(\/[^']+)'/g)].map((match) => match[1])
+    const loginHref = header.match(/href="(\/login)"/)?.[1]
+    const routes = loginHref ? [...navHrefs, loginHref] : navHrefs
+    for (const href of routes) {
+      const pageFile = path.join(frontendRoot, 'src/pages', `${href.slice(1)}.js`)
+      expect(fs.existsSync(pageFile)).toBe(true)
+    }
+  })
 })

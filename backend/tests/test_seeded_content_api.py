@@ -37,6 +37,8 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
     assert str(vollstandig["release_date"]).startswith("2025-08-15")
     assert str(hideout["release_date"]).startswith("2024-02-02")
+    assert vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
     assert releases[0]["title"] == "Vollständig"
     assert releases[0]["slug"] == "UXd3W"
 
@@ -166,9 +168,14 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
         "Vollständig": "Ich führe dich wie der Rattenfänger,",
         "You": "The Sun",
     }
+    hideout = by_title["Hideout"]
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
+
     for song in songs:
         assert "lyrics" in song
         assert song["source_url"]
+        assert song["playback_url"]
         if song["is_live"]:
             assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
             assert not song["lyrics"]
@@ -853,6 +860,9 @@ def test_releases_carry_public_credits(client):
     assert "Pavel Fominenko" not in russian_videos[schmerz]["caption"]
     assert "Gefilmt von Pavel Fominenko" in german_videos[schmerz]["caption"]
     assert "Filmé par Pavel Fominenko" in french_videos[schmerz]["caption"]
+    assert "Gemischt von Viktor Levchenko" in german_videos[save_your_life]["caption"]
+    assert "Mixé par Viktor Levchenko" in french_videos[save_your_life]["caption"]
+    assert "Viktor Levchenko" not in russian_videos[save_your_life]["caption"]
     assert "Pavel Fominenko" not in english_videos[hideout_money_honey]["caption"]
     untranslated = {
         item["url"]: item

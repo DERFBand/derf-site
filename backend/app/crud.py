@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from typing import Iterable, List, Optional
 
@@ -36,6 +37,32 @@ MEDIA_TITLES = {
     for seed in MEDIA_SEED
     if seed.get("titles")
 }
+
+VK_VIDEO_OWNER_ID = 211531138
+
+RELEASE_PLAYBACK_URLS = {
+    "UXd3W": "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl",
+    "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
+}
+
+SONG_RELEASE_PLAYBACK = {
+    "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
+    "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
+}
+
+
+def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
+    match = re.search(r"vk-(\d+)\.jpg", image_url or "")
+    if not match:
+        return None
+    return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
+
+
+def _song_playback_url(seed: dict) -> Optional[str]:
+    slug = seed["slug"]
+    if slug in SONG_RELEASE_PLAYBACK:
+        return SONG_RELEASE_PLAYBACK[slug]
+    return _vk_playback_from_image(seed.get("image_url"))
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -208,6 +235,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "id": release.id,
                     "slug": release.slug,
                     "external_url": release.external_url,
+                    "playback_url": release.playback_url,
                     "cover_url": release.cover_url,
                     "release_date": release.release_date.isoformat() if release.release_date else None,
                     "sort_order": release.sort_order,
@@ -231,6 +259,7 @@ async def list_songs() -> List[dict]:
                 "author": song.author,
                 "year_label": song.year_label,
                 "source_url": song.source_url,
+                "playback_url": song.playback_url,
                 "lyrics": song.lyrics,
                 "duration": song.duration,
                 "recording_credit": song.recording_credit,
@@ -1019,6 +1048,7 @@ async def seed_default_content() -> None:
                 await session.commit()
                 await session.refresh(release)
             release.external_url = seed["external_url"]
+            release.playback_url = RELEASE_PLAYBACK_URLS.get(seed["slug"])
             release.cover_url = seed["cover_url"]
             release.release_date = release_date
             release.sort_order = seed["sort_order"]
@@ -1049,6 +1079,7 @@ async def seed_default_content() -> None:
             song.author = seed.get("author")
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
+            song.playback_url = _song_playback_url(seed)
             song.lyrics = PUBLISHED_SONG_LYRICS.get(seed["slug"])
             song.duration = seed.get("duration")
             song.recording_credit = seed.get("recording_credit")

@@ -13,6 +13,10 @@ export function isUpcomingShow(startAt, now = new Date()) {
   return Boolean(start && start >= now)
 }
 
+export function offersShowTickets(event, now = new Date()) {
+  return Boolean(event.ticket_url) && isUpcomingShow(event.start_at, now)
+}
+
 export function formatShowDate(value, locale, options) {
   const date = parseShowStart(value)
   if (!date) return ''

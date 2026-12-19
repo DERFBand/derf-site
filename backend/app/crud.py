@@ -325,28 +325,44 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
         return items
 
 
+SONG_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _public_song_dict(song: Song, lang: Optional[str]) -> dict:
+    return {
+        "id": song.id,
+        "slug": song.slug,
+        "title": song.title,
+        "language": song.language,
+        "author": song.author,
+        "year_label": song.year_label,
+        "source_url": song.source_url,
+        "playback_url": song.playback_url,
+        "duration": song.duration,
+        "recording_credit": localized_song_recording_credit(song, lang),
+        "is_live": song.is_live,
+        "sort_order": song.sort_order,
+        "image_url": song.image_url,
+    }
+
+
 async def list_songs(lang: Optional[str] = None) -> List[dict]:
     """Return the public song catalogue in published order."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
-        return [
-            {
-                "id": song.id,
-                "slug": song.slug,
-                "title": song.title,
-                "language": song.language,
-                "author": song.author,
-                "year_label": song.year_label,
-                "source_url": song.source_url,
-                "playback_url": song.playback_url,
-                "duration": song.duration,
-                "recording_credit": localized_song_recording_credit(song, lang),
-                "is_live": song.is_live,
-                "sort_order": song.sort_order,
-                "image_url": song.image_url,
-            }
-            for song in result.all()
-        ]
+        return [_public_song_dict(song, lang) for song in result.all()]
+
+
+async def get_song_by_slug(slug: str, lang: Optional[str] = None) -> Optional[dict]:
+    """Return one published song when the slug matches the catalogue."""
+    if not SONG_SLUG_PATTERN.fullmatch(slug):
+        return None
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(Song).where(Song.slug == slug))
+        song = result.first()
+        if not song:
+            return None
+        return _public_song_dict(song, lang)
 
 
 async def create_event(

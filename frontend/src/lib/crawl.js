@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale'
+import { isSongSlug } from './songSlug'
 
 const SITE_ORIGIN = 'https://derfband.com'
 
@@ -21,7 +22,13 @@ function recordPath(prefix, record) {
   return `${prefix}/${id}`
 }
 
-function sitemapPaths(events, threads) {
+function songPath(song) {
+  const slug = song?.slug
+  if (!isSongSlug(slug)) return null
+  return `/music/${slug}`
+}
+
+function sitemapPaths(events, threads, songs) {
   const paths = [...PUBLIC_PATHS]
   events.forEach((event) => {
     const path = recordPath('/shows', event)
@@ -29,6 +36,10 @@ function sitemapPaths(events, threads) {
   })
   threads.forEach((thread) => {
     const path = recordPath('/forum', thread)
+    if (path) paths.push(path)
+  })
+  songs.forEach((song) => {
+    const path = songPath(song)
     if (path) paths.push(path)
   })
   return paths
@@ -42,8 +53,8 @@ export function buildRobotsTxt() {
   return ['User-agent: *', 'Allow: /', `Sitemap: ${SITE_ORIGIN}/sitemap.xml`, ''].join('\n')
 }
 
-export function buildSitemapXml({ events = [], threads = [] } = {}) {
-  const paths = sitemapPaths(events, threads)
+export function buildSitemapXml({ events = [], threads = [], songs = [] } = {}) {
+  const paths = sitemapPaths(events, threads, songs)
   const urls = []
   SITE_LOCALES.forEach((locale) => {
     paths.forEach((path) => {

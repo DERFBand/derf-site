@@ -157,6 +157,8 @@
     "notFound": "This page could not be found."
   },
   "music": {
+    "back": "Back to music",
+    "missing": "This song is not in the catalogue.",
     "language": "Language",
     "author": "Author",
     "year": "Year",

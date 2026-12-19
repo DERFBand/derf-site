@@ -48,8 +48,12 @@ describe('show details', () => {
     return document.querySelector('title')?.textContent ?? ''
   }
 
+  function metaDescription() {
+    return document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''
+  }
+
   it('shows the concert information opened from the upcoming list', () => {
-    render(<ShowDetails event={concert} failed={false} />)
+    render(<ShowDetails event={concert} failed={false} metaDescription="Concert meta from the server" />)
 
     expect(screen.getByRole('heading', { name: 'Свежесть Фест' })).toBeInTheDocument()
     expect(screen.getByText('19 декабря 2026 г. в 19:00')).toBeInTheDocument()
@@ -58,6 +62,7 @@ describe('show details', () => {
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
     expect(pageTitle()).toBe('Свежесть Фест — D.E.R.F.')
+    expect(metaDescription()).toBe('Concert meta from the server')
   })
 
   it('keeps the list title when the concert is not in the catalogue', () => {
@@ -88,6 +93,8 @@ describe('show details server props', () => {
       props: {
         event: concert,
         failed: false,
+        metaDescription:
+          'Свежесть Фест — Fish Fabrique Craft & Music Bar · Санкт-Петербург. Вход через арку на Лиговском проспекте, 53.',
         _nextI18Next: { initialLocale: 'ru' },
       },
     })
@@ -110,6 +117,7 @@ describe('show details server props', () => {
       props: {
         event: null,
         failed: true,
+        metaDescription: '',
         _nextI18Next: { initialLocale: 'ru' },
       },
     })

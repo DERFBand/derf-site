@@ -45,6 +45,7 @@ export default function Press() {
     <>
       <Head>
         <title>{buildPageTitle(t('sections.press'), siteName)}</title>
+        <meta name="description" content={t('meta.pages.press')} />
       </Head>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">

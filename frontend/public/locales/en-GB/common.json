@@ -204,7 +204,14 @@
   },
   "meta": {
     "suffix": "Official",
-    "description": "D.E.R.F. official band website"
+    "description": "D.E.R.F. official band website",
+    "pages": {
+      "home": "D.E.R.F. (DERF) — heavy rock band from Saint Petersburg. Songs in Deutsch, English, Русский and Français: classic heavy metal, doom, thrash, industrial and gothic.",
+      "music": "Releases and songs by D.E.R.F. — heavy rock and metal from Saint Petersburg, in four languages.",
+      "shows": "Upcoming and past concerts by D.E.R.F. in Saint Petersburg and beyond. Dates, venues and tickets.",
+      "media": "Photos, videos and audio from D.E.R.F. — concerts, rehearsals and studio sessions.",
+      "press": "Press articles and interviews about D.E.R.F., the Saint Petersburg heavy rock band."
+    }
   },
   "songs": {
     "mixed": "Deutsch, English, Русский and Français",

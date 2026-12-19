@@ -7,6 +7,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
 import { fetchEvents } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
+import { buildShowMetaDescription } from '../../lib/pageMeta'
 import { buildPageTitle } from '../../lib/pageTitle'
 import { formatShowDate } from '../../lib/showTime'
 
@@ -20,7 +21,7 @@ function formatDate(value, locale) {
   })
 }
 
-export default function ShowDetails({ event, failed }) {
+export default function ShowDetails({ event, failed, metaDescription }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
@@ -31,6 +32,10 @@ export default function ShowDetails({ event, failed }) {
     <>
       <Head>
         <title>{buildPageTitle(event?.title || t('sections.shows'), siteName)}</title>
+        <meta
+          name="description"
+          content={metaDescription || (event ? buildShowMetaDescription(event) : t('meta.pages.shows'))}
+        />
       </Head>
 
       <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
@@ -96,6 +101,7 @@ export async function getServerSideProps({ params, locale }) {
     props: {
       event,
       failed,
+      metaDescription: event ? buildShowMetaDescription(event) : '',
       ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }

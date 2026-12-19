@@ -58,6 +58,7 @@ export default function Shows() {
     <>
       <Head>
         <title>{buildPageTitle(t('sections.shows'), siteName)}</title>
+        <meta name="description" content={t('meta.pages.shows')} />
       </Head>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">

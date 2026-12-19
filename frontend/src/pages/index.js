@@ -95,6 +95,7 @@ export default function Home() {
     <>
       <Head>
         <title>{buildPageTitle(t('brand'), siteName)}</title>
+        <meta name="description" content={t('meta.pages.home')} />
       </Head>
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />

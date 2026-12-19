@@ -1,8 +1,8 @@
 import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale'
 
-export const SITE_ORIGIN = 'https://derfband.com'
+const SITE_ORIGIN = 'https://derfband.com'
 
-export const PUBLIC_PATHS = ['/', '/music', '/shows', '/media', '/press', '/forum', '/chat']
+const PUBLIC_PATHS = ['/', '/music', '/shows', '/media', '/press', '/forum', '/chat']
 
 const RECORD_ID = /^\d+$/
 

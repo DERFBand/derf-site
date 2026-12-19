@@ -8,9 +8,11 @@ jest.mock('../lib/forumApi', () => ({
 
 import { fetchEvents } from '../lib/contentApi'
 import { fetchThreads } from '../lib/forumApi'
-import { buildRobotsTxt, buildSitemapXml, SITE_ORIGIN } from '../lib/crawl'
+import { buildRobotsTxt, buildSitemapXml } from '../lib/crawl'
 import { getServerSideProps as getRobotsProps } from '../pages/robots.txt'
 import { getServerSideProps as getSitemapProps } from '../pages/sitemap.xml'
+
+const SITE_ORIGIN = 'https://derfband.com'
 
 function createResponse() {
   return {
@@ -43,25 +45,15 @@ describe('crawl files', () => {
 
   it('lists each public page in the four locales and omits private pages', () => {
     const sitemap = buildSitemapXml({ events: [{ id: 12 }], threads: [{ id: 4 }] })
-    const publicLocs = [
-      `${SITE_ORIGIN}/`,
-      `${SITE_ORIGIN}/music`,
-      `${SITE_ORIGIN}/shows`,
-      `${SITE_ORIGIN}/shows/12`,
-      `${SITE_ORIGIN}/media`,
-      `${SITE_ORIGIN}/press`,
-      `${SITE_ORIGIN}/forum`,
-      `${SITE_ORIGIN}/forum/4`,
-      `${SITE_ORIGIN}/chat`,
-      `${SITE_ORIGIN}/de`,
-      `${SITE_ORIGIN}/de/music`,
-      `${SITE_ORIGIN}/de/shows/12`,
-      `${SITE_ORIGIN}/ru/forum/4`,
-      `${SITE_ORIGIN}/fr/chat`,
-    ]
+    const prefixes = ['', '/de', '/ru', '/fr']
+    const paths = ['/', '/music', '/shows', '/shows/12', '/media', '/press', '/forum', '/forum/4', '/chat']
+    const publicLocs = prefixes.flatMap((prefix) =>
+      paths.map((path) => `${SITE_ORIGIN}${path === '/' ? prefix || '/' : `${prefix}${path}`}`),
+    )
     publicLocs.forEach((loc) => {
       expect(sitemap).toContain(`<loc>${loc}</loc>`)
     })
+    expect(sitemap.match(/<loc>/g)).toHaveLength(publicLocs.length)
     expect(sitemap).not.toContain('/login')
     expect(sitemap).not.toContain('/admin')
     expect(sitemap).not.toContain('/stats')

@@ -7,13 +7,15 @@ import time
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy import delete, func
 from sqlmodel import select
 
 from app.core.config import settings
+from app.core.security import get_current_superuser
 from app.db.session import AsyncSessionLocal
-from app.models import PageView
+from app.models import PageView, User
 
 router = APIRouter()
 
@@ -190,7 +192,10 @@ async def hit(
 
 
 @router.get("/summary")
-async def summary(days: int = Query(30, ge=1, le=90)) -> dict:
+async def summary(
+    days: int = Query(30, ge=1, le=90),
+    _: User = Depends(get_current_superuser),
+) -> JSONResponse:
     since = datetime.utcnow() - timedelta(days=days)
     window = PageView.created_at >= since
     sourced = (
@@ -253,17 +258,20 @@ async def summary(days: int = Query(30, ge=1, le=90)) -> dict:
             )
         ).all()
 
-    return {
-        "days": days,
-        "pageviews": pageviews,
-        "visitors": visitors,
-        "direct": direct,
-        "by_path": by_path,
-        "by_lang": by_lang,
-        "by_referrer": by_referrer,
-        "by_day": [
-            {"day": str(row[0])[:10], "views": int(row[1]), "visitors": int(row[2])}
-            for row in by_day_rows
-            if row[0]
-        ],
-    }
+    return JSONResponse(
+        {
+            "days": days,
+            "pageviews": pageviews,
+            "visitors": visitors,
+            "direct": direct,
+            "by_path": by_path,
+            "by_lang": by_lang,
+            "by_referrer": by_referrer,
+            "by_day": [
+                {"day": str(row[0])[:10], "views": int(row[1]), "visitors": int(row[2])}
+                for row in by_day_rows
+                if row[0]
+            ],
+        },
+        headers={"Cache-Control": "no-store"},
+    )

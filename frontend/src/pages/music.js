@@ -6,7 +6,6 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import SiteEmbed from '../components/SiteEmbed'
-import SongLyrics from '../components/SongLyrics'
 import { embedSrc } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
@@ -141,21 +140,13 @@ export default function Music() {
                     </div>
                     {song.source_url ? (
                       <a href={song.source_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
-                        {song.is_live ? t('music.liveVideo') : t('actions.source')}
+                        {song.is_live ? t('music.liveVideo') : t('music.lyrics')}
                       </a>
                     ) : null}
                   </div>
                   {embedSrc(song.playback_url) ? (
                     <div className="mt-5">
                       <SiteEmbed url={song.playback_url} title={song.title} />
-                    </div>
-                  ) : null}
-                  {song.lyrics ? (
-                    <div className="mt-5">
-                      <h4 className="text-xs uppercase tracking-[0.18em] text-zinc-500">{t('music.lyricsTitle')}</h4>
-                      <div className="mt-3">
-                        <SongLyrics lyrics={song.lyrics} />
-                      </div>
                     </div>
                   ) : null}
                 </div>

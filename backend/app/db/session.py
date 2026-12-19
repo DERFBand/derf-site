@@ -26,22 +26,6 @@ def _ensure_event_translation_city(sync_conn) -> None:
     sync_conn.execute(text("ALTER TABLE eventtranslation ADD COLUMN city VARCHAR"))
 
 
-def _ensure_song_lyrics(sync_conn) -> None:
-    """Add the nullable lyrics column when the song table already exists.
-
-    create_all does not alter an existing table. SQLite and PostgreSQL both
-    accept ADD COLUMN lyrics TEXT, and older rows keep a NULL until seed
-    writes the published text.
-    """
-    inspector = inspect(sync_conn)
-    if "song" not in inspector.get_table_names():
-        return
-    column_names = {column["name"] for column in inspector.get_columns("song")}
-    if "lyrics" in column_names:
-        return
-    sync_conn.execute(text("ALTER TABLE song ADD COLUMN lyrics TEXT"))
-
-
 def _ensure_nullable_image_url_column(sync_conn, table_name: str) -> None:
     """Add a nullable image_url column when the table already exists.
 
@@ -139,7 +123,6 @@ async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)
         await conn.run_sync(_ensure_event_translation_city)
-        await conn.run_sync(_ensure_song_lyrics)
         await conn.run_sync(_ensure_catalog_image_url_columns)
         await conn.run_sync(_ensure_media_catalog_schema)
         await conn.run_sync(_ensure_user_email_unique)

@@ -25,9 +25,6 @@ from app.models import (
 from app.core.security import get_password_hash
 from app.media_albums import PHOTO_CATALOG_LANGS, photo_album_key, translated_photo_album_title
 from app.media_seed import MEDIA_SEED
-from app.song_lyrics import PUBLISHED_SONG_LYRICS
-
-
 CATALOG_LANGS = ("de", "en", "ru", "fr")
 MEDIA_CAPTIONS = {
     seed["url"]: seed["captions"]
@@ -342,7 +339,6 @@ async def list_songs(lang: Optional[str] = None) -> List[dict]:
                 "year_label": song.year_label,
                 "source_url": song.source_url,
                 "playback_url": song.playback_url,
-                "lyrics": song.lyrics,
                 "duration": song.duration,
                 "recording_credit": localized_song_recording_credit(song, lang),
                 "is_live": song.is_live,
@@ -1178,7 +1174,6 @@ async def seed_default_content() -> None:
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
             song.playback_url = _song_playback_url(seed)
-            song.lyrics = PUBLISHED_SONG_LYRICS.get(seed["slug"])
             song.duration = seed.get("duration")
             if seed.get("recording_credit"):
                 song.recording_credit = SONG_RECORDING_CREDITS["en"]

@@ -7,7 +7,9 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
+import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
+import { embedSrc } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
@@ -40,6 +42,7 @@ export default function Home() {
   const [mediaLoading, setMediaLoading] = useState(true)
   const [homeFailed, setHomeFailed] = useState(false)
   const [mediaFailed, setMediaFailed] = useState(false)
+  const [featuredMediaId, setFeaturedMediaId] = useState(null)
 
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
@@ -133,8 +136,13 @@ export default function Home() {
                 {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || t('empty.releases')}
               </h2>
               {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(latestRelease.release_date, locale)}</p> : null}
+              {embedSrc(latestRelease?.playback_url) ? (
+                <div className="mt-5">
+                  <SiteEmbed url={latestRelease.playback_url} title={latestRelease.title || t('sections.latestRelease')} />
+                </div>
+              ) : null}
               {latestRelease?.external_url ? (
-                <a href={latestRelease.external_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
+                <a href={latestRelease.external_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
                   {t('actions.openRelease')}
                 </a>
               ) : null}
@@ -194,15 +202,50 @@ export default function Home() {
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <div className="text-xs text-zinc-500">{t('sections.featuredMedia')}</div>
             <div className="mt-3 space-y-4">
-              {featuredMedia.slice(0, 3).map((item) => (
-                <a key={item.id} href={galleryHref(item)} target="_blank" rel="noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]">
-                  <img src={galleryImageSrc(item) || undefined} alt={item.title || item.alt_text || t('fallback.media')} className="h-20 w-20 rounded-xl object-cover" />
-                  <div>
-                    <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
-                    <div className="mt-1 text-sm font-semibold text-white">{item.title || item.alt_text || item.caption || t('fallback.media')}</div>
-                  </div>
-                </a>
-              ))}
+              {featuredMedia.slice(0, 3).map((item) => {
+                const title = item.title || item.alt_text || item.caption || t('fallback.media')
+                const canEmbed = (item.media_type === 'video' || item.media_type === 'audio') && embedSrc(item.url)
+                const isPlaying = featuredMediaId === item.id
+                if (canEmbed && isPlaying) {
+                  return (
+                    <div key={item.id} className="space-y-3 rounded-2xl border border-white/8 bg-black/20 p-3">
+                      <SiteEmbed url={item.url} title={title} />
+                      <button
+                        type="button"
+                        onClick={() => setFeaturedMediaId(null)}
+                        className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200"
+                      >
+                        {t('actions.closePlayer')}
+                      </button>
+                    </div>
+                  )
+                }
+                if (canEmbed) {
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setFeaturedMediaId(item.id)}
+                      className="group flex w-full items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 text-left transition hover:border-white/15 hover:bg-white/[0.04]"
+                    >
+                      <img src={galleryImageSrc(item) || undefined} alt={title} className="h-20 w-20 rounded-xl object-cover" />
+                      <div>
+                        <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
+                        <div className="mt-1 text-sm font-semibold text-white">{title}</div>
+                      </div>
+                    </button>
+                  )
+                }
+                return (
+                  <a key={item.id} href={galleryHref(item)} target="_blank" rel="noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]">
+                    <img src={galleryImageSrc(item) || undefined} alt={title} className="h-20 w-20 rounded-xl object-cover" />
+                    <div>
+                      <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
+                      <div className="mt-1 text-sm font-semibold text-white">{title}</div>
+                    </div>
+                  </a>
+                )
+              })}
               <CatalogStatus
                 loading={mediaLoading}
                 failed={mediaFailed}

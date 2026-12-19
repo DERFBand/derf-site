@@ -8,6 +8,7 @@ class Release(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     slug: str = Field(index=True, unique=True)
     external_url: Optional[str] = Field(default=None, index=True)
+    playback_url: Optional[str] = None
     cover_url: Optional[str] = None
     release_date: Optional[datetime] = Field(default=None, index=True)
     sort_order: int = Field(default=0, index=True)
@@ -40,6 +41,7 @@ class Song(SQLModel, table=True):
     author: Optional[str] = None
     year_label: Optional[str] = None
     source_url: Optional[str] = None
+    playback_url: Optional[str] = None
     lyrics: Optional[str] = None
     duration: Optional[str] = None
     recording_credit: Optional[str] = None

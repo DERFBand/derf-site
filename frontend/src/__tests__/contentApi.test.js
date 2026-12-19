@@ -34,7 +34,8 @@ describe('contentApi', () => {
     await expect(fetchSongs('en')).resolves.toEqual([])
     await expect(fetchPressItems('en')).resolves.toEqual([])
     await expect(fetchEvents('en')).resolves.toEqual([])
-    await expect(fetchSiteLinks()).resolves.toEqual([])
+    await expect(fetchSiteLinks('ru')).resolves.toEqual([])
+    expect(api.get).toHaveBeenCalledWith('/api/v1/content/links', { params: { lang: 'ru' } })
   })
 
   it('fetches site settings values only', async () => {

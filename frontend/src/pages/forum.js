@@ -106,6 +106,9 @@ export default function Forum() {
                   {formatDate(thread.created_at, locale)}
                 </div>
               ) : null}
+              {thread.source_url ? (
+                <div className="mt-2 text-xs text-zinc-500">{t('forum.fromVk')}</div>
+              ) : null}
             </Link>
           ))}
           {!threads.length ? <p className="text-sm text-zinc-400">{t('empty.threads')}</p> : null}

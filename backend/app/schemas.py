@@ -26,8 +26,14 @@ class UserRead(BaseModel):
     id: int
     username: str
     email: Optional[EmailStr] = None
+    display_name: Optional[str] = None
+    vk_user_id: Optional[int] = None
     is_active: bool
     is_superuser: bool = False
+
+
+class VkLoginStatus(BaseModel):
+    configured: bool
 
 
 class ReleaseCreate(BaseModel):
@@ -138,6 +144,7 @@ class ThreadRead(BaseModel):
     id: int
     title: str
     created_by_id: Optional[int] = None
+    source_url: Optional[str] = None
     created_at: datetime
 
 
@@ -145,12 +152,22 @@ class PostCreate(BaseModel):
     content: str
 
 
+class PostUpdate(BaseModel):
+    content: str
+
+
 class PostRead(BaseModel):
     id: int
     thread_id: int
-    author_id: int
+    author_id: Optional[int] = None
+    author_name: Optional[str] = None
+    vk_user_id: Optional[int] = None
     content: str
+    source_url: Optional[str] = None
+    parent_id: Optional[int] = None
+    parent_author_name: Optional[str] = None
     created_at: datetime
+    edited_at: Optional[datetime] = None
 
 
 class HomeContent(BaseModel):

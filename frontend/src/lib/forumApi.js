@@ -19,3 +19,11 @@ export function createThread(title) {
 export function createPost(threadId, content) {
   return api.post(`/api/v1/forum/threads/${threadId}/posts`, { content }).then((response) => response.data)
 }
+
+export function editPost(postId, content) {
+  return api.post(`/api/v1/forum/posts/${postId}/edit`, { content }).then((response) => response.data)
+}
+
+export function fetchVkLoginStatus() {
+  return api.get('/api/v1/auth/vk/status').then((response) => response.data)
+}

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from typing import List
+from typing import List, Optional
 
 from pydantic import AnyHttpUrl, BaseSettings, validator
 
@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     HOST: str = "0.0.0.0"
     PORT: int = 8000
+    VK_APP_ID: Optional[str] = None
+    VK_APP_SECRET: Optional[str] = None
+    VK_REDIRECT_URI: Optional[str] = None
 
     @property
     def cors_origins(self) -> List[str]:
@@ -30,6 +33,10 @@ class Settings(BaseSettings):
     @property
     def uses_default_secret_key(self) -> bool:
         return not self.SECRET_KEY or self.SECRET_KEY == DEFAULT_SECRET_KEY
+
+    @property
+    def vk_login_configured(self) -> bool:
+        return bool(self.VK_APP_ID and self.VK_APP_SECRET and self.VK_REDIRECT_URI)
 
     class Config:
         env_file = ".env"

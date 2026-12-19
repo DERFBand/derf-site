@@ -761,6 +761,7 @@ async def seed_default_content() -> None:
         {
             "slug": "lovets",
             "title": "Ловец",
+            "language": "ru",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
             "image_url": "/assets/gallery/videos/vk-456239187.jpg",
@@ -769,6 +770,7 @@ async def seed_default_content() -> None:
         {
             "slug": "the-flood",
             "title": "The Flood",
+            "language": "en",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
             "image_url": "/assets/gallery/videos/vk-456239184.jpg",

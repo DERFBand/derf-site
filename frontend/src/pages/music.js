@@ -10,24 +10,13 @@ import SongLyrics from '../components/SongLyrics'
 import { embedSrc } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
+import { formatSongLanguages } from '../lib/catalog'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function formatDate(value, locale) {
   if (!value) return null
   return new Intl.DateTimeFormat(dateLocale(locale), { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(value))
-}
-
-function languageLabel(language, t, locale) {
-  if (!language) return null
-  const codes = language.split(',').filter(Boolean)
-  const names = codes.map((code) => t(`music.languages.${code}`))
-  if (!names.length) return null
-  if (names.length === 1) return names[0]
-  return t('music.languageSections', {
-    primary: names[0],
-    rest: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(names.slice(1)),
-  })
 }
 
 const AUTHOR_KEYS = {
@@ -134,7 +123,7 @@ export default function Music() {
         <h2 className="font-heading text-4xl text-white">{t('sections.songs')}</h2>
         <div className="mt-8 grid gap-4">
           {songs.map((song) => {
-            const language = languageLabel(song.language, t, i18n.language || lang)
+            const language = formatSongLanguages(song.language, t, dateLocale(i18n.language || lang))
             const author = authorLabel(song.author, t)
             return (
               <article key={song.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">

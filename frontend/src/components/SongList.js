@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'next-i18next'
 
-import { songLanguageLabel } from '../lib/catalog'
+import { formatSongLanguages } from '../lib/catalog'
 import { embedSrc } from '../lib/embedUrl'
 import { fetchSongs } from '../lib/contentApi'
+import { dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import SiteEmbed from './SiteEmbed'
 
-function languageLabel(language, t) {
-  if (!language) return ''
-  if (language.includes(',')) return t('songs.mixed')
-  return songLanguageLabel(t, language)
-}
-
 export default function SongList() {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const locale = dateLocale(i18n.language || DEFAULT_LOCALE)
   const [songs, setSongs] = useState([])
   const [activeId, setActiveId] = useState(null)
 
@@ -46,7 +42,7 @@ export default function SongList() {
                 <span className="text-sm font-semibold text-white">{song.title}</span>
               </span>
               <span className="flex items-center gap-3">
-                <span className="text-xs text-zinc-500">{languageLabel(song.language, t)}</span>
+                <span className="text-xs text-zinc-500">{formatSongLanguages(song.language, t, locale)}</span>
                 {canPlay ? (
                   <button
                     type="button"

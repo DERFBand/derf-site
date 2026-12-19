@@ -1,16 +1,23 @@
 import fs from 'fs'
 import path from 'path'
 
-import { categoryLabel, SONGS, songLanguageLabel } from '../lib/catalog'
+import { categoryLabel, formatSongLanguages, SONGS } from '../lib/catalog'
 
 const labels = {
   'categories.article': 'Article',
   'categories.video_archive': 'Video archive',
   'categories.photo': 'Photo',
-  'songs.language.ru': 'Русский',
-  'songs.mixed': 'Deutsch, English, Русский and Français',
+  'music.languages.ru': 'Russisch',
+  'music.languages.en': 'Englisch',
+  'music.languages.de': 'Deutsch',
+  'music.languages.fr': 'Französisch',
 }
-const t = (key) => labels[key] || key
+const t = (key, options) => {
+  if (key === 'music.languageSections') {
+    return `${options.primary}, mit Abschnitten auf ${options.rest} im selben Song`
+  }
+  return labels[key] || key
+}
 
 describe('catalog labels', () => {
   it('translates stored category codes', () => {
@@ -28,8 +35,9 @@ describe('catalog labels', () => {
       'Vollständig',
       'Schmerz',
     ])
-    expect(songLanguageLabel(t, 'ru')).toBe('Русский')
-    expect(songLanguageLabel(t, 'mixed')).toBe('Deutsch, English, Русский and Français')
+    expect(formatSongLanguages('ru', t, 'de')).toBe('Russisch')
+    expect(formatSongLanguages('de,fr,en,ru', t, 'de')).toContain('Deutsch')
+    expect(formatSongLanguages('de,fr,en,ru', t, 'de')).toContain('Russisch')
   })
 })
 

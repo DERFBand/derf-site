@@ -86,7 +86,11 @@ export default function Home({
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('brand'), siteName)} image={heroBackground} />
+      <PageHead
+        title={buildPageTitle(t('brand'), siteName)}
+        description={t('meta.pages.home')}
+        image={heroBackground}
+      />
       <JsonLd data={musicGroupJsonLd} />
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />

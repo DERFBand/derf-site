@@ -1,3 +1,8 @@
+jest.mock('next/head', () => ({
+  __esModule: true,
+  default: ({ children }) => children,
+}))
+
 jest.mock('next/router', () => ({
   useRouter: () => ({ locale: 'en-GB', isReady: true, query: {} }),
 }))
@@ -462,5 +467,33 @@ describe('pages data loading', () => {
     render(<Press />)
     await waitFor(() => expect(screen.getByText('status.failed')).toBeInTheDocument())
     expect(screen.queryByText('empty.press')).not.toBeInTheDocument()
+  })
+})
+
+function metaDescription() {
+  return document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''
+}
+
+describe('public page meta descriptions', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    fetchSongs.mockResolvedValue([])
+    fetchHomeContent.mockResolvedValue({})
+    fetchMediaList.mockResolvedValue([])
+    fetchReleases.mockResolvedValue([])
+    fetchEvents.mockResolvedValue([])
+    fetchPressItems.mockResolvedValue([])
+    document.querySelectorAll('meta[name="description"]').forEach((node) => node.remove())
+  })
+
+  it.each([
+    [Home, 'meta.pages.home'],
+    [Music, 'meta.pages.music'],
+    [Shows, 'meta.pages.shows'],
+    [Media, 'meta.pages.media'],
+    [Press, 'meta.pages.press'],
+  ])('sets a page-specific description on the catalogue page', (Page, key) => {
+    render(<Page />)
+    expect(metaDescription()).toBe(key)
   })
 })

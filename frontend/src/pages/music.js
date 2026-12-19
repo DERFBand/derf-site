@@ -48,6 +48,7 @@ export default function Music({
     <>
       <PageHead
         title={buildPageTitle(t('sections.music'), siteName)}
+        description={t('meta.pages.music')}
         locale={i18n.language}
         defaultLocale={DEFAULT_LOCALE}
         path="/music"

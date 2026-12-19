@@ -28,7 +28,7 @@ export default function Footer() {
           <div className="font-heading text-4xl tracking-[0.22em] text-white">{t('brand')}</div>
           <p className="max-w-lg text-sm leading-6 text-zinc-400">{t('hero.body')}</p>
           <div className="text-xs text-zinc-500">
-            {t('footer.copyright', { year, brand: t('brand'), rights: t('footer.rights') })}
+            {t('footer.copyright', { year, brand: t('brand') })}
           </div>
           {user?.is_superuser ? (
             <p className="text-xs leading-5 text-zinc-500">

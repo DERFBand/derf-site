@@ -11,12 +11,15 @@ The pages that exist in `frontend/src/pages/` are:
 * Home (`/`)
 * Music and discography (`/music`)
 * Concerts (`/shows`)
+* Concert detail (`/shows/[id]`)
 * Press (`/press`)
 * Media gallery (`/media`)
 * Forum (`/forum`) and thread view (`/forum/[id]`)
 * Live chat (`/chat`)
 * Login and registration (`/login`)
 * Visit statistics for a signed-in administrator (`/stats`)
+* Gallery administration for a signed-in administrator (`/admin`)
+* Not found (custom `404` page)
 
 English and Russian come from `next-i18next`. Content is stored in the database and requested with the page locale.
 

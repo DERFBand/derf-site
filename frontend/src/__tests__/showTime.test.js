@@ -32,17 +32,15 @@ describe('showTime', () => {
     ).toBe('19:00')
   })
 
-  it('uses British date order and a 24-hour clock for English', () => {
-    const formatted = formatShowDate('2026-12-19T19:00:00', 'en-GB', {
+  it('writes the concert date in the requested language', () => {
+    const options = {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-      hourCycle: 'h23',
-    })
-    expect(formatted).toMatch(/19 December 2026/)
-    expect(formatted).toMatch(/19:00/)
-    expect(formatted).not.toMatch(/PM|December 19/)
+    }
+    expect(formatShowDate('2024-02-01T19:00:00', 'en-GB', options)).toBe('1 February 2024 at 19:00')
+    expect(formatShowDate('2024-02-01T19:00:00', 'ru', options)).toBe('1 февраля 2024 г. в 19:00')
   })
 })

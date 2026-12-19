@@ -1,0 +1,196 @@
+"""Regression checks for deploy docs, nginx example, and systemd units (issue #9)."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PAGES_DIR = REPO_ROOT / "frontend" / "src" / "pages"
+FRONTEND_SRC = REPO_ROOT / "frontend" / "src"
+NGINX_CONF = REPO_ROOT / "frontend" / "nginx.conf"
+TLS_MEDIA_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-media.locations.conf"
+ROOT_README = REPO_ROOT / "README.md"
+FRONTEND_README = REPO_ROOT / "frontend" / "README_FRONTEND.md"
+BACKEND_README = REPO_ROOT / "backend" / "app" / "README_BACKEND.md"
+PACKAGE_JSON = REPO_ROOT / "frontend" / "package.json"
+BACKEND_UNIT = REPO_ROOT / "systemd" / "derf-backend.service"
+FRONTEND_UNIT = REPO_ROOT / "systemd" / "derf-frontend.service"
+ENV_EXAMPLE = REPO_ROOT / ".env.example"
+
+SKIP_PAGE_MODULES = frozenset({"_app.js", "robots.txt.js", "sitemap.xml.js"})
+CLAIMED_UNUSED_STACK = (
+    "App Router",
+    "React Query",
+    "Zustand",
+    "TypeScript",
+)
+UNUSED_FRONTEND_PACKAGES = ("next-auth", "swr")
+NOT_FOUND_PAGE = "404.js"
+
+
+def parse_nginx_locations(config: str) -> dict[str, str]:
+    """Map each ``location`` directive (including modifiers) to its block body."""
+    locations: dict[str, str] = {}
+    current: str | None = None
+    body: list[str] = []
+    depth = 0
+    for raw_line in config.splitlines():
+        stripped = raw_line.strip()
+        if current is None:
+            if stripped.startswith("location ") and stripped.endswith("{"):
+                current = stripped[len("location ") : -1].strip()
+                body = []
+                depth = 1
+            continue
+        depth += stripped.count("{") - stripped.count("}")
+        if depth == 0:
+            locations[current] = "\n".join(body)
+            current = None
+            continue
+        body.append(raw_line)
+    return locations
+
+
+def read_media_root_from_env_example() -> str:
+    for line in ENV_EXAMPLE.read_text(encoding="utf-8").splitlines():
+        if line.startswith("MEDIA_ROOT="):
+            return line.split("=", 1)[1].strip().strip('"')
+    raise AssertionError("MEDIA_ROOT missing from .env.example")
+
+
+def collect_documented_page_needles() -> tuple[str, ...]:
+    needles: list[str] = []
+    for path in sorted(PAGES_DIR.rglob("*.js")):
+        if path.name in SKIP_PAGE_MODULES:
+            continue
+        relative = path.relative_to(PAGES_DIR).as_posix()
+        if relative == NOT_FOUND_PAGE:
+            needles.append("`404`")
+            continue
+        stem = relative[: -len(".js")]
+        if stem == "index":
+            needles.append("`/`")
+            continue
+        needles.append(f"`/{stem}`")
+    return tuple(needles)
+
+
+def read_frontend_source() -> str:
+    chunks: list[str] = []
+    for path in FRONTEND_SRC.rglob("*"):
+        if path.suffix in {".js", ".jsx"}:
+            chunks.append(path.read_text(encoding="utf-8"))
+    return "\n".join(chunks)
+
+
+def source_imports_package(source: str, package_name: str) -> bool:
+    pattern = rf"""(?:from|require\()\s*['"]{re.escape(package_name)}(?:/[^'"]*)?['"]"""
+    return re.search(pattern, source) is not None
+
+
+def assert_proxies_to_next(block: str) -> None:
+    assert "proxy_pass http://127.0.0.1:3000" in block
+    assert "127.0.0.1:8000" not in block
+
+
+def test_nginx_serves_next_and_proxies_only_api_websocket_and_media():
+    locations = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
+    media_root = read_media_root_from_env_example()
+
+    assert_proxies_to_next(locations["/"])
+
+    api = locations["/api/"]
+    assert "proxy_pass http://127.0.0.1:8000" in api
+
+    websocket = locations["/api/v1/ws/"]
+    assert "proxy_pass http://127.0.0.1:8000" in websocket
+    assert "Upgrade" in websocket
+    assert "upgrade" in websocket
+
+    assert_proxies_to_next(locations["= /media"])
+    assert_proxies_to_next(locations["= /media/"])
+
+    uploads = locations["^~ /media/"]
+    assert f"alias {media_root}/;" in uploads
+    assert "proxy_pass" not in uploads
+
+
+def normalized_location_body(body: str) -> tuple[str, ...]:
+    return tuple(line.strip() for line in body.splitlines() if line.strip())
+
+
+def test_tls_media_snippet_matches_nginx_media_locations():
+    nginx = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
+    snippet = parse_nginx_locations(
+        TLS_MEDIA_LOCATIONS.read_text(encoding="utf-8"),
+    )
+    for key in ("= /media", "= /media/", "^~ /media/"):
+        assert normalized_location_body(nginx[key]) == normalized_location_body(
+            snippet[key],
+        ), key
+
+
+def test_root_readme_lists_every_page_and_the_next_proxy_layout():
+    readme = ROOT_README.read_text(encoding="utf-8")
+    for needle in collect_documented_page_needles():
+        assert needle in readme, needle
+
+    assert "location /` proxies to Next.js on port 3000" in readme
+    assert "location /api/` proxies to FastAPI on port 8000" in readme
+    assert "location /api/v1/ws/` proxies the websocket to FastAPI" in readme
+    assert "location = /media`" in readme
+    assert "location ^~ /media/` serves uploaded files from `MEDIA_ROOT`" in readme
+    assert "process-local dictionary" in readme
+    assert "does not use `REDIS_URL`" in readme
+    assert "proxy_pass http://127.0.0.1:8000" not in readme
+    assert "/srv/derf-backend" not in readme
+    for claim in CLAIMED_UNUSED_STACK:
+        assert claim not in readme
+
+
+def test_frontend_readme_matches_pages_router_and_existing_routes():
+    readme = FRONTEND_README.read_text(encoding="utf-8")
+    for needle in collect_documented_page_needles():
+        assert needle in readme, needle
+
+    assert "Pages Router" in readme
+    assert "Those page modules are not in this tree" not in readme
+    for claim in CLAIMED_UNUSED_STACK:
+        assert claim not in readme
+    assert "src/\n  app/" not in readme
+
+
+def test_backend_readme_points_the_proxy_at_next_not_uvicorn_root():
+    readme = BACKEND_README.read_text(encoding="utf-8")
+    assert "Next.js site on `/`" in readme
+    assert "MEDIA_ROOT" in readme
+    assert "proxy / to uvicorn" not in readme.lower()
+    assert "/srv/derf-backend" not in readme
+
+
+def test_unused_frontend_packages_are_absent_unless_imported():
+    package = json.loads(PACKAGE_JSON.read_text(encoding="utf-8"))
+    declared = set(package.get("dependencies", {})) | set(
+        package.get("devDependencies", {}),
+    )
+    source = read_frontend_source()
+    for package_name in UNUSED_FRONTEND_PACKAGES:
+        imported = source_imports_package(source, package_name)
+        if imported:
+            assert package_name in declared
+        else:
+            assert package_name not in declared
+
+
+def test_systemd_units_use_the_backend_and_frontend_trees():
+    backend_unit = BACKEND_UNIT.read_text(encoding="utf-8")
+    frontend_unit = FRONTEND_UNIT.read_text(encoding="utf-8")
+    assert "/srv/derf-backend" not in backend_unit
+    assert "/srv/derf-backend" not in frontend_unit
+    assert "WorkingDirectory=/var/www/derf-site/backend" in backend_unit
+    assert "WorkingDirectory=/var/www/derf-site/frontend" in frontend_unit
+    assert "uvicorn app.main:app" in backend_unit
+    assert "next start" in frontend_unit
+    assert "-p 3000" in frontend_unit

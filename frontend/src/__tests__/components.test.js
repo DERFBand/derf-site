@@ -51,6 +51,8 @@ describe('components', () => {
     expect(screen.getByText('actions.source')).toBeInTheDocument()
     expect(screen.queryByText('shows.cancelled')).not.toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    const dateNode = screen.getByText(/2030/)
+    expect(dateNode.className).not.toMatch(/uppercase/)
   })
 
   it('opens an upcoming concert from the card', () => {
@@ -105,7 +107,22 @@ describe('components', () => {
         }}
       />
     )
-    expect(screen.getByText('shows.cancelled')).toBeInTheDocument()
+    const cancelled = screen.getByText('shows.cancelled')
+    expect(cancelled).toBeInTheDocument()
+    expect(cancelled.className).not.toMatch(/uppercase/)
+  })
+
+  it('writes the concert date in the card language', () => {
+    const event = {
+      title: 'Show',
+      venue: 'Club',
+      city: 'City',
+      start_at: '2024-02-01T19:00:00',
+    }
+    const { rerender } = render(<EventCard event={event} locale="en-GB" />)
+    expect(screen.getByText('1 February 2024 at 19:00')).toBeInTheDocument()
+    rerender(<EventCard event={event} locale="ru" />)
+    expect(screen.getByText('1 февраля 2024 г. в 19:00')).toBeInTheDocument()
   })
 
   it('renders MediaGrid list and null on empty', () => {
@@ -113,6 +130,12 @@ describe('components', () => {
     expect(screen.getByRole('link')).toBeInTheDocument()
     rerender(<MediaGrid items={[]} />)
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the translated media label when an item has no title', () => {
+    render(<MediaGrid items={[{ id: 1, url: 'https://m', media_type: 'photo' }]} />)
+    expect(screen.getByText('fallback.media')).toBeInTheDocument()
+    expect(screen.queryByText('Media')).not.toBeInTheDocument()
   })
 
   it('renders a video credit without treating the watch URL as an image', () => {
@@ -207,6 +230,7 @@ describe('components', () => {
 
   it('shows language endonyms in the header', () => {
     render(<Header />)
+    expect(screen.getByRole('navigation', { name: 'locale.label' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Deutsch' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'English' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Русский' })).toBeInTheDocument()

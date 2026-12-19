@@ -1002,7 +1002,7 @@ async def seed_default_content() -> None:
         _show(
             "D.E.R.F. at Страсть Фест",
             "D.E.R.F. на Страсть Фест",
-            "Ионотека",
+            "Страсть Фест",
             "2026-08-21T17:00:00",
             source_url="https://vk.com/wall-211531138_386",
             image_url="/assets/gallery/videos/vk-456239181.jpg",

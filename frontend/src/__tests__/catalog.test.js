@@ -56,6 +56,23 @@ describe('locale dictionaries', () => {
     expect(dictionary.hero.body).not.toMatch(/heavy rock|rock lourd/i)
   })
 
+  it('names each media filter empty state without reusing the whole-catalog line', () => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales/en-GB/common.json'), 'utf8'),
+    )
+    expect(dictionary.empty.media).toBeTruthy()
+    expect(dictionary.empty.photos).toBeTruthy()
+    expect(dictionary.empty.videos).toBeTruthy()
+    expect(dictionary.empty.audio).toBeTruthy()
+    expect(dictionary.empty.photos).not.toBe(dictionary.empty.media)
+    expect(dictionary.empty.videos).not.toBe(dictionary.empty.media)
+    expect(dictionary.empty.audio).not.toBe(dictionary.empty.media)
+    expect(dictionary.empty.photos).toBe('There are no photos.')
+    expect(dictionary.empty.videos).toBe('There are no videos.')
+    expect(dictionary.empty.audio).toBe('There are no audio recordings.')
+    expect(dictionary.empty.media).toBe('There is no media yet.')
+  })
+
   it('calls the Russian phrase тяжёлый рок hard rock in the other languages', () => {
     expect(read('ru').hero.body).toContain('Тяжёлый рок')
     expect(read('en-GB').hero.body).toContain('Hard rock')

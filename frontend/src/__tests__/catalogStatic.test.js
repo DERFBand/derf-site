@@ -1,3 +1,12 @@
+jest.mock('next/router', () => ({
+  useRouter: () => ({
+    locale: 'en-GB',
+    defaultLocale: 'en-GB',
+    asPath: '/music',
+    isReady: true,
+  }),
+}))
+
 jest.mock('next-i18next/serverSideTranslations', () => ({
   serverSideTranslations: jest.fn(async () => ({ _nextI18Next: { initialLocale: 'en-GB' } })),
 }))

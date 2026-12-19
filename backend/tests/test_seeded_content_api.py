@@ -145,6 +145,8 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
     assert by_title["Vollständig"]["duration"] == "3:50"
     assert by_title["Hideout"]["duration"] == "3:51"
     assert "Captain Drake" in by_title["Vollständig"]["recording_credit"]
+    assert by_title["Ловец"]["language"] == "ru"
+    assert by_title["The Flood"]["language"] == "en"
     assert by_title["Ловец"]["is_live"] is True
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False

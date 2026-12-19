@@ -13,7 +13,15 @@ export function categoryLabel(t, code) {
   return label === key ? code : label
 }
 
-export function songLanguageLabel(t, language) {
-  if (language === 'mixed') return t('songs.mixed')
-  return t(`songs.language.${language}`)
+/** Format a song's language code or comma-separated codes for the active site locale. */
+export function formatSongLanguages(language, t, locale) {
+  if (!language) return ''
+  const codes = language.split(',').filter(Boolean)
+  const names = codes.map((code) => t(`music.languages.${code}`))
+  if (!names.length) return ''
+  if (names.length === 1) return names[0]
+  return t('music.languageSections', {
+    primary: names[0],
+    rest: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(names.slice(1)),
+  })
 }

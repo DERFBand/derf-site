@@ -1,17 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'next-i18next'
 
-import { songLanguageLabel } from '../lib/catalog'
+import { formatSongLanguages } from '../lib/catalog'
 import { fetchSongs } from '../lib/contentApi'
-
-function languageLabel(language, t) {
-  if (!language) return ''
-  if (language.includes(',')) return t('songs.mixed')
-  return songLanguageLabel(t, language)
-}
+import { dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 
 export default function SongList() {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const locale = dateLocale(i18n.language || DEFAULT_LOCALE)
   const [songs, setSongs] = useState([])
 
   useEffect(() => {
@@ -38,7 +34,7 @@ export default function SongList() {
             ) : null}
             <span className="text-sm font-semibold text-white">{song.title}</span>
           </span>
-          <span className="text-xs text-zinc-500">{languageLabel(song.language, t)}</span>
+          <span className="text-xs text-zinc-500">{formatSongLanguages(song.language, t, locale)}</span>
         </li>
       ))}
     </ul>

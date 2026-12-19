@@ -7,6 +7,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
+import JsonLd from '../components/JsonLd'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
@@ -19,6 +20,8 @@ import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
+import { fetchSiteLinksOnServer } from '../lib/serverFetch'
+import { buildMusicGroupJsonLd, sameAsFromSiteLinks } from '../lib/structuredData'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
 
@@ -33,7 +36,7 @@ function formatDate(value, locale) {
   })
 }
 
-export default function Home() {
+export default function Home({ siteLinks = [] }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
@@ -90,11 +93,15 @@ export default function Home() {
   const heroBackground = HERO_PHOTO_URL
 
   const locale = i18n.language || lang
+  const musicGroupJsonLd = buildMusicGroupJsonLd({
+    sameAs: sameAsFromSiteLinks(siteLinks),
+  })
 
   return (
     <>
       <Head>
         <title>{buildPageTitle(t('brand'), siteName)}</title>
+        <JsonLd data={musicGroupJsonLd} />
       </Head>
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
@@ -315,10 +322,13 @@ export default function Home() {
   )
 }
 
-export async function getStaticProps({ locale }) {
+export async function getServerSideProps({ locale }) {
+  const lang = locale || DEFAULT_LOCALE
+  const siteLinks = await fetchSiteLinksOnServer()
   return {
     props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
+      ...(await serverSideTranslations(lang, ['common'])),
+      siteLinks,
     },
   }
 }

@@ -6,17 +6,20 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import EventCard from '../components/EventCard'
+import JsonLd from '../components/JsonLd'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchEvents } from '../lib/contentApi'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { fetchEventsOnServer } from '../lib/serverFetch'
+import { buildMusicEventsGraph } from '../lib/structuredData'
 import { isUpcomingShow } from '../lib/showTime'
 
-export default function Shows() {
+export default function Shows({ initialEvents = [] }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const [events, setEvents] = useState([])
+  const [events, setEvents] = useState(initialEvents)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
@@ -54,10 +57,13 @@ export default function Shows() {
     return { upcoming: upcomingItems, past: pastItems }
   }, [events])
 
+  const musicEventsJsonLd = buildMusicEventsGraph(events)
+
   return (
     <>
       <Head>
         <title>{buildPageTitle(t('sections.shows'), siteName)}</title>
+        {musicEventsJsonLd ? <JsonLd data={musicEventsJsonLd} /> : null}
       </Head>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
@@ -104,10 +110,13 @@ export default function Shows() {
   )
 }
 
-export async function getStaticProps({ locale }) {
+export async function getServerSideProps({ locale }) {
+  const lang = catalogLang(locale || DEFAULT_LOCALE)
+  const initialEvents = await fetchEventsOnServer(lang)
   return {
     props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
+      ...(await serverSideTranslations(lang, ['common'])),
+      initialEvents,
     },
   }
 }

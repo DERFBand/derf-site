@@ -32,10 +32,6 @@ jobs:
         run: python seed_default_data.py
 
       - name: Run backend tests
-        env:
-          DATABASE_URL: sqlite+aiosqlite:///./ci.db
-          MEDIA_ROOT: ./media
-          STATIC_ROOT: ./static
         run: pytest -q
 
   backend-smoke:

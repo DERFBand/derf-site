@@ -3,9 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
+from app.core.security import get_current_superuser
 from app.crud import create_release_with_translation, get_site_settings, list_events, list_media, list_press_items, list_releases, list_site_links
+from app.models import User
 from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead
 
 router = APIRouter()
@@ -21,7 +23,7 @@ async def api_get_releases(lang: Optional[str] = Query(default=None)):
 
 
 @router.post('/releases', response_model=ReleaseRead)
-async def post_release(data: ReleaseCreate):
+async def post_release(data: ReleaseCreate, _: User = Depends(get_current_superuser)):
     release = await create_release_with_translation(
         slug=data.slug,
         release_date=data.release_date,

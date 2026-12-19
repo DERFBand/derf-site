@@ -120,6 +120,14 @@ A reverse proxy in front of a deployed tree serves this Next.js process on `/` a
 
 ---
 
+## WebSocket Chat
+
+```
+ws://localhost:8000/api/v1/ws/{room}?token=<access_token>
+```
+
+---
+
 ## Scripts
 
 ```bash

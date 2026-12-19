@@ -43,6 +43,12 @@ async def get_user_by_username(username: str) -> Optional[User]:
         return result.first()
 
 
+async def get_user_by_email(email: str) -> Optional[User]:
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(User).where(User.email == email))
+        return result.first()
+
+
 async def get_user_by_id(user_id: int) -> Optional[User]:
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).where(User.id == user_id))

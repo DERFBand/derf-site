@@ -31,6 +31,8 @@ app.mount("/static", StaticFiles(directory=settings.STATIC_ROOT), name="static")
 
 @app.on_event("startup")
 async def startup_event() -> None:
+    if settings.uses_default_secret_key:
+        raise RuntimeError("SECRET_KEY must be set to a non-default value")
     await init_db()
     await seed_default_content()
 

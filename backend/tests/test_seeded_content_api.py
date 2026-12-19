@@ -46,7 +46,7 @@ def _event_starting(events, start_at: str) -> dict:
     return matches[0]
 
 
-def test_december_2026_shows_from_the_vk_wall(client, monkeypatch):
+def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers):
     from datetime import datetime
 
     import app.api.v1.content as content_api
@@ -113,7 +113,7 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch):
     assert home_ru.json()["next_event"]["title"] == freshness_ru["title"]
 
     before = len(english.json())
-    assert client.post("/api/v1/events/bulk-add").status_code == 200
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
     again = client.get("/api/v1/events", params={"lang": "en"})
     assert len(again.json()) == before
 
@@ -138,14 +138,41 @@ def test_event_translation_city_column_is_added_when_missing(tmp_path):
     assert "city" in columns
 
 
-def test_bulk_add_events_uses_idempotent_seeding(client):
+def test_user_email_unique_index_is_added_when_missing(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+    from sqlalchemy.exc import IntegrityError
+
+    from app.db.session import _ensure_user_email_unique
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-user.db'}")
+    with engine.begin() as conn:
+        conn.execute(text('CREATE TABLE "user" (id INTEGER PRIMARY KEY, username VARCHAR, email VARCHAR)'))
+        conn.execute(text('CREATE INDEX ix_user_email ON "user" (email)'))
+        _ensure_user_email_unique(conn)
+        _ensure_user_email_unique(conn)
+        unique_email = [
+            index
+            for index in inspect(conn).get_indexes("user")
+            if index.get("unique") and index.get("column_names") == ["email"]
+        ]
+        conn.execute(text('INSERT INTO "user" (username, email) VALUES ("a", "same@example.com")'))
+        try:
+            conn.execute(text('INSERT INTO "user" (username, email) VALUES ("b", "same@example.com")'))
+            duplicate_rejected = False
+        except IntegrityError:
+            duplicate_rejected = True
+    assert unique_email
+    assert duplicate_rejected
+
+
+def test_bulk_add_events_uses_idempotent_seeding(client, admin_headers):
     before = client.get("/api/v1/events", params={"lang": "en"})
     assert before.status_code == 200
     before_count = len(before.json())
     assert before_count > 0
 
-    first = client.post("/api/v1/events/bulk-add")
-    second = client.post("/api/v1/events/bulk-add")
+    first = client.post("/api/v1/events/bulk-add", headers=admin_headers)
+    second = client.post("/api/v1/events/bulk-add", headers=admin_headers)
     assert first.status_code == 200
     assert second.status_code == 200
 
@@ -170,7 +197,7 @@ def test_settings_endpoint_localizes_description(client):
     assert "официальный сайт" in values["site_description"]
 
 
-def test_can_create_release_and_read_back(client):
+def test_can_create_release_and_read_back(client, admin_headers):
     payload = {
         "slug": "test-release",
         "external_url": "https://example.com/release",
@@ -179,10 +206,37 @@ def test_can_create_release_and_read_back(client):
         "description": "Release from test",
         "sort_order": 99,
     }
-    created = client.post("/api/v1/content/releases", json=payload)
+    created = client.post("/api/v1/content/releases", json=payload, headers=admin_headers)
     assert created.status_code == 200
 
     releases = client.get("/api/v1/content/releases", params={"lang": "en"})
     assert releases.status_code == 200
     slugs = [item["slug"] for item in releases.json()]
     assert "test-release" in slugs
+
+
+def test_catalog_writes_require_an_administrator(client, user_headers, admin_headers):
+    release = {
+        "slug": "closed-release",
+        "external_url": "https://example.com/closed",
+        "lang": "en",
+        "title": "Closed Release",
+    }
+    upload = {"file": ("photo.jpg", b"fake-jpeg-content", "image/jpeg")}
+
+    assert client.post("/api/v1/content/releases", json=release).status_code == 401
+    assert client.post("/api/v1/events/bulk-add").status_code == 401
+    assert client.post("/api/v1/media/upload", files=upload, data={"media_type": "photo"}).status_code == 401
+
+    assert client.post("/api/v1/content/releases", json=release, headers=user_headers).status_code == 403
+    assert client.post("/api/v1/events/bulk-add", headers=user_headers).status_code == 403
+    assert client.post(
+        "/api/v1/media/upload",
+        files=upload,
+        data={"media_type": "photo"},
+        headers=user_headers,
+    ).status_code == 403
+
+    created = client.post("/api/v1/content/releases", json=release, headers=admin_headers)
+    assert created.status_code == 200
+    assert created.json()["slug"] == "closed-release"

@@ -1,15 +1,12 @@
 from __future__ import annotations
 
-from pathlib import Path
-from uuid import uuid4
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 
-import aiofiles
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-
-from app.core.config import settings
+from app.core.security import get_current_superuser
 from app.crud import list_media, save_media_item
-from app.models import MediaItem
+from app.models import MediaItem, User
 from app.schemas import MediaItemRead
+from app.services.media_storage import save_upload_file
 
 router = APIRouter()
 
@@ -24,26 +21,14 @@ async def upload_media(
     caption: str | None = Form(default=None),
     lang: str | None = Form(default=None),
     is_featured: bool = Form(default=False),
+    _: User = Depends(get_current_superuser),
 ):
-    root = Path(settings.MEDIA_ROOT)
-    root.mkdir(parents=True, exist_ok=True)
-    ext = Path(file.filename or '').suffix or ''
-    fname = f'{uuid4().hex}{ext}'
-    dest = root / fname
-    try:
-        async with aiofiles.open(dest, 'wb') as out:
-            while True:
-                chunk = await file.read(64 * 1024)
-                if not chunk:
-                    break
-                await out.write(chunk)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
-
+    stored = await save_upload_file(file)
     item = MediaItem(
         media_type=media_type,
         source=source,
-        url=f'/media/{fname}',
+        url=stored['url'],
+        thumbnail_url=stored['thumbnail'],
         title=title,
         alt_text=alt_text,
         caption=caption,

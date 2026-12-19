@@ -112,7 +112,7 @@ fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/news`)
 ## 💬 WebSocket Chat
 
 ```
-ws://localhost:8000/ws/chat
+ws://localhost:8000/api/v1/ws/{room}?token=<access_token>
 ```
 
 ---

@@ -1,5 +1,10 @@
 from __future__ import annotations
 
+import os
+
+if not os.environ.get("SECRET_KEY"):
+    os.environ["SECRET_KEY"] = "smoke-test-secret-key"
+
 from fastapi.testclient import TestClient
 
 from app.main import app

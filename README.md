@@ -95,20 +95,22 @@ The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https:
 ### Content
 
 * `GET /api/v1/content/releases`
+* `POST /api/v1/content/releases` (authenticated admin)
 * `GET /api/v1/content/press`
 * `GET /api/v1/content/links`
 * `GET /api/v1/content/settings`
 * `GET /api/v1/content/home`
 * `GET /api/v1/events`
+* `POST /api/v1/events/bulk-add` (authenticated admin)
 * `GET /api/v1/media/list`
 
 ### Uploads
 
-* `POST /api/v1/media/upload`
+* `POST /api/v1/media/upload` (authenticated admin)
 
 ### Real-time Chat
 
-* `WS /api/v1/ws/{room}` (the live nginx answers 403 for this path)
+* `WS /api/v1/ws/{room}?token=<access_token>` (the live nginx answers 403 for this path)
 
 ---
 

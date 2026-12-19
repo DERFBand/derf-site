@@ -83,6 +83,19 @@ describe('pages data loading', () => {
     )
   })
 
+  it('does not call a missing latest-release title an empty catalog', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: null },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    render(<Home />)
+    await waitFor(() => expect(screen.getByText('sections.latestRelease')).toBeInTheDocument())
+    expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
+  })
+
   it.each([
     [Music, 'sections.music', () => fetchReleases.mockResolvedValueOnce([])],
     [Shows, 'sections.shows', () => fetchEvents.mockResolvedValueOnce([])],
@@ -156,6 +169,20 @@ describe('pages data loading', () => {
     expect(screen.getByText(/Du glaubst mich vollständig/)).toBeInTheDocument()
     expect(screen.getByText(/Ich habe Schmerz/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'music.lyrics' })).not.toBeInTheDocument()
+  })
+
+  it('does not replace a missing release title with the empty-catalog sentence', async () => {
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'english-only-release',
+      title: null,
+      cover_url: 'https://example.com/cover.jpg',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('img', { name: 'sections.music' })).toBeInTheDocument())
+    expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
+    expect(screen.queryByText('English only title')).not.toBeInTheDocument()
   })
 
   it('omits Open release when the headline release has no Band.link URL', async () => {

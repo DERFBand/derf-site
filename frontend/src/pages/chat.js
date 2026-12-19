@@ -8,15 +8,15 @@ import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { LIVE_CHAT_ROOM, chatSocketUrl, fetchChatMessages, sendChatMessage } from '../lib/chatApi'
 import { getStoredToken } from '../lib/api'
-import { DEFAULT_LOCALE } from '../lib/locale'
+import { DEFAULT_LOCALE, formatLocaleDate } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function formatDate(value, locale) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat(locale, {
+  return formatLocaleDate(value, locale, {
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(value))
+    hourCycle: 'h23',
+  })
 }
 
 export default function Chat() {
@@ -28,7 +28,7 @@ export default function Chat() {
   const [connected, setConnected] = useState(false)
   const [sending, setSending] = useState(false)
   const socketRef = useRef(null)
-  const locale = i18n.language || 'en'
+  const locale = i18n.language || DEFAULT_LOCALE
 
   useEffect(() => {
     let cancelled = false

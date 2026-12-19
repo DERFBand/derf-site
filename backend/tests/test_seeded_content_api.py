@@ -595,8 +595,24 @@ def test_catalog_follows_the_requested_language(client):
     assert freshness_de["city"] == "Sankt Petersburg"
     assert freshness_de["title"] == "D.E.R.F. beim Свежесть Фест, Tag 1"
     assert freshness_fr["city"] == "Saint-Pétersbourg"
+    assert "de la perspective Ligovski" in freshness_fr["description"]
     assert freshness_en["city"] == "Saint Petersburg"
     assert freshness_en["title"] == "D.E.R.F. at Свежесть Фест, day 1"
+
+    german_by_start = {item["start_at"]: item for item in german_events}
+    french_by_start = {item["start_at"]: item for item in french_events}
+    assert set(german_by_start) == set(french_by_start) == {item["start_at"] for item in english_events}
+    for english in english_events:
+        german = german_by_start[english["start_at"]]
+        french = french_by_start[english["start_at"]]
+        assert german["title"]
+        assert french["title"]
+        assert german["title"] != english["title"]
+        assert french["title"] != english["title"]
+        assert " at " not in german["title"]
+        assert " at " not in french["title"]
+        assert not german["title"].startswith("Concert by ")
+        assert not french["title"].startswith("Concert by ")
 
     russian_press = client.get("/api/v1/content/press", params={"lang": "ru"}).json()
     english_press = client.get("/api/v1/content/press", params={"lang": "en"}).json()
@@ -625,9 +641,32 @@ def test_catalog_follows_the_requested_language(client):
     assert french_settings["site_title_suffix"] == "Site officiel"
 
     german_media = client.get("/api/v1/media/list", params={"lang": "de"}).json()
-    french_media = client.get("/api/v1/media/list", params={"lang": "en-GB"}).json()
+    french_media = client.get("/api/v1/media/list", params={"lang": "fr"}).json()
     assert any(item["url"] == "/assets/bg-hero.jpg" for item in german_media)
     assert any(item["url"] == "/assets/bg-hero.jpg" for item in french_media)
+
+
+def test_missing_translation_is_not_replaced_by_another_language(client, admin_headers):
+    payload = {
+        "slug": "english-only-release",
+        "external_url": "https://example.com/english-only",
+        "lang": "en",
+        "title": "English only title",
+        "description": "English only description",
+        "sort_order": 80,
+    }
+    created = client.post("/api/v1/content/releases", json=payload, headers=admin_headers)
+    assert created.status_code == 200
+
+    german = client.get("/api/v1/content/releases", params={"lang": "de"}).json()
+    match = next(item for item in german if item["slug"] == "english-only-release")
+    assert match["title"] is None
+    assert match["description"] is None
+
+    english = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    kept = next(item for item in english if item["slug"] == "english-only-release")
+    assert kept["title"] == "English only title"
+    assert kept["description"] == "English only description"
 
 
 def test_can_create_release_and_read_back(client, admin_headers):

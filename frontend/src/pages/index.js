@@ -131,7 +131,7 @@ export default function Home() {
             <div className="p-6">
               <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
               <h2 className="mt-3 text-2xl font-semibold text-white">
-                {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || t('empty.releases')}
+                {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease ? latestRelease.title : t('empty.releases')}
               </h2>
               {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(latestRelease.release_date, locale)}</p> : null}
               {embedSrc(latestRelease?.playback_url) ? (

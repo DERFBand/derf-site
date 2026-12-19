@@ -129,6 +129,36 @@ describe('locale dictionaries', () => {
     expect(dictionary.auth.subtitle).not.toMatch(/JWT/)
     expect(dictionary.sections.latestRelease).toBe('Новый релиз')
     expect(dictionary.empty.events).toContain('Концерт')
+    expect(dictionary.pages.login).toBe(dictionary.nav.login)
+    expect(dictionary.actions.signUp).toBe('Зарегистрироваться')
+    expect(dictionary.empty.releases).toBe('Релизов пока нет.')
+    expect(dictionary.actions.openLink).toBe('Читать')
+  })
+
+  it('keeps the English empty states and press action off database words', () => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales/en-GB/common.json'), 'utf8'),
+    )
+    expect(dictionary.empty.events).toMatch(/show/i)
+    expect(dictionary.empty.events).not.toMatch(/found/i)
+    expect(dictionary.empty.media).not.toMatch(/items/i)
+    expect(dictionary.empty.press).not.toMatch(/items/i)
+    expect(dictionary.actions.openLink).toBe('Read')
+  })
+
+  it('puts a French space before double punctuation and keeps English free of that space', () => {
+    const read = (locale) => JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    const values = (node) => {
+      if (typeof node === 'string') return [node]
+      if (node && typeof node === 'object') return Object.values(node).flatMap(values)
+      return []
+    }
+    for (const text of values(read('fr'))) {
+      expect(text).not.toMatch(/[^ \u00a0\u202f][:;!?]/)
+    }
+    expect(values(read('en-GB')).some((text) => / [:;!?]/.test(text))).toBe(false)
   })
 
   it('keeps Russian and English interface copy aligned', () => {

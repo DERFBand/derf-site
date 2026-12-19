@@ -86,7 +86,7 @@ export default function Music() {
                 {release.cover_url ? <img src={release.cover_url} alt={release.title || t('sections.music')} className="h-full w-full object-cover" /> : null}
               </div>
               <div className="p-5">
-                <h2 className="text-2xl font-semibold text-white">{release.title || t('empty.releases')}</h2>
+                <h2 className="text-2xl font-semibold text-white">{release.title}</h2>
                 {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(release.release_date, i18n.language || lang)}</p> : null}
                 {embedSrc(release.playback_url) ? (
                   <div className="mt-5">

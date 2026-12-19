@@ -11,6 +11,7 @@ import { useSiteSettings } from '../context/SiteSettingsContext'
 import { formatForumDate } from '../lib/forumDate'
 import { forumAuthorBadgeKey, forumAuthorKind } from '../lib/forumAuthor'
 import { createThread, fetchThreads } from '../lib/forumApi'
+import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 export default function Forum() {
@@ -22,7 +23,7 @@ export default function Forum() {
   const [title, setTitle] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const locale = i18n.language || router.locale || 'en'
+  const locale = i18n.language || router.locale || DEFAULT_LOCALE
 
   useEffect(() => {
     fetchThreads()
@@ -119,7 +120,7 @@ function ThreadCard({ thread, locale, t }) {
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
             <span className="text-zinc-300">{t('forum.startedBy', { name: authorName })}</span>
             {badgeKey ? (
-              <span className="rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-red-200">
+              <span className="rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-200">
                 {t(badgeKey)}
               </span>
             ) : null}
@@ -145,7 +146,7 @@ function ThreadCard({ thread, locale, t }) {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en-GB', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

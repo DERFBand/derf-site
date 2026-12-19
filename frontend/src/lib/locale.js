@@ -33,6 +33,11 @@ export function dateLocale(locale) {
   return DATE_LOCALE[locale] || DATE_LOCALE[DEFAULT_LOCALE]
 }
 
+export function formatLocaleDate(value, locale, options) {
+  if (!value) return ''
+  return new Intl.DateTimeFormat(dateLocale(locale), options).format(new Date(value))
+}
+
 export function stripLocalePrefix(pathname) {
   const path = pathname || '/'
   const stripped = path.replace(/^\/(de|en-GB|en|ru|fr)(?=\/|$)/, '')

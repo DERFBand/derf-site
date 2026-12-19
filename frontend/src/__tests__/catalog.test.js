@@ -39,6 +39,24 @@ describe('catalog labels', () => {
     expect(formatSongLanguages('de,fr,en,ru', t, 'de')).toContain('Deutsch')
     expect(formatSongLanguages('de,fr,en,ru', t, 'de')).toContain('Russisch')
   })
+
+  it('names catalogue language codes with the Russian music dictionary', () => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales/ru/common.json'), 'utf8'),
+    )
+    const ruT = (key, options) => {
+      const value = key.split('.').reduce((node, part) => node?.[part], dictionary)
+      if (key === 'music.languageSections' && options) {
+        return value
+          .replace('{{primary}}', options.primary)
+          .replace('{{rest}}', options.rest)
+      }
+      return value || key
+    }
+    expect(formatSongLanguages('de', ruT, 'ru')).toBe('Немецкий')
+    expect(formatSongLanguages('en', ruT, 'ru')).toBe('Английский')
+    expect(formatSongLanguages('ru', ruT, 'ru')).toBe('Русский')
+  })
 })
 
 describe('locale dictionaries', () => {

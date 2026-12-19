@@ -824,6 +824,9 @@ def test_releases_carry_public_credits(client):
     assert "Pavel Fominenko" not in russian_videos[schmerz]["caption"]
     assert "Gefilmt von Pavel Fominenko" in german_videos[schmerz]["caption"]
     assert "Filmé par Pavel Fominenko" in french_videos[schmerz]["caption"]
+    assert "Gemischt von Viktor Levchenko" in german_videos[save_your_life]["caption"]
+    assert "Mixé par Viktor Levchenko" in french_videos[save_your_life]["caption"]
+    assert "Viktor Levchenko" not in russian_videos[save_your_life]["caption"]
     assert "Pavel Fominenko" not in english_videos[hideout_money_honey]["caption"]
     untranslated = {
         item["url"]: item

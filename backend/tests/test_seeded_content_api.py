@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 
 def test_engine_uses_the_sqlite_url_set_before_import():
     from app.db.session import engine
@@ -230,7 +232,7 @@ def test_featured_media_is_a_gallery_concert_photo_not_the_hero_file(client):
     assert card["url"] == "/assets/gallery/photos/457239447.jpg"
     assert card["source_id"] != "bg-hero"
     assert card["title"] == "D.E.R.F. at JamFest, 26 October 2025"
-    assert card["album_title"] == "D.E.R.F. на JamFest 2025-10-26"
+    assert card["album_title"] == "D.E.R.F. at JamFest 2025-10-26"
     assert german.json()[0]["title"] == "D.E.R.F. beim JamFest, 26. Oktober 2025"
     assert french.json()[0]["title"] == "D.E.R.F. au JamFest, 26 octobre 2025"
 
@@ -281,6 +283,82 @@ def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
         assert thumb.startswith("/assets/gallery/videos/")
         assert not any(marker in thumb for marker in cdn_markers)
         assert (public_root / thumb.lstrip("/")).is_file(), thumb
+
+
+from app.media_albums import PHOTO_ALBUM_TRANSLATIONS, PHOTO_CATALOG_LANGS
+
+PHOTO_ALBUM_NAMES = {
+    lang: {names[lang] for names in PHOTO_ALBUM_TRANSLATIONS.values()}
+    for lang in PHOTO_CATALOG_LANGS
+}
+
+
+@pytest.mark.parametrize(
+    "lang,catalog_lang",
+    [("en", "en"), ("en-GB", "en"), ("ru", "ru"), ("de", "de"), ("fr", "fr")],
+)
+def test_media_album_names_follow_the_requested_language(client, lang, catalog_lang):
+    response = client.get("/api/v1/media/list", params={"lang": lang})
+    assert response.status_code == 200
+    photos = [
+        item for item in response.json()
+        if item["media_type"] == "photo" and item["lang"] is None
+    ]
+    titles = {item["title"] for item in photos}
+    assert titles == PHOTO_ALBUM_NAMES[catalog_lang]
+    for item in photos:
+        if item["url"] == "/assets/bg-hero.jpg":
+            continue
+        assert item["alt_text"] == item["title"]
+        assert item["caption"] == item["title"]
+
+    english_only = PHOTO_ALBUM_NAMES["en"] - PHOTO_ALBUM_NAMES["ru"]
+    russian_only = PHOTO_ALBUM_NAMES["ru"] - PHOTO_ALBUM_NAMES["en"]
+    if catalog_lang == "en":
+        assert titles.isdisjoint(russian_only)
+        assert "Community wall photos" in titles
+        assert "Афиши" not in titles
+    if catalog_lang == "ru":
+        assert titles.isdisjoint(english_only)
+        assert "Афиши" in titles
+        assert "Community wall photos" not in titles
+
+
+def test_reseed_restores_translated_album_names(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import MediaItem, MediaItemTranslation
+
+    async def spoil_album_name() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(
+                select(MediaItem).where(MediaItem.url == "/assets/gallery/photos/457239019.jpg")
+            )
+            item = result.first()
+            translation_result = await session.exec(
+                select(MediaItemTranslation).where(
+                    MediaItemTranslation.media_item_id == item.id,
+                    MediaItemTranslation.lang == "ru",
+                )
+            )
+            translation = translation_result.first()
+            translation.title = "Community wall photos"
+            session.add(translation)
+            await session.commit()
+
+    asyncio.run(spoil_album_name())
+    spoiled = client.get("/api/v1/media/list", params={"lang": "ru"}).json()
+    wall = next(item for item in spoiled if item["source_id"] == "457239019")
+    assert wall["title"] == "Community wall photos"
+
+    asyncio.run(seed_default_content())
+    restored = client.get("/api/v1/media/list", params={"lang": "ru"}).json()
+    wall = next(item for item in restored if item["source_id"] == "457239019")
+    assert wall["title"] == "Фотографии стены сообщества"
 
 
 def test_uploaded_media_path_is_served(client):

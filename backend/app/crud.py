@@ -12,6 +12,7 @@ from app.models import (
     Event,
     EventTranslation,
     MediaItem,
+    MediaItemTranslation,
     PressItem,
     PressItemTranslation,
     Release,
@@ -22,6 +23,7 @@ from app.models import (
     User,
 )
 from app.core.security import get_password_hash
+from app.media_albums import PHOTO_CATALOG_LANGS, photo_album_key, translated_photo_album_title
 from app.media_seed import MEDIA_SEED
 from app.song_lyrics import PUBLISHED_SONG_LYRICS
 
@@ -147,6 +149,57 @@ def _pick_translation(translations: Iterable, lang: Optional[str]):
             if normalize_catalog_lang(getattr(translation, "lang", None)) == preferred:
                 return translation
     return translations[0]
+
+
+def _localized_photo_fields(item: MediaItem, catalog_lang: Optional[str]) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    """Return title, alt_text, and caption for one public photo row."""
+    title = item.title
+    alt_text = item.alt_text
+    caption = item.caption
+    if item.media_type != "photo" or item.lang is not None or not catalog_lang:
+        return title, alt_text, caption
+    translation = _pick_translation(item.translations, catalog_lang)
+    if translation is None or not translation.title:
+        return title, alt_text, caption
+    title = translation.title
+    if item.url == "/assets/bg-hero.jpg":
+        alt_text = translation.alt_text or item.alt_text
+        return title, alt_text, caption
+    alt_text = translation.alt_text or translation.title
+    caption = translation.caption or translation.title
+    return title, alt_text, caption
+
+
+async def _sync_photo_album_translations(session, item: MediaItem, legacy_title: str) -> None:
+    """Write album_key and per-language titles for one seeded gallery photo."""
+    album = photo_album_key(legacy_title)
+    if album is None:
+        return
+    english_title = translated_photo_album_title(album, "en")
+    item.album_key = album
+    item.title = english_title
+    if item.url != "/assets/bg-hero.jpg":
+        item.alt_text = english_title
+        item.caption = english_title
+    for lang in PHOTO_CATALOG_LANGS:
+        album_title = translated_photo_album_title(album, lang)
+        translation_result = await session.exec(
+            select(MediaItemTranslation).where(
+                MediaItemTranslation.media_item_id == item.id,
+                MediaItemTranslation.lang == lang,
+            )
+        )
+        translation = translation_result.first()
+        if translation is None:
+            translation = MediaItemTranslation(media_item_id=item.id, lang=lang)
+        translation.title = album_title
+        if item.url == "/assets/bg-hero.jpg":
+            translation.alt_text = item.alt_text
+            translation.caption = None
+        else:
+            translation.alt_text = album_title
+            translation.caption = album_title
+        session.add(translation)
 
 
 async def get_user_by_username(username: str) -> Optional[User]:
@@ -398,7 +451,11 @@ async def save_media_item(item: MediaItem) -> MediaItem:
 
 async def list_media(media_type: Optional[str] = None, featured_only: bool = False, lang: Optional[str] = None) -> List[dict]:
     async with AsyncSessionLocal() as session:
-        stmt = select(MediaItem).order_by(MediaItem.is_featured.desc(), MediaItem.uploaded_at.desc())
+        stmt = (
+            select(MediaItem)
+            .options(selectinload(MediaItem.translations))
+            .order_by(MediaItem.is_featured.desc(), MediaItem.uploaded_at.desc())
+        )
         if media_type:
             stmt = stmt.where(MediaItem.media_type == media_type)
         if featured_only:
@@ -407,24 +464,38 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
         if catalog_lang:
             stmt = stmt.where((MediaItem.lang == catalog_lang) | (MediaItem.lang.is_(None)))
         result = await session.exec(stmt)
-        return [
-            {
-                "id": item.id,
-                "media_type": item.media_type,
-                "source": item.source,
-                "source_id": item.source_id,
-                "url": item.url,
-                "thumbnail_url": item.thumbnail_url,
-                "title": localized_media_title(item, catalog_lang),
-                "alt_text": localized_media_title(item, catalog_lang),
-                "caption": localized_media_caption(item, catalog_lang),
-                "album_title": item.title,
-                "lang": item.lang,
-                "is_featured": item.is_featured,
-                "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
-            }
-            for item in result.all()
-        ]
+        rows = []
+        for item in result.all():
+            album_title = item.title
+            if item.media_type == "photo" and item.lang is None:
+                photo_title, alt_text, caption = _localized_photo_fields(item, catalog_lang)
+                if item.url in MEDIA_TITLES and featured_only:
+                    title = localized_media_title(item, catalog_lang)
+                    alt_text = title
+                else:
+                    title = photo_title
+            else:
+                title = localized_media_title(item, catalog_lang)
+                alt_text = title
+                caption = localized_media_caption(item, catalog_lang)
+            rows.append(
+                {
+                    "id": item.id,
+                    "media_type": item.media_type,
+                    "source": item.source,
+                    "source_id": item.source_id,
+                    "url": item.url,
+                    "thumbnail_url": item.thumbnail_url,
+                    "title": title,
+                    "alt_text": alt_text,
+                    "caption": caption,
+                    "album_title": album_title,
+                    "lang": item.lang,
+                    "is_featured": item.is_featured,
+                    "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
+                }
+            )
+        return rows
 
 
 async def list_site_links() -> List[dict]:
@@ -1248,6 +1319,9 @@ async def seed_default_content() -> None:
                 item = MediaItem(**{key: value for key, value in seed.items() if key not in {"captions", "titles"}})
                 session.add(item)
                 existing_by_url[seed["url"]] = item
+                await session.flush()
+                if item.media_type == "photo" and seed.get("lang") is None:
+                    await _sync_photo_album_translations(session, item, seed["title"])
                 continue
             item.media_type = seed["media_type"]
             item.source = seed["source"]
@@ -1259,6 +1333,9 @@ async def seed_default_content() -> None:
             item.lang = seed["lang"]
             item.is_featured = seed["is_featured"]
             session.add(item)
+            await session.flush()
+            if item.media_type == "photo" and seed.get("lang") is None:
+                await _sync_photo_album_translations(session, item, seed["title"])
         await session.commit()
 
         for seed in site_link_seed:

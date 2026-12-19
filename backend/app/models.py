@@ -83,9 +83,21 @@ class MediaItem(SQLModel, table=True):
     title: Optional[str] = None
     alt_text: Optional[str] = None
     caption: Optional[str] = None
+    album_key: Optional[str] = Field(default=None, index=True)
     lang: Optional[str] = Field(default=None, index=True)
     is_featured: bool = Field(default=False, index=True)
     uploaded_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+    translations: List["MediaItemTranslation"] = Relationship(back_populates="media_item")
+
+
+class MediaItemTranslation(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    media_item_id: int = Field(foreign_key="mediaitem.id", index=True)
+    lang: str = Field(index=True)
+    title: Optional[str] = None
+    alt_text: Optional[str] = None
+    caption: Optional[str] = None
+    media_item: Optional[MediaItem] = Relationship(back_populates="translations")
 
 
 class PressItem(SQLModel, table=True):

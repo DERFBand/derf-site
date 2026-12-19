@@ -23,7 +23,6 @@
     "pressHighlights": "Press highlights",
     "about": "About",
     "music": "Music",
-    "songs": "Songs",
     "shows": "Shows",
     "media": "Media",
     "press": "Press",
@@ -32,8 +31,7 @@
     "upcomingShows": "Upcoming shows",
     "pastShows": "Past shows",
     "threads": "Threads",
-    "recentMessages": "Recent messages",
-    "songs": "Songs"
+    "recentMessages": "Recent messages"
   },
   "actions": {
     "openRelease": "Open release",
@@ -105,6 +103,9 @@
     "upcomingShows": "Nothing is scheduled.",
     "pastShows": "There are no past shows.",
     "media": "There is no media yet.",
+    "photos": "There are no photos.",
+    "videos": "There are no videos.",
+    "audio": "There are no audio recordings.",
     "press": "There is no press yet.",
     "threads": "No threads yet.",
     "posts": "No posts yet.",
@@ -117,7 +118,7 @@
   },
   "footer": {
     "rights": "All rights reserved.",
-    "copyright": "© {{year}} {{brand}} {{rights}}",
+    "copyright": "© {{year}} {{brand}} All rights reserved.",
     "social": "Official links",
     "analytics": "Page views are counted on this site.",
     "stats": "Visit summary"

@@ -12,6 +12,7 @@ import { API_BASE_URL } from '../../lib/api'
 import { COMMUNITY_VK_ID } from '../../lib/forumAuthor'
 import { buildForumPostTree, flattenForumPostTree } from '../../lib/forumPostTree'
 import { createPost, editPost, fetchThread, fetchThreadPosts } from '../../lib/forumApi'
+import { DEFAULT_LOCALE } from '../../lib/locale'
 import { buildPageTitle } from '../../lib/pageTitle'
 
 function isMissingThread(error) {
@@ -38,7 +39,7 @@ export default function ForumThread() {
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState('')
   const threadId = router.query.id
-  const locale = i18n.language || router.locale || 'en'
+  const locale = i18n.language || router.locale || DEFAULT_LOCALE
 
   const renderedPosts = useMemo(
     () => flattenForumPostTree(buildForumPostTree(posts)),
@@ -216,7 +217,7 @@ export async function getServerSideProps({ params, locale }) {
 
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

@@ -51,6 +51,8 @@ describe('components', () => {
     expect(screen.getByText('actions.source')).toBeInTheDocument()
     expect(screen.queryByText('shows.cancelled')).not.toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    const dateNode = screen.getByText(/2030/)
+    expect(dateNode.className).not.toMatch(/uppercase/)
   })
 
   it('opens an upcoming concert from the card', () => {
@@ -105,7 +107,9 @@ describe('components', () => {
         }}
       />
     )
-    expect(screen.getByText('shows.cancelled')).toBeInTheDocument()
+    const cancelled = screen.getByText('shows.cancelled')
+    expect(cancelled).toBeInTheDocument()
+    expect(cancelled.className).not.toMatch(/uppercase/)
   })
 
   it('writes the concert date in the card language', () => {
@@ -126,6 +130,12 @@ describe('components', () => {
     expect(screen.getByRole('link')).toBeInTheDocument()
     rerender(<MediaGrid items={[]} />)
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the translated media label when an item has no title', () => {
+    render(<MediaGrid items={[{ id: 1, url: 'https://m', media_type: 'photo' }]} />)
+    expect(screen.getByText('fallback.media')).toBeInTheDocument()
+    expect(screen.queryByText('Media')).not.toBeInTheDocument()
   })
 
   it('renders a video credit without treating the watch URL as an image', () => {
@@ -187,9 +197,36 @@ describe('components', () => {
     expect(heading).toBeInTheDocument()
     expect(heading).toHaveClass('tracking-[0.18em]')
     expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
     expect(screen.queryByText('sections.latestRelease')).not.toBeInTheDocument()
     expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
     expect(screen.queryByText('Rel')).not.toBeInTheDocument()
+  })
+
+  it('names the next concert in the hero and links to its page', () => {
+    render(
+      <Hero
+        latestRelease={{ title: 'Rel' }}
+        nextEvent={{
+          id: 7,
+          title: 'Underground Metal Fest XII',
+          venue: 'Ионотека',
+          city: 'Moscow',
+          start_at: '2026-12-30T19:00:00',
+        }}
+      />,
+    )
+    expect(screen.getByText('sections.nextShow')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Underground Metal Fest XII' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Underground Metal Fest XII' })).toHaveAttribute('href', '/shows/7')
+    expect(screen.getByText('Ионотека · Moscow')).toBeInTheDocument()
+    expect(screen.getByText('30 December 2026 at 19:00')).toBeInTheDocument()
+  })
+
+  it('keeps a shows link without inventing a concert when no next event is set', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={null} />)
+    expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
   })
 
   it('uses the concert photo instead of the logo placeholder', () => {
@@ -220,6 +257,7 @@ describe('components', () => {
 
   it('shows language endonyms in the header', () => {
     render(<Header />)
+    expect(screen.getByRole('navigation', { name: 'locale.label' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Deutsch' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'English' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Русский' })).toBeInTheDocument()

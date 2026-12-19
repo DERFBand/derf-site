@@ -21,7 +21,7 @@ The app uses the Next.js Pages Router. Pages are JavaScript modules under `src/p
 
 ```
 src/
-  pages/        # routes: index, music, shows, press, media, forum, chat, login, stats
+  pages/        # routes: index, music, shows, shows/[id], press, media, forum, forum/[id], chat, login, stats, admin, 404
   components/   # reusable UI
   context/      # auth and site settings
   lib/          # API helpers
@@ -79,6 +79,10 @@ The development server listens on port 3000.
 
 * concerts and events
 
+### Concert detail (`/shows/[id]`)
+
+* one concert, with venue, time, and ticket link
+
 ### Press (`/press`)
 
 * press items
@@ -104,6 +108,14 @@ The development server listens on port 3000.
 ### Statistics (`/stats`)
 
 * visit summary for a signed-in administrator
+
+### Administration (`/admin`)
+
+* gallery upload and edits for a signed-in administrator
+
+### Not found
+
+* custom `404` page with a link back to the homepage
 
 ---
 

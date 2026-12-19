@@ -78,6 +78,18 @@ describe('pages data loading', () => {
     )
   })
 
+  it.each([
+    [Music, 'sections.music', () => fetchReleases.mockResolvedValueOnce([])],
+    [Shows, 'sections.shows', () => fetchEvents.mockResolvedValueOnce([])],
+    [Press, 'sections.press', () => fetchPressItems.mockResolvedValueOnce([])],
+    [Media, 'sections.media', () => fetchMediaList.mockResolvedValueOnce([])],
+  ])('shows the brand eyebrow and one %s heading', async (Page, sectionKey, primeFetch) => {
+    primeFetch()
+    render(<Page />)
+    await waitFor(() => expect(screen.getByText('brand')).toBeInTheDocument())
+    expect(screen.getAllByText(sectionKey)).toHaveLength(1)
+  })
+
   it('loads and renders music', async () => {
     fetchReleases.mockResolvedValueOnce([{
       id: 1,
@@ -158,6 +170,7 @@ describe('pages data loading', () => {
     render(<Press />)
     await waitFor(() => expect(fetchPressItems).toHaveBeenCalled())
     expect(screen.getByText('Press')).toBeInTheDocument()
+    expect(screen.getByText('press.kinds.article')).toBeInTheDocument()
   })
 
   it('renders a press card image from item.image_url', async () => {

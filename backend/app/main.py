@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app import models
 from app.api.v1 import analytics, auth, chat, content, events, forum, media
 from app.core.config import settings
-from app.crud import seed_default_content
+from app.crud import ensure_user, seed_default_content
 from app.db.session import init_db
 
 os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
@@ -31,8 +31,17 @@ app.mount("/static", StaticFiles(directory=settings.STATIC_ROOT), name="static")
 
 @app.on_event("startup")
 async def startup_event() -> None:
+    if settings.uses_default_secret_key:
+        raise RuntimeError("SECRET_KEY must be set to a non-default value")
     await init_db()
     await seed_default_content()
+    admin_username = os.getenv("ADMIN_USERNAME")
+    admin_password = os.getenv("ADMIN_PASSWORD")
+    if admin_username and admin_password:
+        admin = await ensure_user(admin_username, os.getenv("ADMIN_EMAIL"), admin_password, is_superuser=True)
+        if not admin.is_superuser:
+            from app.crud import promote_superuser
+            await promote_superuser(admin.id)
 
 
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"])

@@ -5,7 +5,6 @@ import os
 import tempfile
 from io import BytesIO
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,12 +14,11 @@ from PIL import Image
 # The engine is created at that import, so the test database URL has to be set
 # here. Setting it inside the fixture is too late: the process then tries
 # PostgreSQL on port 5432, which CI does not run.
-# SECRET_KEY has to be set here as well: the process refuses the default value.
 _TEST_ROOT = Path(tempfile.mkdtemp(prefix="derf-tests-"))
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TEST_ROOT / 'test.db'}"
 os.environ["MEDIA_ROOT"] = str(_TEST_ROOT / "media")
 os.environ["STATIC_ROOT"] = str(_TEST_ROOT / "static")
-os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"
+os.environ["SECRET_KEY"] = "test-secret-key"
 
 
 @pytest.fixture(scope="session")
@@ -40,25 +38,18 @@ def jpeg_bytes() -> bytes:
     return buffer.getvalue()
 
 
-def register_user(client: TestClient, prefix: str = "user") -> dict[str, str]:
-    username = f"{prefix}-{uuid4().hex[:8]}"
-    password = "secret123"
-    response = client.post(
-        "/api/v1/auth/register",
-        json={"username": username, "email": f"{username}@example.com", "password": password},
-    )
+def register_user(client, username: str, password: str = "secret123", email: str | None = None) -> None:
+    payload = {"username": username, "password": password, "email": email or f"{username}@example.com"}
+    client.post("/api/v1/auth/register", json=payload)
+
+
+def login_token(client, username: str, password: str = "secret123") -> str:
+    response = client.post("/api/v1/auth/login", json={"username": username, "password": password})
     assert response.status_code == 200
-    login = client.post("/api/v1/auth/login", json={"username": username, "password": password})
-    assert login.status_code == 200
-    return {
-        "username": username,
-        "password": password,
-        "token": login.json()["access_token"],
-        "id": str(response.json()["id"]),
-    }
+    return response.json()["access_token"]
 
 
-def promote_superuser(client: TestClient, username: str) -> None:
+def promote_superuser(client, username: str) -> None:
     async def promote() -> None:
         from sqlmodel import select
 
@@ -74,29 +65,18 @@ def promote_superuser(client: TestClient, username: str) -> None:
     client.portal.call(promote)
 
 
-def deactivate_user(client: TestClient, username: str) -> None:
-    async def deactivate() -> None:
-        from sqlmodel import select
-
-        from app.db.session import AsyncSessionLocal
-        from app.models import User
-
-        async with AsyncSessionLocal() as session:
-            user = (await session.exec(select(User).where(User.username == username))).first()
-            user.is_active = False
-            session.add(user)
-            await session.commit()
-
-    client.portal.call(deactivate)
+@pytest.fixture
+def admin_headers(client):
+    username = "catalog-admin"
+    register_user(client, username)
+    promote_superuser(client, username)
+    return auth_headers(login_token(client, username))
 
 
 @pytest.fixture
-def user_account(client):
-    return register_user(client, prefix="member")
+def user_headers(client):
+    from uuid import uuid4
 
-
-@pytest.fixture
-def admin_account(client):
-    account = register_user(client, prefix="admin")
-    promote_superuser(client, account["username"])
-    return account
+    username = f"member-{uuid4().hex[:8]}"
+    register_user(client, username)
+    return auth_headers(login_token(client, username))

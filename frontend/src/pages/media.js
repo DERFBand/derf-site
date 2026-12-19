@@ -4,30 +4,157 @@ import { useTranslation } from 'next-i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import CatalogStatus from '../components/CatalogStatus'
 import MediaGrid from '../components/MediaGrid'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchMediaList } from '../lib/contentApi'
+import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
+import { albumTitles, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
 import { buildPageTitle } from '../lib/pageTitle'
+import { groupVideos } from '../lib/videoGroups'
+
+const PAGE_SIZE = 24
+
+function groupTitle(group, t) {
+  if (group.kind === 'rehearsal') {
+    return group.date ? `${t('filters.rehearsal')} ${group.date}` : t('filters.rehearsal')
+  }
+  if (group.kind === 'trailer') {
+    return group.song ? `${group.song}, ${t('filters.trailer')}` : t('filters.trailer')
+  }
+  if (group.kind === 'song') return group.label
+  if (group.kind === 'other') return group.label || t('filters.otherVideos')
+  return group.label || t('filters.otherVideos')
+}
+
+function groupLibrary(items, filter, videoMode, t) {
+  if (filter === 'video') {
+    return groupVideos(items, videoMode).map((group) => ({
+      key: group.key,
+      title: groupTitle(group, t),
+      items: group.items,
+    }))
+  }
+  if (filter !== 'all') return groupMediaByAlbum(items).map((group) => ({
+    key: `album:${group.title}`,
+    title: group.title,
+    items: group.items,
+  }))
+
+  const groups = []
+  const videos = []
+  const flushVideos = () => {
+    if (!videos.length) return
+    for (const group of groupVideos(videos, 'concert')) {
+      groups.push({
+        key: group.key,
+        title: groupTitle(group, t),
+        items: group.items,
+      })
+    }
+    videos.length = 0
+  }
+  for (const item of items) {
+    if (item.media_type === 'video') {
+      videos.push(item)
+      continue
+    }
+    flushVideos()
+    const title = item.title || item.alt_text || ''
+    const last = groups[groups.length - 1]
+    if (last && last.key === `album:${title}`) last.items.push(item)
+    else groups.push({ key: `album:${title}`, title, items: [item] })
+  }
+  flushVideos()
+  return groups
+}
+
+function visibleGroups(groups, visibleCount) {
+  const shown = []
+  let count = 0
+  for (const group of groups) {
+    if (count >= visibleCount && shown.length) break
+    shown.push(group)
+    count += group.items.length
+  }
+  return shown
+}
 
 export default function Media() {
   const router = useRouter()
   const { t } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const [items, setItems] = useState([])
-  const [filter, setFilter] = useState('all')
-  const lang = router.locale || 'en'
+  const [filter, setFilter] = useState('photo')
+  const [album, setAlbum] = useState('all')
+  const [videoMode, setVideoMode] = useState('concert')
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
-    if (!router.isReady) return
+    let cancelled = false
+    setLoading(true)
+    setFailed(false)
     fetchMediaList({ lang })
-      .then((data) => setItems(data))
-      .catch((error) => console.error(error))
-  }, [lang, router.isReady])
+      .then((data) => {
+        if (!cancelled) setItems(sortMedia(data))
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setItems([])
+          setFailed(true)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [lang])
 
-  const filtered = useMemo(() => {
-    if (filter === 'all') return items
-    return items.filter((item) => item.media_type === filter)
-  }, [filter, items])
+  const typed = useMemo(() => (
+    filter === 'all' ? items : items.filter((item) => item.media_type === filter)
+  ), [filter, items])
+
+  const groups = useMemo(
+    () => groupLibrary(typed, filter, videoMode, t),
+    [filter, t, typed, videoMode],
+  )
+
+  const chips = useMemo(() => {
+    if (filter === 'video') return groups.map((group) => ({ key: group.key, title: group.title }))
+    if (filter === 'all') {
+      return albumTitles(typed.filter((item) => item.media_type !== 'video'))
+        .map((title) => ({ key: `album:${title}`, title }))
+    }
+    return albumTitles(typed).map((title) => ({ key: `album:${title}`, title }))
+  }, [filter, groups, typed])
+
+  const filteredGroups = useMemo(() => {
+    if (album === 'all') return groups
+    return groups.filter((group) => group.key === album)
+  }, [album, groups])
+
+  const filteredCount = filteredGroups.reduce((count, group) => count + group.items.length, 0)
+  const shown = visibleGroups(filteredGroups, visibleCount)
+
+  const changeFilter = (value) => {
+    setFilter(value)
+    setAlbum('all')
+    setVisibleCount(PAGE_SIZE)
+  }
+
+  const changeAlbum = (value) => {
+    setAlbum(value)
+    setVisibleCount(PAGE_SIZE)
+  }
+
+  const changeVideoMode = (value) => {
+    setVideoMode(value)
+    setAlbum('all')
+    setVisibleCount(PAGE_SIZE)
+  }
 
   return (
     <>
@@ -36,15 +163,15 @@ export default function Media() {
       </Head>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
-        <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.media')}</div>
+        <div className="text-xs text-zinc-500">{t('brand')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('sections.media')}</h1>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          {['all', 'photo', 'video', 'audio'].map((value) => (
+          {['photo', 'video', 'audio', 'all'].map((value) => (
             <button
               key={value}
               type="button"
-              onClick={() => setFilter(value)}
+              onClick={() => changeFilter(value)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                 filter === value
                   ? 'bg-gradient-to-r from-red-600 to-rose-700 text-white'
@@ -56,9 +183,81 @@ export default function Media() {
           ))}
         </div>
 
-        <div className="mt-8">
-          <MediaGrid items={filtered} />
-          {!filtered.length ? <p className="text-sm text-zinc-400">{t('empty.media')}</p> : null}
+        {filter === 'video' ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {['concert', 'song'].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => changeVideoMode(value)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  videoMode === value
+                    ? 'bg-white/15 text-white'
+                    : 'border border-white/10 bg-white/5 text-zinc-300 hover:border-white/20'
+                }`}
+              >
+                {value === 'concert' ? t('filters.byConcert') : t('filters.bySong')}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {chips.length ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => changeAlbum('all')}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                album === 'all'
+                  ? 'bg-white/15 text-white'
+                  : 'border border-white/10 bg-white/5 text-zinc-300 hover:border-white/20'
+              }`}
+            >
+              {filter === 'video'
+                ? (videoMode === 'song' ? t('filters.allSongs') : t('filters.allConcerts'))
+                : t('filters.allAlbums')}
+            </button>
+            {chips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => changeAlbum(chip.key)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  album === chip.key
+                    ? 'bg-white/15 text-white'
+                    : 'border border-white/10 bg-white/5 text-zinc-300 hover:border-white/20'
+                }`}
+              >
+                {chip.title}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        <div className="mt-8 space-y-10">
+          {shown.map((group) => (
+            <section key={`${group.key}-${group.items[0]?.id ?? 'empty'}`}>
+              {group.title ? <h2 className="mb-4 text-2xl font-semibold text-white">{group.title}</h2> : null}
+              <MediaGrid items={group.items} />
+            </section>
+          ))}
+          <CatalogStatus
+            loading={loading}
+            failed={failed}
+            empty={!filteredCount}
+            loadingLabel={t('status.loading')}
+            failedLabel={t('status.failed')}
+            emptyLabel={t('empty.media')}
+          />
+          {visibleCount < filteredCount ? (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              className="rounded-full border border-white/10 bg-white/5 px-5 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20"
+            >
+              {t('actions.loadMore')}
+            </button>
+          ) : null}
         </div>
       </section>
     </>
@@ -68,7 +267,7 @@ export default function Media() {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

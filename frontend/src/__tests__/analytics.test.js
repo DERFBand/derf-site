@@ -25,6 +25,9 @@ describe('visit analytics', () => {
     expect(normalizeTrackedPath('')).toBe('/')
     expect(normalizeTrackedPath('/ru/music')).toBe('/music')
     expect(normalizeTrackedPath('/ru')).toBe('/')
+    expect(normalizeTrackedPath('/de/press')).toBe('/press')
+    expect(normalizeTrackedPath('/fr')).toBe('/')
+    expect(normalizeTrackedPath('/en-GB/shows')).toBe('/shows')
   })
 
   it('leaves external counters unset until a build has real ids', () => {

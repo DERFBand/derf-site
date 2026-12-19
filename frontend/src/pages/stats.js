@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { api } from '../lib/api'
 import { externalCounterIds } from '../lib/analytics'
+import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function Metric({ label, value }) {
@@ -127,7 +128,7 @@ export default function Stats() {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect, status
+
+from app.core.security import get_current_user
+from app.models import User
 from sqlmodel import select
 
 from app.core.security import get_user_from_token
@@ -47,22 +50,22 @@ def _message_payload(message: ChatMessage) -> dict:
     }
 
 
-async def _room_history(room: str) -> list[dict]:
+async def list_room_messages(room: str) -> list[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(ChatMessage).where(ChatMessage.room == room).order_by(ChatMessage.sent_at.asc()))
         return [_message_payload(message) for message in result.all()]
 
 
 @router.websocket('/ws/{room}')
-async def websocket_endpoint(websocket: WebSocket, room: str, token: str | None = None):
+async def websocket_endpoint(websocket: WebSocket, room: str, token: str | None = Query(default=None)):
     user = await get_user_from_token(token) if token else None
     if not user:
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        await websocket.close(code=1008)
         return
-
     await manager.connect(room, websocket)
-    await websocket.send_json(await _room_history(room))
     try:
+        for payload in await list_room_messages(room):
+            await websocket.send_json(payload)
         async with AsyncSessionLocal() as session:
             while True:
                 data = await websocket.receive_text()
@@ -77,4 +80,19 @@ async def websocket_endpoint(websocket: WebSocket, room: str, token: str | None 
 
 @router.get('/chat/messages/{room}')
 async def get_messages(room: str):
-    return await _room_history(room)
+    return await list_room_messages(room)
+
+
+@router.post('/chat/messages/{room}')
+async def post_message(room: str, payload: dict, current_user: User = Depends(get_current_user)):
+    content = str(payload.get('content') or '').strip()
+    if not content:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Message is empty')
+    async with AsyncSessionLocal() as session:
+        message = ChatMessage(room=room, sender_id=current_user.id, content=content)
+        session.add(message)
+        await session.commit()
+        await session.refresh(message)
+    saved = _message_payload(message)
+    await manager.broadcast(room, saved)
+    return saved

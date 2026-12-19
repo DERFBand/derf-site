@@ -29,12 +29,9 @@ jobs:
           DATABASE_URL: sqlite+aiosqlite:///./ci.db
           MEDIA_ROOT: ./media
           STATIC_ROOT: ./static
-          SECRET_KEY: ci-secret-key-not-for-production
         run: python seed_default_data.py
 
       - name: Run backend tests
-        env:
-          SECRET_KEY: ci-secret-key-not-for-production
         run: pytest -q
 
   backend-smoke:
@@ -60,7 +57,6 @@ jobs:
           DATABASE_URL: sqlite+aiosqlite:///./ci-smoke.db
           MEDIA_ROOT: ./media
           STATIC_ROOT: ./static
-          SECRET_KEY: ci-secret-key-not-for-production
         run: python seed_default_data.py
 
       - name: Run backend smoke checks
@@ -68,7 +64,6 @@ jobs:
           DATABASE_URL: sqlite+aiosqlite:///./ci-smoke.db
           MEDIA_ROOT: ./media
           STATIC_ROOT: ./static
-          SECRET_KEY: ci-secret-key-not-for-production
         run: python smoke_test.py
 
   frontend-build:

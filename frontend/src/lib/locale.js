@@ -1,0 +1,48 @@
+export const DEFAULT_LOCALE = 'en-GB'
+
+export const SITE_LOCALES = ['de', 'en-GB', 'ru', 'fr']
+
+export const LOCALE_ENDONYMS = {
+  de: 'Deutsch',
+  'en-GB': 'English',
+  ru: 'Русский',
+  fr: 'Français',
+}
+
+const CATALOG_LANG = {
+  de: 'de',
+  en: 'en',
+  'en-GB': 'en',
+  ru: 'ru',
+  fr: 'fr',
+}
+
+const DATE_LOCALE = {
+  de: 'de',
+  en: 'en-GB',
+  'en-GB': 'en-GB',
+  ru: 'ru',
+  fr: 'fr',
+}
+
+export function catalogLang(locale) {
+  return CATALOG_LANG[locale] || CATALOG_LANG[DEFAULT_LOCALE]
+}
+
+export function dateLocale(locale) {
+  return DATE_LOCALE[locale] || DATE_LOCALE[DEFAULT_LOCALE]
+}
+
+export function stripLocalePrefix(pathname) {
+  const path = pathname || '/'
+  const stripped = path.replace(/^\/(de|en-GB|en|ru|fr)(?=\/|$)/, '')
+  return stripped || '/'
+}
+
+export function localizedPath(asPath, locale, defaultLocale = DEFAULT_LOCALE) {
+  const [rawPath, query] = String(asPath || '/').split('?')
+  const pathname = stripLocalePrefix(rawPath.split('#')[0] || '/')
+  const prefix = locale === defaultLocale ? '' : `/${locale}`
+  const path = pathname === '/' ? prefix || '/' : `${prefix}${pathname}`
+  return query ? `${path}?${query}` : path
+}

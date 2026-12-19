@@ -1,0 +1,70 @@
+import fs from 'fs'
+import path from 'path'
+
+import { categoryLabel, SONGS, songLanguageLabel } from '../lib/catalog'
+
+const labels = {
+  'categories.article': 'Article',
+  'categories.video_archive': 'Video archive',
+  'categories.photo': 'Photo',
+  'songs.language.ru': 'Русский',
+  'songs.mixed': 'Deutsch, English, Русский and Français',
+}
+const t = (key) => labels[key] || key
+
+describe('catalog labels', () => {
+  it('translates stored category codes', () => {
+    expect(categoryLabel(t, 'article')).toBe('Article')
+    expect(categoryLabel(t, 'video_archive')).toBe('Video archive')
+    expect(categoryLabel(t, 'photo')).toBe('Photo')
+    expect(categoryLabel(t, 'unknown')).toBe('unknown')
+  })
+
+  it('keeps published song titles and names their language', () => {
+    expect(SONGS.map((song) => song.title)).toEqual([
+      'Вампир',
+      'Das Licht',
+      'Hideout',
+      'Vollständig',
+      'Schmerz',
+    ])
+    expect(songLanguageLabel(t, 'ru')).toBe('Русский')
+    expect(songLanguageLabel(t, 'mixed')).toBe('Deutsch, English, Русский and Français')
+  })
+})
+
+describe('locale dictionaries', () => {
+  const locales = ['de', 'en-GB', 'ru', 'fr']
+
+  it.each(locales)('ships a %s dictionary with loading and failure copy', (locale) => {
+    const file = path.join(__dirname, '../../public/locales', locale, 'common.json')
+    const dictionary = JSON.parse(fs.readFileSync(file, 'utf8'))
+    expect(dictionary.status.loading).toBeTruthy()
+    expect(dictionary.status.failed).toBeTruthy()
+    expect(dictionary.hero.body).toMatch(/Deutsch/)
+    expect(dictionary.hero.body).toMatch(/Français/)
+    expect(dictionary.hero.body).not.toMatch(/heavy rock|rock lourd/i)
+  })
+
+  it('calls the Russian phrase тяжёлый рок hard rock in the other languages', () => {
+    const read = (locale) => JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    expect(read('ru').hero.body).toContain('Тяжёлый рок')
+    expect(read('en-GB').hero.body).toContain('Hard rock')
+    expect(read('de').hero.body).toContain('Hard Rock')
+    expect(read('fr').hero.body).toContain('Hard rock')
+  })
+
+  it('keeps the Russian copy defects named in the language issues', () => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales/ru/common.json'), 'utf8'),
+    )
+    expect(dictionary.hero.body).toContain('об отчаянии')
+    expect(dictionary.hero.body).toContain('хеви')
+    expect(dictionary.hero.secondaryCta).not.toMatch(/Смотреть/)
+    expect(dictionary.auth.subtitle).not.toMatch(/JWT/)
+    expect(dictionary.sections.latestRelease).toBe('Новый релиз')
+    expect(dictionary.empty.events).toContain('Концерт')
+  })
+})

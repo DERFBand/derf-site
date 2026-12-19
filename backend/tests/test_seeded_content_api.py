@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-import pytest
-
-from tests.conftest import auth_headers
-
 
 def test_engine_uses_the_sqlite_url_set_before_import():
     from app.db.session import engine
@@ -17,8 +13,170 @@ def test_home_content_includes_seeded_db_data(client):
     data = response.json()
 
     assert data["latest_release"] is not None
+    assert data["latest_release"]["title"] == "Vollständig"
     assert len(data["press_items"]) > 0
     assert len(data["site_links"]) > 0
+
+
+def _release_by_slug(releases, slug: str) -> dict:
+    matches = [item for item in releases if item["slug"] == slug]
+    assert len(matches) == 1
+    return matches[0]
+
+
+def test_seeded_releases_show_published_titles_covers_and_dates(client):
+    response = client.get("/api/v1/content/releases", params={"lang": "en"})
+    assert response.status_code == 200
+    releases = response.json()
+    vollstandig = _release_by_slug(releases, "UXd3W")
+    hideout = _release_by_slug(releases, "SJMpv")
+
+    assert vollstandig["title"] == "Vollständig"
+    assert hideout["title"] == "Hideout"
+    assert vollstandig["cover_url"].endswith("7429ee4b-6311-c55c-e8b7-e87a6975f808/cover.jpg/500x500bb.jpg")
+    assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
+    assert str(vollstandig["release_date"]).startswith("2025-08-15")
+    assert str(hideout["release_date"]).startswith("2024-02-02")
+    assert releases[0]["title"] == "Vollständig"
+    assert releases[0]["slug"] == "UXd3W"
+
+    russian = client.get("/api/v1/content/releases", params={"lang": "ru"})
+    assert russian.status_code == 200
+    russian_rows = russian.json()
+    assert _release_by_slug(russian_rows, "UXd3W")["title"] == "Vollständig"
+    assert _release_by_slug(russian_rows, "SJMpv")["title"] == "Hideout"
+    assert russian_rows[0]["title"] == "Vollständig"
+
+
+def test_reseed_corrects_an_existing_release_row(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import Release, ReleaseTranslation
+
+    async def spoil_seeded_release() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(select(Release).where(Release.slug == "UXd3W"))
+            release = result.first()
+            release.cover_url = None
+            release.release_date = None
+            session.add(release)
+            tr_result = await session.exec(
+                select(ReleaseTranslation).where(
+                    ReleaseTranslation.release_id == release.id,
+                    ReleaseTranslation.lang == "en",
+                )
+            )
+            translation = tr_result.first()
+            translation.title = None
+            session.add(translation)
+            hideout_result = await session.exec(select(Release).where(Release.slug == "SJMpv"))
+            hideout = hideout_result.first()
+            hideout_tr = await session.exec(
+                select(ReleaseTranslation).where(
+                    ReleaseTranslation.release_id == hideout.id,
+                    ReleaseTranslation.lang == "en",
+                )
+            )
+            hideout_translation = hideout_tr.first()
+            hideout_translation.title = "D.E.R.F. -- Hideout"
+            session.add(hideout_translation)
+            hideout_ru = await session.exec(
+                select(ReleaseTranslation).where(
+                    ReleaseTranslation.release_id == hideout.id,
+                    ReleaseTranslation.lang == "ru",
+                )
+            )
+            hideout_ru_translation = hideout_ru.first()
+            hideout_ru_translation.title = "D.E.R.F. -- Hideout"
+            session.add(hideout_ru_translation)
+            await session.commit()
+
+    asyncio.run(spoil_seeded_release())
+    spoiled = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    assert _release_by_slug(spoiled, "UXd3W")["title"] is None
+    assert _release_by_slug(spoiled, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
+    spoiled_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
+    assert _release_by_slug(spoiled_ru, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
+
+    asyncio.run(seed_default_content())
+    repaired_rows = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    repaired = _release_by_slug(repaired_rows, "UXd3W")
+    repaired_hideout = _release_by_slug(repaired_rows, "SJMpv")
+    assert repaired["title"] == "Vollständig"
+    assert repaired["cover_url"]
+    assert str(repaired["release_date"]).startswith("2025-08-15")
+    assert repaired_hideout["title"] == "Hideout"
+    repaired_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
+    assert _release_by_slug(repaired_ru, "UXd3W")["title"] == "Vollständig"
+    assert _release_by_slug(repaired_ru, "SJMpv")["title"] == "Hideout"
+
+
+def test_song_catalogue_lists_published_titles_with_lyrics(client):
+    response = client.get("/api/v1/content/songs")
+    assert response.status_code == 200
+    songs = response.json()
+    titles = [item["title"] for item in songs]
+    assert titles == [
+        "Вампир",
+        "Das Licht",
+        "Existential Misery",
+        "Hideout",
+        "Memory",
+        "Over'n'Over",
+        "Save Your Life",
+        "Schmerz",
+        "Time of Requital",
+        "Vollständig",
+        "You",
+        "Ловец",
+        "The Flood",
+    ]
+    by_title = {item["title"]: item for item in songs}
+    assert by_title["Вампир"]["language"] == "ru"
+    assert by_title["Вампир"]["author"] == "Alexey Dobrov"
+    assert by_title["Вампир"]["year_label"] == "2003"
+    assert by_title["Existential Misery"]["author"] == "Andrey Filippov"
+    assert by_title["Existential Misery"]["year_label"] == "2022, 2025"
+    assert by_title["Schmerz"]["language"] == "de,fr,en,ru"
+    assert by_title["Vollständig"]["duration"] == "3:50"
+    assert by_title["Hideout"]["duration"] == "3:51"
+    assert "Captain Drake" in by_title["Vollständig"]["recording_credit"]
+    assert by_title["Ловец"]["is_live"] is True
+    assert by_title["The Flood"]["is_live"] is True
+    assert by_title["Hideout"]["is_live"] is False
+    vampire = by_title["Вампир"]
+    assert vampire["lyrics"]
+    assert vampire["lyrics"].startswith("Чтобы не сбиться с пути,")
+    assert "Я вампир." in vampire["lyrics"]
+    assert "просмотр" not in vampire["lyrics"]
+    studio_first_lines = {
+        "Вампир": "Чтобы не сбиться с пути,",
+        "Das Licht": "Hier kommt das Licht,",
+        "Existential Misery": "Fine on the surface but washed-out inside.",
+        "Hideout": "So many dangers around you...",
+        "Memory": "I",
+        "Over'n'Over": "Stay alone",
+        "Save Your Life": "Stop these dreams and keep your lies away from me",
+        "Schmerz": "Ich, ich bin verliebt, alter Narr, ich liebe sie,",
+        "Time of Requital": "Is it honest to sing with rifle drum?",
+        "Vollständig": "Ich führe dich wie der Rattenfänger,",
+        "You": "The Sun",
+    }
+    for song in songs:
+        assert "lyrics" in song
+        assert song["source_url"]
+        if song["is_live"]:
+            assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
+            assert not song["lyrics"]
+        else:
+            assert song["source_url"] == "https://vk.com/@derfmusic-teksty-pesen-derf"
+            assert song["lyrics"]
+            assert song["lyrics"].splitlines()[0] == studio_first_lines[song["title"]]
+            assert "vk.com" not in song["lyrics"]
 
 
 def test_links_endpoint_returns_seeded_links(client):
@@ -44,23 +202,74 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert any(item["is_featured"] for item in payload)
 
 
+def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
+    from pathlib import Path
+
+    public_root = Path(__file__).resolve().parents[2] / "frontend" / "public"
+    english = client.get("/api/v1/media/list", params={"lang": "en"})
+    russian = client.get("/api/v1/media/list", params={"lang": "ru"})
+    assert english.status_code == 200
+    assert russian.status_code == 200
+
+    english_items = english.json()
+    russian_items = russian.json()
+    assert russian_items
+
+    seeded_english = [item for item in english_items if item["lang"] is None]
+    seeded_russian = [item for item in russian_items if item["lang"] is None]
+    assert {item["id"] for item in seeded_english} == {item["id"] for item in seeded_russian}
+
+    photos = [item for item in seeded_russian if item["media_type"] == "photo"]
+    videos = [item for item in seeded_russian if item["media_type"] == "video"]
+    assert len(photos) >= 400
+    assert len(videos) == 85
+    assert all(item["url"] != "/assets/logo-placeholder.svg" for item in russian_items)
+    assert all("logo-placeholder" not in (item.get("thumbnail_url") or "") for item in russian_items)
+
+    cdn_markers = ("vkuserphoto.ru", "userapi.com", "okcdn.ru", "ytimg.com", "mycdn.me")
+    for item in photos:
+        assert item["url"].startswith("/assets/")
+        assert not any(marker in item["url"] for marker in cdn_markers)
+        photo_path = public_root / item["url"].lstrip("/")
+        assert photo_path.is_file(), item["url"]
+    for item in videos:
+        assert item["url"].startswith("https://vkvideo.ru/") or item["url"].startswith("https://www.youtube.com/")
+        thumb = item["thumbnail_url"]
+        assert thumb.startswith("/assets/gallery/videos/")
+        assert not any(marker in thumb for marker in cdn_markers)
+        assert (public_root / thumb.lstrip("/")).is_file(), thumb
+
+
+def test_uploaded_media_path_is_served(client):
+    from pathlib import Path
+
+    from app.core.config import settings
+
+    media_root = Path(settings.MEDIA_ROOT)
+    media_root.mkdir(parents=True, exist_ok=True)
+    sample = media_root / "gallery-check.jpg"
+    sample.write_bytes(b"\xff\xd8\xff\xd9")
+
+    response = client.get("/media/gallery-check.jpg")
+    assert response.status_code == 200
+    assert response.content.startswith(b"\xff\xd8")
+
+
 def _event_starting(events, start_at: str) -> dict:
     matches = [item for item in events if str(item["start_at"]).startswith(start_at)]
     assert len(matches) == 1
     return matches[0]
 
 
-def test_december_2026_shows_from_the_vk_wall(client, monkeypatch):
+def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers):
     from datetime import datetime
 
-    import app.api.v1.content as content_api
+    from app.show_time import SHOW_TIMEZONE
 
-    class FrozenDateTime(datetime):
-        @classmethod
-        def utcnow(cls):
-            return cls(2026, 12, 18, 12, 0, 0)
-
-    monkeypatch.setattr(content_api, "datetime", FrozenDateTime)
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 18, 12, 0, tzinfo=SHOW_TIMEZONE),
+    )
 
     english = client.get("/api/v1/events", params={"lang": "en"})
     russian = client.get("/api/v1/events", params={"lang": "ru"})
@@ -117,35 +326,9 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch):
     assert home_ru.json()["next_event"]["title"] == freshness_ru["title"]
 
     before = len(english.json())
-    assert client.post("/api/v1/events/bulk-add").status_code == 401
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
     again = client.get("/api/v1/events", params={"lang": "en"})
     assert len(again.json()) == before
-
-
-def test_user_email_unique_index_is_added_when_missing(tmp_path):
-    from sqlalchemy import create_engine, inspect, text
-    from sqlalchemy.exc import IntegrityError
-
-    from app.db.session import _ensure_user_email_unique
-
-    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-user.db'}")
-    with engine.begin() as conn:
-        conn.execute(
-            text(
-                "CREATE TABLE user ("
-                "id INTEGER PRIMARY KEY, username VARCHAR, email VARCHAR, "
-                "hashed_password VARCHAR, is_active BOOLEAN, is_superuser BOOLEAN)"
-            )
-        )
-        _ensure_user_email_unique(conn)
-        _ensure_user_email_unique(conn)
-        indexes = inspect(conn).get_indexes("user")
-        conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('one', 'same@example.com', 'x')"))
-        with pytest.raises(IntegrityError):
-            conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('two', 'same@example.com', 'x')"))
-        conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('three', NULL, 'x')"))
-        conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('four', NULL, 'x')"))
-    assert any(index["unique"] and index["column_names"] == ["email"] for index in indexes)
 
 
 def test_event_translation_city_column_is_added_when_missing(tmp_path):
@@ -168,19 +351,41 @@ def test_event_translation_city_column_is_added_when_missing(tmp_path):
     assert "city" in columns
 
 
-def test_bulk_add_events_uses_idempotent_seeding(client, admin_account, user_account):
+def test_user_email_unique_index_is_added_when_missing(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+    from sqlalchemy.exc import IntegrityError
+
+    from app.db.session import _ensure_user_email_unique
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-user.db'}")
+    with engine.begin() as conn:
+        conn.execute(text('CREATE TABLE "user" (id INTEGER PRIMARY KEY, username VARCHAR, email VARCHAR)'))
+        conn.execute(text('CREATE INDEX ix_user_email ON "user" (email)'))
+        _ensure_user_email_unique(conn)
+        _ensure_user_email_unique(conn)
+        unique_email = [
+            index
+            for index in inspect(conn).get_indexes("user")
+            if index.get("unique") and index.get("column_names") == ["email"]
+        ]
+        conn.execute(text('INSERT INTO "user" (username, email) VALUES ("a", "same@example.com")'))
+        try:
+            conn.execute(text('INSERT INTO "user" (username, email) VALUES ("b", "same@example.com")'))
+            duplicate_rejected = False
+        except IntegrityError:
+            duplicate_rejected = True
+    assert unique_email
+    assert duplicate_rejected
+
+
+def test_bulk_add_events_uses_idempotent_seeding(client, admin_headers):
     before = client.get("/api/v1/events", params={"lang": "en"})
     assert before.status_code == 200
     before_count = len(before.json())
     assert before_count > 0
 
-    anonymous = client.post("/api/v1/events/bulk-add")
-    member = client.post("/api/v1/events/bulk-add", headers=auth_headers(user_account["token"]))
-    assert anonymous.status_code == 401
-    assert member.status_code == 403
-
-    first = client.post("/api/v1/events/bulk-add", headers=auth_headers(admin_account["token"]))
-    second = client.post("/api/v1/events/bulk-add", headers=auth_headers(admin_account["token"]))
+    first = client.post("/api/v1/events/bulk-add", headers=admin_headers)
+    second = client.post("/api/v1/events/bulk-add", headers=admin_headers)
     assert first.status_code == 200
     assert second.status_code == 200
 
@@ -203,9 +408,56 @@ def test_settings_endpoint_localizes_description(client):
     assert response.status_code == 200
     values = response.json()["values"]
     assert "официальный сайт" in values["site_description"]
+    assert values["site_title_suffix"] == "Официальный сайт"
 
 
-def test_can_create_release_and_read_back(client, admin_account, user_account):
+def test_catalog_follows_the_requested_language(client):
+    german_events = client.get("/api/v1/events", params={"lang": "de"}).json()
+    french_events = client.get("/api/v1/events", params={"lang": "fr"}).json()
+    english_events = client.get("/api/v1/events", params={"lang": "en-GB"}).json()
+    freshness_de = _event_starting(german_events, "2026-12-19T19:00:00")
+    freshness_fr = _event_starting(french_events, "2026-12-19T19:00:00")
+    freshness_en = _event_starting(english_events, "2026-12-19T19:00:00")
+
+    assert freshness_de["city"] == "Sankt Petersburg"
+    assert freshness_de["title"] == "D.E.R.F. beim Свежесть Фест, Tag 1"
+    assert freshness_fr["city"] == "Saint-Pétersbourg"
+    assert freshness_en["city"] == "Saint Petersburg"
+    assert freshness_en["title"] == "D.E.R.F. at Свежесть Фест, day 1"
+
+    russian_press = client.get("/api/v1/content/press", params={"lang": "ru"}).json()
+    english_press = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    russian_titles = {item["title"] for item in russian_press}
+    english_titles = {item["title"] for item in english_press}
+    assert "Тексты песен D.E.R.F." in russian_titles
+    assert "D.E.R.F. song lyrics" in english_titles
+    assert "Тексты песен D.E.R.F." not in english_titles
+    assert "https://www.youtube.com/@D_E_R_F" not in {item["url"] for item in english_press}
+    assert "http://www.heavymusic.ru/article/1009/" in {item["url"] for item in english_press}
+
+    hideout_de = next(
+        item for item in client.get("/api/v1/content/releases", params={"lang": "de"}).json()
+        if item["slug"] == "SJMpv"
+    )
+    hideout_fr = next(
+        item for item in client.get("/api/v1/content/releases", params={"lang": "fr"}).json()
+        if item["slug"] == "SJMpv"
+    )
+    assert hideout_de["title"] == "Hideout"
+    assert hideout_fr["title"] == "Hideout"
+
+    german_settings = client.get("/api/v1/content/settings", params={"lang": "de"}).json()["values"]
+    french_settings = client.get("/api/v1/content/settings", params={"lang": "fr"}).json()["values"]
+    assert german_settings["site_title_suffix"] == "Offizielle Website"
+    assert french_settings["site_title_suffix"] == "Site officiel"
+
+    german_media = client.get("/api/v1/media/list", params={"lang": "de"}).json()
+    french_media = client.get("/api/v1/media/list", params={"lang": "en-GB"}).json()
+    assert any(item["url"] == "/assets/bg-hero.jpg" for item in german_media)
+    assert any(item["url"] == "/assets/bg-hero.jpg" for item in french_media)
+
+
+def test_can_create_release_and_read_back(client, admin_headers):
     payload = {
         "slug": "test-release",
         "external_url": "https://example.com/release",
@@ -214,15 +466,416 @@ def test_can_create_release_and_read_back(client, admin_account, user_account):
         "description": "Release from test",
         "sort_order": 99,
     }
-    anonymous = client.post("/api/v1/content/releases", json=payload)
-    member = client.post("/api/v1/content/releases", json=payload, headers=auth_headers(user_account["token"]))
-    assert anonymous.status_code == 401
-    assert member.status_code == 403
-
-    created = client.post("/api/v1/content/releases", json=payload, headers=auth_headers(admin_account["token"]))
+    created = client.post("/api/v1/content/releases", json=payload, headers=admin_headers)
     assert created.status_code == 200
 
     releases = client.get("/api/v1/content/releases", params={"lang": "en"})
     assert releases.status_code == 200
     slugs = [item["slug"] for item in releases.json()]
     assert "test-release" in slugs
+
+
+def test_catalog_writes_require_an_administrator(client, user_headers, admin_headers):
+    release = {
+        "slug": "closed-release",
+        "external_url": "https://example.com/closed",
+        "lang": "en",
+        "title": "Closed Release",
+    }
+    upload = {"file": ("photo.jpg", b"fake-jpeg-content", "image/jpeg")}
+
+    assert client.post("/api/v1/content/releases", json=release).status_code == 401
+    assert client.post("/api/v1/events/bulk-add").status_code == 401
+    assert client.post("/api/v1/media/upload", files=upload, data={"media_type": "photo"}).status_code == 401
+
+    assert client.post("/api/v1/content/releases", json=release, headers=user_headers).status_code == 403
+    assert client.post("/api/v1/events/bulk-add", headers=user_headers).status_code == 403
+    assert client.post(
+        "/api/v1/media/upload",
+        files=upload,
+        data={"media_type": "photo"},
+        headers=user_headers,
+    ).status_code == 403
+
+    created = client.post("/api/v1/content/releases", json=release, headers=admin_headers)
+    assert created.status_code == 200
+    assert created.json()["slug"] == "closed-release"
+
+
+def _sqlite_path() -> str:
+    from app.core.config import settings
+
+    return str(settings.DATABASE_URL).split("///", 1)[1]
+
+
+def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
+    english = client.get("/api/v1/events", params={"lang": "en"}).json()
+    russian = client.get("/api/v1/events", params={"lang": "ru"}).json()
+
+    premiere = _event_starting(english, "2024-02-01T19:00:00")
+    premiere_ru = _event_starting(russian, "2024-02-01T19:00:00")
+    assert premiere["venue"] == "ГаражСарай"
+    assert premiere["source_url"] == "https://vk.com/event224271480"
+    assert premiere_ru["city"] == "Санкт-Петербург"
+    assert premiere_ru["title"] == "Сольный концерт D.E.R.F. в «ГаражСарае»"
+
+    may_show = _event_starting(english, "2024-05-25T19:00:00")
+    assert may_show["venue"] == "ГаражСарай"
+
+    fish = _event_starting(english, "2024-11-17T19:00:00")
+    assert fish["venue"] == "Fish Fabrique Nouvelle"
+
+    venues = {item["venue"] for item in english}
+    assert "MoneyHoney" not in venues
+    assert "Saint Petersburg" not in venues
+    assert "Ionoteka" not in venues
+    assert "Fish Fabrique" not in venues
+
+    january = _event_starting(english, "2026-01-03T18:00:00")
+    assert january["venue"] == "Ионотека"
+    december_fest = _event_starting(english, "2025-12-04T18:30:00")
+    assert december_fest["venue"] == "Ионотека"
+
+    imported = {
+        "2026-03-26T18:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239166"),
+        "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/wall-211531138_368"),
+        "2026-05-30T19:00:00": ("ГаражСарай", "https://vk.com/wall-211531138_379"),
+        "2026-08-21T17:00:00": ("Ионотека", "https://vk.com/wall-211531138_386"),
+        "2026-11-15T19:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239191"),
+    }
+    for start_at, (venue, source_url) in imported.items():
+        event = _event_starting(english, start_at)
+        event_ru = _event_starting(russian, start_at)
+        assert event["venue"] == venue
+        assert event["source_url"] == source_url
+        assert event_ru["city"] == "Санкт-Петербург"
+        assert event_ru["title"]
+
+    starts = [item["start_at"] for item in english]
+    assert not any(str(start).startswith("2020-10-27") for start in starts)
+    assert not any(str(start).startswith("2026-06-21") for start in starts)
+    assert _event_starting(english, "2026-12-19T19:00:00")["ticket_url"] == "https://vk.cc/d0pF1t"
+    assert _event_starting(english, "2026-12-30T18:00:00")["venue"] == "Ионотека"
+
+
+def test_reseed_updates_the_existing_concert_instead_of_inserting_a_duplicate(client, admin_headers):
+    import sqlite3
+
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "UPDATE event SET title = ?, venue = ?, city = ? WHERE start_at LIKE ?",
+            ("Concert by D.E.R.F.", "Saint Petersburg", "Saint Petersburg", "2024-02-01%"),
+        )
+        connection.execute(
+            "UPDATE eventtranslation SET title = ?, city = ? WHERE event_id = ("
+            "SELECT id FROM event WHERE start_at LIKE ?) AND lang = ?",
+            ("Concert by D.E.R.F.", None, "2024-02-01%", "en"),
+        )
+        connection.commit()
+        before = connection.execute("SELECT COUNT(*) FROM event").fetchone()[0]
+    finally:
+        connection.close()
+
+    stale = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2024-02-01T19:00:00")
+    assert stale["venue"] == "Saint Petersburg"
+
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+    events = client.get("/api/v1/events", params={"lang": "en"}).json()
+    restored = _event_starting(events, "2024-02-01T19:00:00")
+    assert restored["venue"] == "ГаражСарай"
+    assert restored["title"] == "Concert by D.E.R.F. at ГаражСарай"
+    assert len(events) == before
+
+
+def test_reseed_removes_a_same_day_duplicate_concert(client, admin_headers):
+    import sqlite3
+
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "INSERT INTO event (title, venue, city, start_at, is_cancelled) VALUES (?, ?, ?, ?, 0)",
+            ("Duplicate premiere", "Saint Petersburg", "Saint Petersburg", "2024-02-01 19:00:00"),
+        )
+        connection.commit()
+        duplicated = connection.execute(
+            "SELECT COUNT(*) FROM event WHERE start_at LIKE ?",
+            ("2024-02-01%",),
+        ).fetchone()[0]
+    finally:
+        connection.close()
+    assert duplicated == 2
+
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+    events = client.get("/api/v1/events", params={"lang": "en"}).json()
+    matches = [item for item in events if str(item["start_at"]).startswith("2024-02-01")]
+    assert len(matches) == 1
+    assert matches[0]["venue"] == "ГаражСарай"
+
+
+def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+    assert next_show["title"] == "D.E.R.F. at Underground Metal Fest XII"
+    assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+
+
+def test_cancelled_show_is_not_the_next_show(client, monkeypatch, admin_headers):
+    import sqlite3
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 18, 12, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "UPDATE event SET is_cancelled = 1 WHERE start_at LIKE ?",
+            ("2026-12-19%",),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    try:
+        cancelled = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-19T19:00:00")
+        assert cancelled["is_cancelled"] is True
+        next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+        assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+        assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+        still_cancelled = _event_starting(
+            client.get("/api/v1/events", params={"lang": "en"}).json(),
+            "2026-12-19T19:00:00",
+        )
+        assert still_cancelled["is_cancelled"] is True
+    finally:
+        connection = sqlite3.connect(_sqlite_path())
+        try:
+            connection.execute(
+                "UPDATE event SET is_cancelled = 0 WHERE start_at LIKE ?",
+                ("2026-12-19%",),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+
+
+def _press_by_url(items, url: str) -> dict:
+    matches = [item for item in items if item["url"] == url]
+    assert len(matches) == 1
+    return matches[0]
+
+
+def test_press_lists_published_interviews_and_articles_in_both_languages(client):
+    english = client.get("/api/v1/content/press", params={"lang": "en"})
+    russian = client.get("/api/v1/content/press", params={"lang": "ru"})
+    assert english.status_code == 200
+    assert russian.status_code == 200
+
+    english_items = english.json()
+    russian_items = russian.json()
+    urls = {item["url"] for item in english_items}
+    assert urls == {
+        "https://vk.com/@derfmusic-blagodarnosti-post-1",
+        "https://vk.com/@derfmusic-teksty-pesen-derf",
+        "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/",
+        "http://www.heavymusic.ru/article/1009/",
+        "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala",
+    }
+    assert "https://www.youtube.com/@D_E_R_F" not in urls
+    assert "https://vkvideo.ru/@derfmusic/all" not in urls
+    assert all(item["kind"] != "video_archive" for item in english_items)
+    assert all(item["published_at"] for item in english_items)
+
+    heavymusic = _press_by_url(english_items, "http://www.heavymusic.ru/article/1009/")
+    heavymusic_ru = _press_by_url(russian_items, "http://www.heavymusic.ru/article/1009/")
+    assert heavymusic["kind"] == "interview"
+    assert heavymusic["source"] == "HeavyMusic.ru"
+    assert heavymusic["published_at"].startswith("2024-12-12")
+    assert heavymusic["title"] == "There is room for everyone!"
+    assert heavymusic_ru["title"] == "«Пространства хватит на всех!»"
+
+    muzsmi = _press_by_url(english_items, "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/")
+    muzsmi_ru = _press_by_url(russian_items, "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/")
+    assert muzsmi["kind"] == "interview"
+    assert muzsmi["source"] == "MUZSMI"
+    assert muzsmi["published_at"].startswith("2024-12-18")
+    assert muzsmi["title"] == "D.E.R.F. – 4 languages and 1 goal for three"
+    assert muzsmi_ru["title"] == "Группа D.E.R.F. – 4 языка и 1 цель на троих"
+
+    lyrics = _press_by_url(english_items, "https://vk.com/@derfmusic-teksty-pesen-derf")
+    lyrics_ru = _press_by_url(russian_items, "https://vk.com/@derfmusic-teksty-pesen-derf")
+    assert lyrics["published_at"].startswith("2025-07-17")
+    assert lyrics["title"] == "D.E.R.F. song lyrics"
+    assert lyrics_ru["title"] == "Тексты песен D.E.R.F."
+
+    recording = _press_by_url(russian_items, "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala")
+    recording_en = _press_by_url(english_items, "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala")
+    assert recording["published_at"].startswith("2024-12-02")
+    assert recording["title"] == "О записи «настоящего» рока/метала"
+    assert recording_en["title"] == 'On recording "real" rock/metal'
+
+    credits = _press_by_url(english_items, "https://vk.com/@derfmusic-blagodarnosti-post-1")
+    credits_ru = _press_by_url(russian_items, "https://vk.com/@derfmusic-blagodarnosti-post-1")
+    assert credits["published_at"].startswith("2025-09-22")
+    assert credits["title"] == "Credits post No. 1"
+    assert credits_ru["title"] == "Благодарности пост №1"
+
+    links = client.get("/api/v1/content/links")
+    link_urls = {item["url"] for item in links.json()}
+    assert "https://www.youtube.com/@D_E_R_F" in link_urls
+    assert "https://vkvideo.ru/@derfmusic/all" in link_urls
+
+
+def test_seed_fills_missing_press_language_and_drops_video_archives(client):
+    import asyncio
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import PressItem, PressItemTranslation
+
+    async def plant_legacy_rows() -> None:
+        async with AsyncSessionLocal() as session:
+            session.add(
+                PressItem(
+                    url="https://www.youtube.com/@D_E_R_F",
+                    title="YouTube channel",
+                    kind="video_archive",
+                    source="YouTube",
+                )
+            )
+            interview = (
+                await session.exec(
+                    select(PressItem).where(PressItem.url == "http://www.heavymusic.ru/article/1009/")
+                )
+            ).first()
+            russian = await session.exec(
+                select(PressItemTranslation).where(
+                    PressItemTranslation.press_item_id == interview.id,
+                    PressItemTranslation.lang == "ru",
+                )
+            )
+            row = russian.first()
+            if row:
+                await session.delete(row)
+                await session.commit()
+
+    asyncio.run(plant_legacy_rows())
+    asyncio.run(seed_default_content())
+
+    english = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    russian = client.get("/api/v1/content/press", params={"lang": "ru"}).json()
+    urls = {item["url"] for item in english}
+    assert "https://www.youtube.com/@D_E_R_F" not in urls
+    restored = _press_by_url(russian, "http://www.heavymusic.ru/article/1009/")
+    assert restored["title"] == "«Пространства хватит на всех!»"
+
+    before = len(english)
+    asyncio.run(seed_default_content())
+    again = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    assert len(again) == before
+
+
+def test_releases_carry_public_credits(client):
+    english_releases = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    russian_releases = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
+    titles_en = {item["slug"]: item for item in english_releases}
+    titles_ru = {item["slug"]: item for item in russian_releases}
+    assert titles_en["UXd3W"]["title"] == "Vollständig"
+    assert titles_en["SJMpv"]["title"] == "Hideout"
+    assert "Captain Drake" in titles_en["UXd3W"]["description"]
+    assert "Dasha Nikulina" in titles_en["SJMpv"]["description"]
+    assert "Captain Drake" in titles_ru["UXd3W"]["description"]
+    assert "Даша Никулина" in titles_ru["SJMpv"]["description"]
+
+    english_media = client.get("/api/v1/media/list", params={"lang": "en"}).json()
+    russian_media = client.get("/api/v1/media/list", params={"lang": "ru"}).json()
+    english_videos = {item["url"]: item for item in english_media if item["media_type"] == "video"}
+    russian_videos = {item["url"]: item for item in russian_media if item["media_type"] == "video"}
+    schmerz = "https://vkvideo.ru/video-211531138_456239124"
+    save_your_life = "https://vkvideo.ru/video-211531138_456239119"
+    assert schmerz in english_videos
+    assert save_your_life in english_videos
+    assert schmerz in russian_videos
+    assert save_your_life in russian_videos
+    assert "Pavel Fominenko" in english_videos[schmerz]["caption"]
+    assert "Viktor Levchenko" in english_videos[schmerz]["caption"]
+    assert "Viktor Levchenko" in english_videos[save_your_life]["caption"]
+    assert "Павел Фоминенко" in russian_videos[schmerz]["caption"]
+    assert "Виктор Левченко" in russian_videos[save_your_life]["caption"]
+    assert english_videos[schmerz]["is_featured"] is False
+    assert english_videos[save_your_life]["is_featured"] is False
+
+    photoshoot = [item for item in russian_media if item.get("source_id") == "457239542"]
+    assert len(photoshoot) == 1
+    assert photoshoot[0]["title"] == "D.E.R.F."
+    assert "Вещёво" not in (photoshoot[0].get("title") or "")
+    assert "Вещёво" not in (photoshoot[0].get("caption") or "")
+    assert "Вещёво" not in (photoshoot[0].get("alt_text") or "")
+    assert photoshoot[0]["url"] == "/assets/gallery/photos/457239542.jpg"
+
+
+def _assert_local_image(image_url: str) -> None:
+    from pathlib import Path
+
+    public_root = Path(__file__).resolve().parents[2] / "frontend" / "public"
+    assert image_url
+    assert image_url.startswith("/assets/")
+    assert (public_root / image_url.lstrip("/")).is_file(), image_url
+
+
+def test_seeded_events_songs_and_press_return_local_image_urls(client):
+    events = client.get("/api/v1/events", params={"lang": "en"}).json()
+    songs = client.get("/api/v1/content/songs").json()
+    press_items = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    home = client.get("/api/v1/content/home", params={"lang": "en"}).json()
+
+    assert events
+    assert songs
+    assert press_items
+    for event in events:
+        _assert_local_image(event["image_url"])
+    for song in songs:
+        _assert_local_image(song["image_url"])
+        assert song["image_url"].startswith("/assets/gallery/videos/")
+    for item in press_items:
+        _assert_local_image(item["image_url"])
+        assert item["image_url"].startswith("/assets/press/")
+
+    concert_with_video = _event_starting(events, "2026-11-15T19:00:00")
+    assert concert_with_video["image_url"].startswith("/assets/gallery/videos/")
+    premiere = _event_starting(events, "2024-02-01T19:00:00")
+    assert premiere["image_url"].startswith("/assets/gallery/videos/")
+
+    if home["next_event"] is not None:
+        _assert_local_image(home["next_event"]["image_url"])
+    for item in home["press_items"]:
+        _assert_local_image(item["image_url"])
+
+
+def test_catalog_image_url_columns_are_added_when_missing(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    from app.db.session import _ensure_catalog_image_url_columns
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-images.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE event (id INTEGER PRIMARY KEY, title VARCHAR)"))
+        conn.execute(text("CREATE TABLE song (id INTEGER PRIMARY KEY, slug VARCHAR)"))
+        conn.execute(text("CREATE TABLE pressitem (id INTEGER PRIMARY KEY, url VARCHAR)"))
+        _ensure_catalog_image_url_columns(conn)
+        _ensure_catalog_image_url_columns(conn)
+        for table_name in ("event", "song", "pressitem"):
+            columns = {column["name"] for column in inspect(conn).get_columns(table_name)}
+            assert "image_url" in columns

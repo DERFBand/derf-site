@@ -20,7 +20,7 @@ from app.models import PageView, User
 router = APIRouter()
 
 _PATH_RE = re.compile(r"^/[A-Za-z0-9/_-]{0,180}$")
-_LOCALE_PREFIX = re.compile(r"^/(en|ru)(?=/|$)")
+_LOCALE_PREFIX = re.compile(r"^/(en-GB|en|de|ru|fr)(?=/|$)")
 _VID_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
     re.IGNORECASE,

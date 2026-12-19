@@ -1,0 +1,218 @@
+{
+  "brand": "D.E.R.F.",
+  "nav": {
+    "music": "Musik",
+    "shows": "Konzerte",
+    "media": "Medien",
+    "press": "Presse",
+    "forum": "Forum",
+    "chat": "Live-Chat",
+    "login": "Anmelden",
+    "admin": "Admin"
+  },
+  "hero": {
+    "eyebrow": "Offizielle Bandseite",
+    "body": "D.E.R.F. steht für die vier Sprachen der Songs: Deutsch, English, Русский und Français. Hard Rock mit klassischem Heavy Metal, Doom, Thrash, Industrial und Gothic. Emotionale Geschichten über Verzweiflung und Katharsis.",
+    "primaryCta": "Jetzt anhören",
+    "secondaryCta": "Konzerte ansehen"
+  },
+  "sections": {
+    "latestRelease": "Neueste Veröffentlichung",
+    "nextShow": "Nächstes Konzert",
+    "featuredMedia": "Ausgewählte Medien",
+    "pressHighlights": "Presse im Überblick",
+    "about": "Über die Band",
+    "music": "Musik",
+    "shows": "Konzerte",
+    "media": "Medien",
+    "press": "Presse",
+    "forum": "Forum",
+    "chat": "Live-Chat",
+    "upcomingShows": "Kommende Konzerte",
+    "pastShows": "Vergangene Konzerte",
+    "threads": "Themen",
+    "recentMessages": "Letzte Nachrichten",
+    "songs": "Songs"
+  },
+  "actions": {
+    "openRelease": "Veröffentlichung öffnen",
+    "allReleases": "Alle Veröffentlichungen",
+    "allShows": "Alle Konzerte",
+    "allMedia": "Alle Medien",
+    "openLink": "Lesen",
+    "createThread": "Thema erstellen",
+    "send": "Senden",
+    "signIn": "Anmelden",
+    "signUp": "Registrieren",
+    "logout": "Abmelden",
+    "loadMore": "Mehr laden",
+    "tickets": "Tickets",
+    "source": "Quelle",
+    "home": "Zur Startseite"
+  },
+  "auth": {
+    "title": "Konto",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "welcome": "Angemeldet als",
+    "guest": "Gastmodus",
+    "subtitle": "Melden Sie sich an, um die Besuchsübersicht zu öffnen.",
+    "failed": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie Benutzername und Passwort.",
+    "notAdmin": "Dieses Konto ist kein Administratorkonto."
+  },
+  "chat": {
+    "placeholder": "Nachricht schreiben",
+    "connected": "Mit dem Live-Raum verbunden.",
+    "reconnecting": "Die Verbindung zum Live-Raum wird wiederhergestellt…",
+    "polling": "Die Nachrichten aktualisieren sich selbst. Die Live-Verbindung ist gerade nicht verfügbar.",
+    "signInToPost": "Melden Sie sich an, um im Chat zu schreiben."
+  },
+  "empty": {
+    "releases": "Es gibt noch keine Veröffentlichungen.",
+    "songs": "Es gibt noch keine Songs.",
+    "events": "Zurzeit sind keine Konzerte geplant.",
+    "upcomingShows": "Zurzeit sind keine Konzerte geplant.",
+    "pastShows": "Es gibt noch keine vergangenen Konzerte.",
+    "media": "Es gibt noch keine Medien.",
+    "press": "Es gibt noch keine Pressetexte.",
+    "threads": "Es gibt noch keine Themen.",
+    "messages": "Es gibt noch keine Nachrichten."
+  },
+  "status": {
+    "loading": "Wird geladen…",
+    "failed": "Die Daten konnten nicht geladen werden."
+  },
+  "footer": {
+    "rights": "Alle Rechte vorbehalten.",
+    "copyright": "© {{year}} {{brand}}. Alle Rechte vorbehalten.",
+    "social": "Offizielle Links",
+    "analytics": "Seitenaufrufe werden auf dieser Website gezählt.",
+    "stats": "Besuchsübersicht"
+  },
+  "stats": {
+    "title": "Besuche",
+    "lead": "Die letzten 30 Tage auf dieser Website: Seitenaufrufe und einzelne Besucher. Derselbe Browser auf derselben Seite zählt innerhalb weniger Sekunden nur einmal.",
+    "pageviews": "Seitenaufrufe",
+    "visitors": "Besucher",
+    "direct": "Direkte Aufrufe",
+    "pages": "Seiten",
+    "languages": "Sprachen",
+    "referrers": "Verweise",
+    "empty": "Noch keine Seitenaufrufe.",
+    "loading": "Die Übersicht wird geladen…",
+    "unavailable": "Die Besuchsübersicht ist derzeit nicht verfügbar.",
+    "loginRequired": "Die Besuchsübersicht steht nur einem angemeldeten Administrator zur Verfügung.",
+    "forbidden": "Dieses Konto ist kein Administratorkonto.",
+    "signIn": "Anmelden",
+    "externalOn": "Städte und die Klickkarte liegen in den Konten von Yandex Metrica und Google Analytics, die mit diesem Build verbunden sind.",
+    "externalOff": "Die Zählernummern von Yandex und Google sind in diesem Build noch nicht hinterlegt. Diese Seite zeigt den eigenen Zähler der Website."
+  },
+  "locale": {
+    "label": "Sprache",
+    "english": "English",
+    "russian": "Русский",
+    "german": "Deutsch",
+    "french": "Français"
+  },
+  "pages": {
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "forum": "Forum",
+    "chat": "Live-Chat",
+    "admin": "Admin",
+    "notFound": "Diese Seite wurde nicht gefunden."
+  },
+  "music": {
+    "language": "Sprache",
+    "author": "Autor",
+    "year": "Jahr",
+    "duration": "Dauer",
+    "lyrics": "Text bei VK",
+    "lyricsTitle": "Songtext",
+    "liveVideo": "VK Video",
+    "playedLive": "Live gespielt",
+    "recordingCredit": "Aufnahme, Mix und Mastering mit Dasha Nikulina, Dmitry Prokopyev und Студия звукозаписи Captain Drake.",
+    "languageSections": "{{primary}}, mit Abschnitten auf {{rest}} im selben Song",
+    "languages": {
+      "de": "Deutsch",
+      "en": "Englisch",
+      "ru": "Russisch",
+      "fr": "Französisch"
+    },
+    "authors": {
+      "alexeyDobrov": "Alexey Dobrov",
+      "andreyFilippov": "Andrey Filippov"
+    }
+  },
+  "filters": {
+    "all": "Alle",
+    "photos": "Fotos",
+    "videos": "Videos",
+    "audio": "Audio",
+    "allAlbums": "Alle Alben",
+    "byConcert": "Nach Konzert",
+    "bySong": "Nach Song",
+    "allConcerts": "Alle Konzerte",
+    "allSongs": "Alle Songs",
+    "otherVideos": "Weitere Videos",
+    "rehearsal": "Probe",
+    "trailer": "Trailer"
+  },
+  "categories": {
+    "article": "Artikel",
+    "video_archive": "Videoarchiv",
+    "photo": "Foto",
+    "video": "Video",
+    "audio": "Audio",
+    "media": "Medien"
+  },
+  "fallback": {
+    "media": "Medien"
+  },
+  "meta": {
+    "suffix": "Offizielle Website",
+    "description": "D.E.R.F. — offizielle Bandwebsite"
+  },
+  "songs": {
+    "mixed": "Deutsch, English, Русский und Français",
+    "language": {
+      "de": "Deutsch",
+      "en": "English",
+      "ru": "Русский",
+      "fr": "Français"
+    }
+  },
+  "shows": {
+    "cancelled": "Abgesagt",
+    "back": "Zurück zu den Konzerten",
+    "missing": "Dieses Konzert steht nicht in der Liste."
+  },
+  "press": {
+    "kinds": {
+      "article": "Artikel",
+      "interview": "Interview"
+    }
+  },
+  "about": {
+    "title": "Die Band",
+    "body": "Der Name D.E.R.F. steht für die vier Sprachen der Songs: Deutsch (D), English (E), Русский (R) und Français (F). Die Songs sind Geschichten, impressionistisch geschrieben, in Verzweiflung oder in Katharsis.",
+    "lineupTitle": "Besetzung",
+    "alexey": "Alexey Dobrov — Gitarre und Gesang",
+    "stanislav": "Stanislav Nazarov — Schlagzeug und Gesang",
+    "andrey": "Andrey Filippov — Bass und Gesang",
+    "contactTitle": "Kontakt",
+    "contactPerson": "Maria Nazarova",
+    "email": "D.E.R.F.Metal.Band@gmail.com"
+  },
+  "admin": {
+    "lead": "Hier können Sie ein Foto hochladen, die Bildunterschrift korrigieren und das Bild für die Startseite wählen.",
+    "loginRequired": "Der Admin-Bereich steht nur nach der Anmeldung eines Administrators zur Verfügung.",
+    "forbidden": "Dieses Konto ist kein Administratorkonto.",
+    "title": "Titel",
+    "caption": "Bildunterschrift",
+    "upload": "Foto hochladen",
+    "featured": "Auf der Startseite",
+    "save": "Speichern"
+  }
+}

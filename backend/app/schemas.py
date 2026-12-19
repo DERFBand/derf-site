@@ -14,12 +14,12 @@ class Token(BaseModel):
 class UserCreate(BaseModel):
     username: str
     email: Optional[EmailStr] = None
-    password: str = Field(min_length=1)
+    password: str = Field(..., min_length=1)
 
 
 class UserLogin(BaseModel):
     username: str
-    password: str = Field(min_length=1)
+    password: str = Field(..., min_length=1)
 
 
 class UserRead(BaseModel):
@@ -52,6 +52,22 @@ class ReleaseRead(BaseModel):
     sort_order: int = 0
 
 
+class SongRead(BaseModel):
+    id: int
+    slug: str
+    title: str
+    language: Optional[str] = None
+    author: Optional[str] = None
+    year_label: Optional[str] = None
+    source_url: Optional[str] = None
+    lyrics: Optional[str] = None
+    duration: Optional[str] = None
+    recording_credit: Optional[str] = None
+    is_live: bool = False
+    sort_order: int = 0
+    image_url: Optional[str] = None
+
+
 class EventCreate(BaseModel):
     title: str
     venue: Optional[str] = None
@@ -73,6 +89,7 @@ class EventRead(BaseModel):
     source_url: Optional[str] = None
     is_cancelled: bool = False
     description: Optional[str] = None
+    image_url: Optional[str] = None
 
 
 class MediaItemRead(BaseModel):
@@ -98,6 +115,7 @@ class PressItemRead(BaseModel):
     source: Optional[str] = None
     published_at: Optional[datetime] = None
     description: Optional[str] = None
+    image_url: Optional[str] = None
 
 
 class SiteLinkRead(BaseModel):

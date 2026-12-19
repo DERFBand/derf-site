@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from typing import List
 
-from pydantic import BaseSettings, validator
+from pydantic import AnyHttpUrl, BaseSettings, validator
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 DEFAULT_SECRET_KEY = "please-change-this-secret-key"
@@ -23,15 +23,13 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8000
 
-    @validator("SECRET_KEY")
-    def secret_key_must_not_be_the_default(cls, value: str) -> str:
-        if not value or value == DEFAULT_SECRET_KEY:
-            raise ValueError("SECRET_KEY must be set to a non-default value")
-        return value
-
     @property
     def cors_origins(self) -> List[str]:
         return [origin.strip() for origin in self.BACKEND_CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def uses_default_secret_key(self) -> bool:
+        return not self.SECRET_KEY or self.SECRET_KEY == DEFAULT_SECRET_KEY
 
     class Config:
         env_file = ".env"

@@ -1,0 +1,199 @@
+const push = jest.fn()
+const login = jest.fn()
+const register = jest.fn()
+const logout = jest.fn()
+let mockUser = null
+
+jest.mock('next/router', () => ({
+  useRouter: () => ({
+    locale: 'en',
+    isReady: true,
+    query: { id: '7' },
+    push,
+  }),
+}))
+
+jest.mock('next-i18next', () => ({
+  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
+}))
+
+jest.mock('../context/SiteSettingsContext', () => ({
+  useSiteSettings: () => ({ siteName: 'D.E.R.F.' }),
+}))
+
+jest.mock('../context/AuthContext', () => ({
+  useAuth: () => ({
+    user: mockUser,
+    loading: false,
+    login,
+    register,
+    logout,
+  }),
+}))
+
+jest.mock('../lib/forumApi', () => ({
+  fetchThreads: jest.fn(),
+  fetchThread: jest.fn(),
+  fetchThreadPosts: jest.fn(),
+  createThread: jest.fn(),
+  createPost: jest.fn(),
+}))
+
+jest.mock('../lib/chatApi', () => ({
+  LIVE_CHAT_ROOM: 'live',
+  fetchChatMessages: jest.fn(),
+  sendChatMessage: jest.fn(),
+  chatSocketUrl: jest.fn(() => 'ws://localhost:8000/api/v1/ws/live'),
+}))
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+import Chat from '../pages/chat'
+import { sendChatMessage } from '../lib/chatApi'
+import Forum from '../pages/forum'
+import ForumThread from '../pages/forum/[id]'
+import Login from '../pages/login'
+import { fetchChatMessages } from '../lib/chatApi'
+import { createPost, createThread, fetchThread, fetchThreadPosts, fetchThreads } from '../lib/forumApi'
+
+class FakeSocket {
+  static instances = []
+
+  constructor(url) {
+    this.url = url
+    this.readyState = 0
+    this.sent = []
+    FakeSocket.instances.push(this)
+  }
+
+  send(payload) {
+    this.sent.push(payload)
+  }
+
+  close() {
+    this.readyState = 3
+    if (this.onclose) this.onclose()
+  }
+
+  open() {
+    this.readyState = 1
+    if (this.onopen) this.onopen()
+  }
+
+  receive(payload) {
+    if (this.onmessage) this.onmessage({ data: payload })
+  }
+}
+
+describe('community pages', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUser = null
+    FakeSocket.instances = []
+    global.WebSocket = FakeSocket
+    global.WebSocket.OPEN = 1
+  })
+
+  it('signs in through AuthContext', async () => {
+    login.mockResolvedValueOnce({ username: 'alex' })
+    render(<Login />)
+    fireEvent.change(screen.getByLabelText('auth.username'), { target: { value: 'alex' } })
+    fireEvent.change(screen.getByLabelText('auth.password'), { target: { value: 'secret123' } })
+    fireEvent.submit(screen.getByLabelText('auth.username').closest('form'))
+    await waitFor(() => expect(login).toHaveBeenCalledWith('alex', 'secret123'))
+    expect(push).toHaveBeenCalledWith('/')
+  })
+
+  it('registers through AuthContext', async () => {
+    register.mockResolvedValueOnce({ username: 'alex' })
+    render(<Login />)
+    fireEvent.click(screen.getByRole('button', { name: 'actions.signUp' }))
+    fireEvent.change(screen.getByLabelText('auth.username'), { target: { value: 'alex' } })
+    fireEvent.change(screen.getByLabelText('auth.email'), { target: { value: 'alex@example.com' } })
+    fireEvent.change(screen.getByLabelText('auth.password'), { target: { value: 'secret123' } })
+    fireEvent.submit(screen.getByLabelText('auth.username').closest('form'))
+    await waitFor(() => expect(register).toHaveBeenCalledWith({
+      username: 'alex',
+      email: 'alex@example.com',
+      password: 'secret123',
+    }))
+  })
+
+  it('lists forum threads', async () => {
+    fetchThreads.mockResolvedValueOnce([{ id: 7, title: 'General', created_at: '2026-01-01T10:00:00' }])
+    render(<Forum />)
+    await waitFor(() => expect(screen.getByText('General')).toBeInTheDocument())
+    expect(screen.getByRole('link', { name: /General/ })).toHaveAttribute('href', '/forum/7')
+  })
+
+  it('creates a thread when signed in', async () => {
+    mockUser = { username: 'alex' }
+    fetchThreads.mockResolvedValueOnce([])
+    createThread.mockResolvedValueOnce({ id: 8, title: 'Tour' })
+    render(<Forum />)
+    fireEvent.change(screen.getByLabelText('forum.title'), { target: { value: 'Tour' } })
+    fireEvent.click(screen.getByRole('button', { name: 'actions.createThread' }))
+    await waitFor(() => expect(createThread).toHaveBeenCalledWith('Tour'))
+    expect(push).toHaveBeenCalledWith('/forum/8')
+  })
+
+  it('shows posts for an existing thread', async () => {
+    fetchThread.mockResolvedValueOnce({ id: 7, title: 'General' })
+    fetchThreadPosts.mockResolvedValueOnce([{ id: 1, content: 'Hello forum', created_at: '2026-01-01T10:00:00' }])
+    render(<ForumThread />)
+    await waitFor(() => expect(screen.getByText('Hello forum')).toBeInTheDocument())
+    expect(screen.getByText('General')).toBeInTheDocument()
+  })
+
+  it('shows a 404 page when the thread is missing', async () => {
+    const missing = new Error('missing')
+    missing.response = { status: 404 }
+    fetchThread.mockRejectedValueOnce(missing)
+    fetchThreadPosts.mockRejectedValueOnce(missing)
+    render(<ForumThread />)
+    await waitFor(() => expect(screen.getByText('404')).toBeInTheDocument())
+    expect(screen.queryByText('empty.posts')).not.toBeInTheDocument()
+  })
+
+  it('replies on an existing thread', async () => {
+    mockUser = { username: 'alex' }
+    fetchThread.mockResolvedValueOnce({ id: 7, title: 'General' })
+    fetchThreadPosts.mockResolvedValueOnce([])
+    createPost.mockResolvedValueOnce({ id: 2, content: 'Reply', created_at: '2026-01-01T11:00:00' })
+    render(<ForumThread />)
+    await waitFor(() => expect(screen.getByText('General')).toBeInTheDocument())
+    fireEvent.change(screen.getByLabelText('forum.post'), { target: { value: 'Reply' } })
+    fireEvent.click(screen.getByRole('button', { name: 'forum.reply' }))
+    await waitFor(() => expect(createPost).toHaveBeenCalledWith('7', 'Reply'))
+    expect(screen.getByText('Reply')).toBeInTheDocument()
+  })
+
+  it('loads chat history and stays on the websocket', async () => {
+    mockUser = { username: 'listener' }
+    fetchChatMessages.mockResolvedValue([{ id: 1, content: 'hello live room', sent_at: '2026-01-01T10:00:00' }])
+    render(<Chat />)
+    await waitFor(() => expect(screen.getByText('hello live room')).toBeInTheDocument())
+    await waitFor(() => expect(FakeSocket.instances).toHaveLength(1))
+    const socket = FakeSocket.instances[0]
+    expect(socket.url).toBe('ws://localhost:8000/api/v1/ws/live')
+    socket.open()
+    await waitFor(() => expect(screen.getByText('chat.connected')).toBeInTheDocument())
+    socket.receive('second line')
+    await waitFor(() => expect(screen.getByText('second line')).toBeInTheDocument())
+    fireEvent.change(screen.getByLabelText('chat.placeholder'), { target: { value: 'from the page' } })
+    fireEvent.click(screen.getByRole('button', { name: 'actions.send' }))
+    expect(socket.sent).toEqual(['from the page'])
+  })
+
+  it('sends a chat message over HTTP when the websocket is closed', async () => {
+    mockUser = { username: 'listener' }
+    fetchChatMessages.mockResolvedValue([])
+    sendChatMessage.mockResolvedValueOnce({ id: 3, content: 'posted without a socket' })
+    render(<Chat />)
+    await waitFor(() => expect(FakeSocket.instances).toHaveLength(1))
+    fireEvent.change(screen.getByLabelText('chat.placeholder'), { target: { value: 'posted without a socket' } })
+    fireEvent.click(screen.getByRole('button', { name: 'actions.send' }))
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledWith('live', 'posted without a socket'))
+    expect(screen.getByText('posted without a socket')).toBeInTheDocument()
+  })
+})

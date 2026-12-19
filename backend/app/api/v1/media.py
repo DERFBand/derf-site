@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from app.core.security import get_current_superuser
-from app.crud import list_media, save_media_item
+from app.crud import list_media, save_media_item, update_media_item
 from app.models import MediaItem, User
 from app.schemas import MediaItemRead
 from app.services.media_storage import UploadRejected, save_upload_file
@@ -40,6 +40,36 @@ async def upload_media(
         is_featured=is_featured,
     )
     saved = await save_media_item(item)
+    return MediaItemRead(
+        id=saved.id,
+        media_type=saved.media_type,
+        source=saved.source,
+        source_id=saved.source_id,
+        url=saved.url,
+        thumbnail_url=saved.thumbnail_url,
+        title=saved.title,
+        alt_text=saved.alt_text,
+        caption=saved.caption,
+        lang=saved.lang,
+        is_featured=saved.is_featured,
+        uploaded_at=saved.uploaded_at,
+    )
+
+
+@router.patch('/media/{item_id}', response_model=MediaItemRead)
+async def patch_media(
+    item_id: int,
+    payload: dict,
+    _: User = Depends(get_current_superuser),
+):
+    saved = await update_media_item(
+        item_id,
+        title=payload.get('title'),
+        caption=payload.get('caption'),
+        is_featured=payload.get('is_featured'),
+    )
+    if saved is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Media item not found')
     return MediaItemRead(
         id=saved.id,
         media_type=saved.media_type,

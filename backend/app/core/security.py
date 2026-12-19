@@ -32,13 +32,14 @@ def create_access_token(subject: str, expires_delta: Optional[timedelta] = None)
 
 
 async def get_user_from_token(token: str) -> Optional[User]:
+    """Return the active user named by a signed access token, or None."""
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         subject = payload.get("sub")
         if not subject:
             return None
         user_id = int(subject)
-    except (JWTError, ValueError):
+    except (JWTError, ValueError, TypeError):
         return None
 
     async with AsyncSessionLocal() as session:
@@ -50,14 +51,13 @@ async def get_user_from_token(token: str) -> Optional[User]:
 
 
 async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
-    credentials_error = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
     user = await get_user_from_token(token)
     if not user:
-        raise credentials_error
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 

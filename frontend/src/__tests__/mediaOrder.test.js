@@ -27,6 +27,7 @@ describe('sortMedia', () => {
     expect(mediaDate({ title: 'D.E.R.F. au Jamfest' })).toBe('2024-10-27')
     expect(mediaDate({ title: 'GarageSarai concert 01.02.2024' })).toBe('2024-02-01')
     expect(mediaDate({ title: 'Концертный зал Money Honey 2024-10-27' })).toBe('2024-10-27')
+    expect(mediaDate({ title: '2025-07-13 ГаражСарай' })).toBe('2025-07-13')
   })
 
   it('lists each album once, newest album first', () => {

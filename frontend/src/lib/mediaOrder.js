@@ -4,7 +4,7 @@ const ALBUM_DATES = {
   'D.E.R.F. beim JamFest 2025-10-26': '2025-10-26',
   'D.E.R.F. au JamFest 2025-10-26': '2025-10-26',
   'Underground Metal Fest III (2025-10-01)': '2025-10-01',
-  '2025-07-13 GarageSaraille': '2025-07-13',
+  '2025-07-13 ГаражСарай': '2025-07-13',
   'Money Honey Concert Hall 2024-12-15': '2024-12-15',
   'Концертный зал Money Honey 2024-12-15': '2024-12-15',
   'Konzerthalle Money Honey 2024-12-15': '2024-12-15',

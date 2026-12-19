@@ -110,6 +110,7 @@ class MediaItemRead(BaseModel):
     title: Optional[str] = None
     alt_text: Optional[str] = None
     caption: Optional[str] = None
+    album_title: Optional[str] = None
     lang: Optional[str] = None
     is_featured: bool = False
     uploaded_at: datetime

@@ -209,6 +209,35 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert any(item["is_featured"] for item in payload)
 
 
+def test_featured_media_is_a_gallery_concert_photo_not_the_hero_file(client):
+    english = client.get("/api/v1/media/list", params={"lang": "en", "featured_only": True})
+    german = client.get("/api/v1/media/list", params={"lang": "de", "featured_only": True})
+    french = client.get("/api/v1/media/list", params={"lang": "fr", "featured_only": True})
+    home_en = client.get("/api/v1/content/home", params={"lang": "en"})
+    assert english.status_code == 200
+    assert german.status_code == 200
+    assert french.status_code == 200
+    assert home_en.status_code == 200
+
+    featured_en = english.json()
+    assert len(featured_en) == 1
+    card = featured_en[0]
+    assert card["url"] == "/assets/gallery/photos/457239447.jpg"
+    assert card["source_id"] != "bg-hero"
+    assert card["title"] == "D.E.R.F. at JamFest, 26 October 2025"
+    assert card["album_title"] == "D.E.R.F. на JamFest 2025-10-26"
+    assert german.json()[0]["title"] == "D.E.R.F. beim JamFest, 26. Oktober 2025"
+    assert french.json()[0]["title"] == "D.E.R.F. au JamFest, 26 octobre 2025"
+
+    home_featured = home_en.json()["featured_media"]
+    assert len(home_featured) == 1
+    assert home_featured[0]["url"] == card["url"]
+
+    all_english = client.get("/api/v1/media/list", params={"lang": "en"}).json()
+    not_featured = next(item for item in all_english if item["url"] == "/assets/bg-hero.jpg")
+    assert not_featured["is_featured"] is False
+
+
 def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
     from pathlib import Path
 

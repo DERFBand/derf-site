@@ -15,4 +15,4 @@ The running site is `/var/www/derf-site` on derfband.com. Update it with the `sc
 5. On the local machine, start uvicorn for a test:
    uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4
 
-6. On the local machine, a reverse proxy serves the Next.js site on `/` (port 3000), proxies `/api/` and `/api/v1/ws/` to this process, and serves `/media/` from `MEDIA_ROOT`. `frontend/nginx.conf` is that layout as an example. Do not install a `listen 80` server on derfband.com.
+6. On the local machine, a reverse proxy serves the Next.js site on `/` (port 3000), proxies `/api/` and `/api/v1/ws/` to this process, sends the English gallery at `/media` to Next.js, and serves uploaded files at `/media/<name>` from `MEDIA_ROOT`. See `frontend/nginx.conf` and `deploy/derf-tls-media.locations.conf`. Do not install a `listen 80` server on derfband.com.

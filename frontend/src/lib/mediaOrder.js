@@ -1,13 +1,34 @@
 const ALBUM_DATES = {
+  'D.E.R.F. at JamFest 2025-10-26': '2025-10-26',
   'D.E.R.F. на JamFest 2025-10-26': '2025-10-26',
+  'D.E.R.F. beim JamFest 2025-10-26': '2025-10-26',
+  'D.E.R.F. au JamFest 2025-10-26': '2025-10-26',
   'Underground Metal Fest III (2025-10-01)': '2025-10-01',
-  '2025-07-13 GarageSaraille': '2025-07-13',
+  '2025-07-13 ГаражСарай': '2025-07-13',
   'Money Honey Concert Hall 2024-12-15': '2024-12-15',
+  'Концертный зал Money Honey 2024-12-15': '2024-12-15',
+  'Konzerthalle Money Honey 2024-12-15': '2024-12-15',
+  'Salle de concert Money Honey 2024-12-15': '2024-12-15',
   'Money Honey Concert Hall 2024-10-27': '2024-10-27',
+  'Концертный зал Money Honey 2024-10-27': '2024-10-27',
+  'Konzerthalle Money Honey 2024-10-27': '2024-10-27',
+  'Salle de concert Money Honey 2024-10-27': '2024-10-27',
+  'Musicians of D.E.R.F.': '2024-06-01',
   'Музыканты группы D.E.R.F.': '2024-06-01',
+  'Musiker der Band D.E.R.F.': '2024-06-01',
+  'Musiciens du groupe D.E.R.F.': '2024-06-01',
+  'GarageSarai concert 25.05.2024': '2024-05-25',
   'Концерт ГаражСарай 25.05.2024': '2024-05-25',
+  'Konzert GarageSarai 25.05.2024': '2024-05-25',
+  'Concert GarageSarai 25.05.2024': '2024-05-25',
+  'GarageSarai concert 01.02.2024': '2024-02-01',
   'Концерт ГаражСарай 01.02.2024': '2024-02-01',
+  'Konzert GarageSarai 01.02.2024': '2024-02-01',
+  'Concert GarageSarai 01.02.2024': '2024-02-01',
   'D.E.R.F. at Jamfest': '2024-10-27',
+  'D.E.R.F. на Jamfest': '2024-10-27',
+  'D.E.R.F. beim Jamfest': '2024-10-27',
+  'D.E.R.F. au Jamfest': '2024-10-27',
 }
 
 const SOURCE_DATES = {
@@ -160,7 +181,7 @@ function sourceRank(item) {
 }
 
 function albumTitle(item) {
-  return item?.title || item?.alt_text || ''
+  return item?.album_title || item?.title || item?.alt_text || ''
 }
 
 export function sortMedia(items = []) {

@@ -1,4 +1,5 @@
 import {
+  absoluteLocalizedUrl,
   catalogLang,
   dateLocale,
   localizedPath,
@@ -31,5 +32,30 @@ describe('site locales', () => {
     expect(localizedPath('/ru/shows', 'de')).toBe('/de/shows')
     expect(localizedPath('/shows', 'en-GB')).toBe('/shows')
     expect(localizedPath('/fr', 'ru')).toBe('/ru')
+  })
+
+  it('builds absolute alternate URLs on the public site origin', () => {
+    expect(absoluteLocalizedUrl('/', 'de')).toBe('https://derfband.com/de')
+    expect(absoluteLocalizedUrl('/', 'en-GB')).toBe('https://derfband.com/')
+    expect(absoluteLocalizedUrl('/ru/shows', 'en-GB')).toBe('https://derfband.com/shows')
+    expect(absoluteLocalizedUrl('/shows', 'ru')).toBe('https://derfband.com/ru/shows')
+  })
+})
+
+describe('locale dates', () => {
+  it('formats a forum timestamp with the British locale when English is bare', async () => {
+    const { formatLocaleDate } = await import('../lib/locale')
+    const formatted = formatLocaleDate('2026-12-19T19:00:00Z', 'en', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: 'UTC',
+    })
+    expect(formatted).toMatch(/19 December 2026/)
+    expect(formatted).toMatch(/19:00/)
+    expect(formatted).not.toMatch(/PM/)
   })
 })

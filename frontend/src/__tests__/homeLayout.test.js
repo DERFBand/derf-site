@@ -76,8 +76,40 @@ describe('homepage layout', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Jamfest' })).toBeInTheDocument())
     const image = screen.getByRole('img', { name: 'Jamfest' })
     expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
+    expect(image.closest('a')).toBeNull()
+    expect(image.parentElement).toHaveClass('aspect-[16/10]')
+    const heading = screen.getByRole('heading', { name: 'Jamfest' })
+    expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: /Jamfest/ })).toHaveAttribute('href', '/shows/2')
+  })
+
+  it('prints the latest release as a calendar date and keeps the next-show clock time', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: {
+        id: 1,
+        title: 'Vollständig',
+        release_date: '2025-08-15T00:00:00',
+      },
+      next_event: {
+        id: 2,
+        title: 'Jamfest',
+        venue: 'Club',
+        city: 'Town',
+        start_at: '2026-12-19T19:00:00',
+      },
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(screen.getByText('15 August 2025')).toBeInTheDocument()
+    expect(screen.queryByText(/00:00/)).not.toBeInTheDocument()
+    expect(screen.getByText('19 December 2026 at 19:00')).toBeInTheDocument()
   })
 
   it('shows the latest release cover when cover_url is present', async () => {
@@ -120,5 +152,41 @@ describe('homepage layout', () => {
 
     await waitFor(() => expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg'))
     expect(screen.getByText('Schmerz')).toBeInTheDocument()
+  })
+
+  it('links the community shortcuts to the forum and live chat pages', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: null,
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'sections.forum' })).toHaveAttribute('href', '/forum'))
+    expect(screen.getByRole('link', { name: 'sections.chat' })).toHaveAttribute('href', '/chat')
+  })
+
+  it('falls back to the translated media label when a featured item has no title', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([{
+      id: 9,
+      media_type: 'photo',
+      url: '/assets/gallery/photos/untitled.jpg',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByText('fallback.media')).toBeInTheDocument())
+    expect(screen.queryByText('Media')).not.toBeInTheDocument()
   })
 })

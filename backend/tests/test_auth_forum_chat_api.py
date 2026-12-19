@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
-from tests.conftest import auth_headers, login_token, register_user
+from tests.conftest import auth_headers, jpeg_bytes, login_token, register_user
 
 
 def test_auth_register_login_and_me(client):
@@ -117,6 +117,34 @@ def test_forum_thread_and_post_flow(client):
     assert fetched.status_code == 200
     assert fetched.json()["title"] == "General"
 
+    summary = next(item for item in threads.json() if item["id"] == thread_id)
+    assert summary["reply_count"] == 0
+    assert summary["starter_author_name"] == username
+    assert summary["excerpt"] == "Hello forum"
+
+
+def test_forum_thread_list_includes_reply_metadata(client):
+    username = f"forum-meta-{uuid4().hex[:8]}"
+    register_user(client, username)
+    token = login_token(client, username)
+
+    thread = client.post("/api/v1/forum/threads", json={"title": "Meta"}, headers=auth_headers(token))
+    thread_id = thread.json()["id"]
+    headers = auth_headers(token)
+    client.post(
+        f"/api/v1/forum/threads/{thread_id}/posts",
+        json={"content": "Opening paragraph for the list."},
+        headers=headers,
+    )
+    client.post(f"/api/v1/forum/threads/{thread_id}/posts", json={"content": "Follow-up"}, headers=headers)
+
+    listed = client.get("/api/v1/forum/threads")
+    summary = next(item for item in listed.json() if item["id"] == thread_id)
+    assert summary["reply_count"] == 1
+    assert summary["excerpt"] == "Opening paragraph for the list."
+    assert summary["starter_author_name"] == username
+    assert summary["last_activity_at"] is not None
+
 
 def test_forum_empty_thread_lists_no_posts(client):
     username = f"forum-user-{uuid4().hex[:8]}"
@@ -200,7 +228,7 @@ def test_chat_identifies_the_sender_and_sends_history_on_connect(client):
 def test_media_upload_and_list(client, admin_headers):
     upload = client.post(
         "/api/v1/media/upload",
-        files={"file": ("photo.jpg", b"fake-jpeg-content", "image/jpeg")},
+        files={"file": ("photo.jpg", jpeg_bytes(), "image/jpeg")},
         data={"media_type": "photo", "title": "Uploaded", "lang": "en", "is_featured": "true"},
         headers=admin_headers,
     )
@@ -208,6 +236,10 @@ def test_media_upload_and_list(client, admin_headers):
     item = upload.json()
     assert item["title"] == "Uploaded"
     assert item["url"].startswith("/media/")
+    assert item["thumbnail_url"].startswith("/media/")
+    thumbnail = client.get(item["thumbnail_url"])
+    assert thumbnail.status_code == 200
+    assert thumbnail.content.startswith(b"\xff\xd8")
 
     listed = client.get("/api/v1/media/list", params={"lang": "en"})
     assert listed.status_code == 200
@@ -221,6 +253,51 @@ def test_media_upload_and_list(client, admin_headers):
     assert patched.status_code == 200
     assert patched.json()["title"] == "D.E.R.F."
     assert patched.json()["caption"] == "August"
+
+
+def test_media_upload_rejects_a_disallowed_or_oversized_file(client, admin_headers, monkeypatch):
+    from app.services import media_storage
+
+    rejected = client.post(
+        "/api/v1/media/upload",
+        files={"file": ("payload.php", b"<?php echo 1;", "application/x-php")},
+        data={"media_type": "photo", "title": "Bad", "lang": "en"},
+        headers=admin_headers,
+    )
+    assert rejected.status_code == 400
+
+    mismatched = client.post(
+        "/api/v1/media/upload",
+        files={"file": ("photo.jpg", b"<?php echo 1;", "image/jpeg")},
+        data={"media_type": "photo", "title": "Mismatch", "lang": "en"},
+        headers=admin_headers,
+    )
+    assert mismatched.status_code == 400
+
+    empty = client.post(
+        "/api/v1/media/upload",
+        files={"file": ("photo.jpg", b"", "image/jpeg")},
+        data={"media_type": "photo", "title": "Empty", "lang": "en"},
+        headers=admin_headers,
+    )
+    assert empty.status_code == 400
+
+    allowed = client.post(
+        "/api/v1/media/upload",
+        files={"file": ("photo.jpg", jpeg_bytes(), "image/jpeg")},
+        data={"media_type": "photo", "title": "Allowed", "lang": "en"},
+        headers=admin_headers,
+    )
+    assert allowed.status_code == 200
+
+    monkeypatch.setattr(media_storage, "MAX_UPLOAD_BYTES", 32)
+    oversized = client.post(
+        "/api/v1/media/upload",
+        files={"file": ("photo.jpg", jpeg_bytes() + b"\x00" * 64, "image/jpeg")},
+        data={"media_type": "photo", "title": "Huge", "lang": "en"},
+        headers=admin_headers,
+    )
+    assert oversized.status_code == 400
 
 
 def test_default_secret_key_stops_startup():

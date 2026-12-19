@@ -6,7 +6,6 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import { useSiteSettings } from '../context/SiteSettingsContext'
-import { categoryLabel } from '../lib/catalog'
 import { fetchPressItems } from '../lib/contentApi'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'

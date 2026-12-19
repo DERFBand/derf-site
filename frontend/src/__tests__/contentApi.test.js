@@ -31,7 +31,7 @@ describe('contentApi', () => {
     api.get.mockResolvedValue({ data: null })
     await expect(fetchMediaList()).resolves.toEqual([])
     await expect(fetchReleases('en')).resolves.toEqual([])
-    await expect(fetchSongs()).resolves.toEqual([])
+    await expect(fetchSongs('en')).resolves.toEqual([])
     await expect(fetchPressItems('en')).resolves.toEqual([])
     await expect(fetchEvents('en')).resolves.toEqual([])
     await expect(fetchSiteLinks()).resolves.toEqual([])

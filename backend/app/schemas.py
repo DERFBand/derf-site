@@ -51,6 +51,7 @@ class ReleaseRead(BaseModel):
     id: int
     slug: str
     external_url: Optional[str] = None
+    playback_url: Optional[str] = None
     cover_url: Optional[str] = None
     release_date: Optional[datetime] = None
     title: Optional[str] = None
@@ -66,7 +67,7 @@ class SongRead(BaseModel):
     author: Optional[str] = None
     year_label: Optional[str] = None
     source_url: Optional[str] = None
-    lyrics: Optional[str] = None
+    playback_url: Optional[str] = None
     duration: Optional[str] = None
     recording_credit: Optional[str] = None
     is_live: bool = False
@@ -108,6 +109,7 @@ class MediaItemRead(BaseModel):
     title: Optional[str] = None
     alt_text: Optional[str] = None
     caption: Optional[str] = None
+    album_title: Optional[str] = None
     lang: Optional[str] = None
     is_featured: bool = False
     uploaded_at: datetime
@@ -146,6 +148,12 @@ class ThreadRead(BaseModel):
     created_by_id: Optional[int] = None
     source_url: Optional[str] = None
     created_at: datetime
+    starter_author_name: Optional[str] = None
+    starter_author_id: Optional[int] = None
+    starter_vk_user_id: Optional[int] = None
+    reply_count: int = 0
+    last_activity_at: Optional[datetime] = None
+    excerpt: Optional[str] = None
 
 
 class PostCreate(BaseModel):

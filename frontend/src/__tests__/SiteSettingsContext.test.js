@@ -16,11 +16,12 @@ import { SiteSettingsProvider, useSiteSettings } from '../context/SiteSettingsCo
 import { fetchSiteSettings } from '../lib/contentApi'
 
 function Probe() {
-  const { siteName, siteDescription } = useSiteSettings()
+  const { siteName, siteDescription, siteTitleSuffix } = useSiteSettings()
   return (
     <div>
       <span>{siteName}</span>
       <span>{siteDescription}</span>
+      <span>{siteTitleSuffix}</span>
     </div>
   )
 }
@@ -42,5 +43,23 @@ describe('SiteSettingsContext', () => {
       expect(screen.getByText('DERF')).toBeInTheDocument()
       expect(screen.getByText('Band website')).toBeInTheDocument()
     })
+    expect(fetchSiteSettings).toHaveBeenCalledWith('ru')
+  })
+
+  it('falls back to the translated suffix and description', async () => {
+    fetchSiteSettings.mockResolvedValueOnce({})
+
+    render(
+      <SiteSettingsProvider>
+        <Probe />
+      </SiteSettingsProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('meta.suffix')).toBeInTheDocument()
+      expect(screen.getByText('meta.description')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('Official')).not.toBeInTheDocument()
+    expect(screen.queryByText('D.E.R.F. official band website')).not.toBeInTheDocument()
   })
 })

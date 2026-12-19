@@ -48,7 +48,9 @@
     "loadMore": "Mehr laden",
     "tickets": "Tickets",
     "source": "Quelle",
-    "home": "Zur Startseite"
+    "home": "Zur Startseite",
+    "closePlayer": "Player schließen",
+    "play": "Abspielen"
   },
   "auth": {
     "title": "Konto",
@@ -57,12 +59,11 @@
     "password": "Passwort",
     "welcome": "Angemeldet als",
     "guest": "Gastmodus",
-    "subtitle": "Melden Sie sich an, um die Besuchsübersicht zu öffnen.",
+    "subtitle": "Melden Sie sich mit Ihrem Konto an.",
     "failed": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie Benutzername und Passwort.",
     "registerFailed": "Die Registrierung ist fehlgeschlagen. Versuchen Sie einen anderen Benutzernamen.",
     "notAdmin": "Dieses Konto ist kein Administratorkonto.",
     "vkLogin": "Mit VK anmelden",
-    "vkNotConfigured": "Die Anmeldung über VK ist noch nicht eingerichtet.",
     "vkFailed": "Die Anmeldung über VK ist fehlgeschlagen."
   },
   "forum": {
@@ -80,7 +81,14 @@
     "cancel": "Abbrechen",
     "edited": "Bearbeitet",
     "editFailed": "Die Nachricht konnte nicht bearbeitet werden.",
-    "unknownAuthor": "Mitglied"
+    "unknownAuthor": "Mitglied",
+    "startedBy": "Gestartet von {{name}}",
+    "lastActivity": "Letzte Aktivität",
+    "replyCount": "{{count}} Antwort",
+    "replyCount_plural": "{{count}} Antworten",
+    "threadOpener": "Eröffnungsbeitrag",
+    "bandAccount": "Band",
+    "bandMember": "Bandmitglied"
   },
   "chat": {
     "placeholder": "Nachricht schreiben",
@@ -96,6 +104,9 @@
     "upcomingShows": "Zurzeit sind keine Konzerte geplant.",
     "pastShows": "Es gibt noch keine vergangenen Konzerte.",
     "media": "Es gibt noch keine Medien.",
+    "photos": "Es gibt keine Fotos.",
+    "videos": "Es gibt keine Videos.",
+    "audio": "Es gibt keine Audioaufnahmen.",
     "press": "Es gibt noch keine Pressetexte.",
     "threads": "Es gibt noch keine Themen.",
     "posts": "In diesem Thema gibt es noch keine Nachrichten.",
@@ -108,7 +119,7 @@
   },
   "footer": {
     "rights": "Alle Rechte vorbehalten.",
-    "copyright": "© {{year}} {{brand}}. Alle Rechte vorbehalten.",
+    "copyright": "© {{year}} {{brand}} Alle Rechte vorbehalten.",
     "social": "Offizielle Links",
     "analytics": "Seitenaufrufe werden auf dieser Website gezählt.",
     "stats": "Besuchsübersicht"
@@ -155,7 +166,6 @@
     "lyricsTitle": "Songtext",
     "liveVideo": "VK Video",
     "playedLive": "Live gespielt",
-    "recordingCredit": "Aufnahme, Mix und Mastering mit Dasha Nikulina, Dmitry Prokopyev und Студия звукозаписи Captain Drake.",
     "languageSections": "{{primary}}, mit Abschnitten auf {{rest}} im selben Song",
     "languages": {
       "de": "Deutsch",
@@ -225,8 +235,7 @@
     "stanislav": "Stanislav Nazarov — Schlagzeug und Gesang",
     "andrey": "Andrey Filippov — Bass und Gesang",
     "contactTitle": "Kontakt",
-    "contactPerson": "Maria Nazarova",
-    "email": "D.E.R.F.Metal.Band@gmail.com"
+    "contactPerson": "Maria Nazarova"
   },
   "admin": {
     "lead": "Hier können Sie ein Foto hochladen, die Bildunterschrift korrigieren und das Bild für die Startseite wählen.",

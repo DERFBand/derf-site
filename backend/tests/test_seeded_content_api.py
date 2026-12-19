@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 
 def test_engine_uses_the_sqlite_url_set_before_import():
     from app.db.session import engine
@@ -37,6 +39,8 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
     assert str(vollstandig["release_date"]).startswith("2025-08-15")
     assert str(hideout["release_date"]).startswith("2024-02-02")
+    assert vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
     assert releases[0]["title"] == "Vollständig"
     assert releases[0]["slug"] == "UXd3W"
 
@@ -115,7 +119,7 @@ def test_reseed_corrects_an_existing_release_row(client):
     assert _release_by_slug(repaired_ru, "SJMpv")["title"] == "Hideout"
 
 
-def test_song_catalogue_lists_published_titles_with_lyrics(client):
+def test_song_catalogue_lists_published_vk_metadata(client):
     response = client.get("/api/v1/content/songs")
     assert response.status_code == 200
     songs = response.json()
@@ -144,39 +148,29 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
     assert by_title["Schmerz"]["language"] == "de,fr,en,ru"
     assert by_title["Vollständig"]["duration"] == "3:50"
     assert by_title["Hideout"]["duration"] == "3:51"
-    assert "Captain Drake" in by_title["Vollständig"]["recording_credit"]
+    vollstandig_credit = by_title["Vollständig"]["recording_credit"]
+    assert "Captain Drake" in vollstandig_credit
+    assert "Captain Drake recording studio" in vollstandig_credit
+    assert "Студия" not in vollstandig_credit
+    assert by_title["Ловец"]["language"] == "ru"
+    assert by_title["The Flood"]["language"] == "en"
     assert by_title["Ловец"]["is_live"] is True
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
-    vampire = by_title["Вампир"]
-    assert vampire["lyrics"]
-    assert vampire["lyrics"].startswith("Чтобы не сбиться с пути,")
-    assert "Я вампир." in vampire["lyrics"]
-    assert "просмотр" not in vampire["lyrics"]
-    studio_first_lines = {
-        "Вампир": "Чтобы не сбиться с пути,",
-        "Das Licht": "Hier kommt das Licht,",
-        "Existential Misery": "Fine on the surface but washed-out inside.",
-        "Hideout": "So many dangers around you...",
-        "Memory": "I",
-        "Over'n'Over": "Stay alone",
-        "Save Your Life": "Stop these dreams and keep your lies away from me",
-        "Schmerz": "Ich, ich bin verliebt, alter Narr, ich liebe sie,",
-        "Time of Requital": "Is it honest to sing with rifle drum?",
-        "Vollständig": "Ich führe dich wie der Rattenfänger,",
-        "You": "The Sun",
-    }
+    hideout = by_title["Hideout"]
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
+
+    lyrics_article = "https://vk.com/@derfmusic-teksty-pesen-derf"
+    live_archive = "https://vkvideo.ru/@derfmusic/all"
     for song in songs:
-        assert "lyrics" in song
+        assert "lyrics" not in song
         assert song["source_url"]
+        assert song["playback_url"]
         if song["is_live"]:
-            assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
-            assert not song["lyrics"]
+            assert song["source_url"] == live_archive
         else:
-            assert song["source_url"] == "https://vk.com/@derfmusic-teksty-pesen-derf"
-            assert song["lyrics"]
-            assert song["lyrics"].splitlines()[0] == studio_first_lines[song["title"]]
-            assert "vk.com" not in song["lyrics"]
+            assert song["source_url"] == lyrics_article
 
 
 def test_links_endpoint_returns_seeded_links(client):
@@ -202,6 +196,35 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert any(item["is_featured"] for item in payload)
 
 
+def test_featured_media_is_a_gallery_concert_photo_not_the_hero_file(client):
+    english = client.get("/api/v1/media/list", params={"lang": "en", "featured_only": True})
+    german = client.get("/api/v1/media/list", params={"lang": "de", "featured_only": True})
+    french = client.get("/api/v1/media/list", params={"lang": "fr", "featured_only": True})
+    home_en = client.get("/api/v1/content/home", params={"lang": "en"})
+    assert english.status_code == 200
+    assert german.status_code == 200
+    assert french.status_code == 200
+    assert home_en.status_code == 200
+
+    featured_en = english.json()
+    assert len(featured_en) == 1
+    card = featured_en[0]
+    assert card["url"] == "/assets/gallery/photos/457239447.jpg"
+    assert card["source_id"] != "bg-hero"
+    assert card["title"] == "D.E.R.F. at JamFest, 26 October 2025"
+    assert card["album_title"] == "D.E.R.F. at JamFest 2025-10-26"
+    assert german.json()[0]["title"] == "D.E.R.F. beim JamFest, 26. Oktober 2025"
+    assert french.json()[0]["title"] == "D.E.R.F. au JamFest, 26 octobre 2025"
+
+    home_featured = home_en.json()["featured_media"]
+    assert len(home_featured) == 1
+    assert home_featured[0]["url"] == card["url"]
+
+    all_english = client.get("/api/v1/media/list", params={"lang": "en"}).json()
+    not_featured = next(item for item in all_english if item["url"] == "/assets/bg-hero.jpg")
+    assert not_featured["is_featured"] is False
+
+
 def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
     from pathlib import Path
 
@@ -221,7 +244,11 @@ def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
 
     photos = [item for item in seeded_russian if item["media_type"] == "photo"]
     videos = [item for item in seeded_russian if item["media_type"] == "video"]
+    vk_videos = [item for item in videos if item["url"].startswith("https://vkvideo.ru/")]
+    youtube_videos = [item for item in videos if item["url"].startswith("https://www.youtube.com/")]
     assert len(photos) >= 400
+    assert len(vk_videos) == 72
+    assert len(youtube_videos) == 13
     assert len(videos) == 85
     assert all(item["url"] != "/assets/logo-placeholder.svg" for item in russian_items)
     assert all("logo-placeholder" not in (item.get("thumbnail_url") or "") for item in russian_items)
@@ -238,6 +265,132 @@ def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
         assert thumb.startswith("/assets/gallery/videos/")
         assert not any(marker in thumb for marker in cdn_markers)
         assert (public_root / thumb.lstrip("/")).is_file(), thumb
+
+
+from app.media_albums import PHOTO_ALBUM_TRANSLATIONS, PHOTO_CATALOG_LANGS
+
+PHOTO_ALBUM_NAMES = {
+    lang: {names[lang] for names in PHOTO_ALBUM_TRANSLATIONS.values()}
+    for lang in PHOTO_CATALOG_LANGS
+}
+
+
+@pytest.mark.parametrize(
+    "lang,catalog_lang",
+    [("en", "en"), ("en-GB", "en"), ("ru", "ru"), ("de", "de"), ("fr", "fr")],
+)
+def test_media_album_names_follow_the_requested_language(client, lang, catalog_lang):
+    response = client.get("/api/v1/media/list", params={"lang": lang})
+    assert response.status_code == 200
+    photos = [
+        item for item in response.json()
+        if item["media_type"] == "photo" and item["lang"] is None
+    ]
+    titles = {item["title"] for item in photos}
+    assert titles == PHOTO_ALBUM_NAMES[catalog_lang]
+    for item in photos:
+        if item["url"] == "/assets/bg-hero.jpg":
+            continue
+        assert item["alt_text"] == item["title"]
+        assert item["caption"] == item["title"]
+
+    english_only = PHOTO_ALBUM_NAMES["en"] - PHOTO_ALBUM_NAMES["ru"]
+    russian_only = PHOTO_ALBUM_NAMES["ru"] - PHOTO_ALBUM_NAMES["en"]
+    if catalog_lang == "en":
+        assert titles.isdisjoint(russian_only)
+        assert "Community wall photos" in titles
+        assert "Афиши" not in titles
+    if catalog_lang == "ru":
+        assert titles.isdisjoint(english_only)
+        assert "Афиши" in titles
+        assert "Community wall photos" not in titles
+
+
+JULY_2025_GARAGE_PHOTO_URLS = {
+    "/assets/gallery/photos/457239293.jpg",
+    "/assets/gallery/photos/457239294.jpg",
+    "/assets/gallery/photos/457239295.jpg",
+    "/assets/gallery/photos/457239296.jpg",
+}
+
+
+@pytest.mark.parametrize("lang", ["en", "en-GB", "ru", "de", "fr"])
+def test_july_2025_garage_album_uses_the_club_spelling(client, lang):
+    response = client.get("/api/v1/media/list", params={"lang": lang})
+    assert response.status_code == 200
+    photos = [item for item in response.json() if item["url"] in JULY_2025_GARAGE_PHOTO_URLS]
+    assert len(photos) == 4
+    for item in photos:
+        assert item["title"] == "2025-07-13 ГаражСарай"
+        assert item["album_title"] == "2025-07-13 ГаражСарай"
+        assert item["caption"] == "2025-07-13 ГаражСарай"
+        assert item["alt_text"] == "2025-07-13 ГаражСарай"
+    titles = {item["title"] for item in response.json()}
+    album_titles = {item.get("album_title") for item in response.json()}
+    assert "2025-07-13 GarageSaraille" not in titles
+    assert "2025-07-13 GarageSaraille" not in album_titles
+
+
+def test_july_2025_garage_album_keeps_translated_rows(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.db.session import AsyncSessionLocal
+    from app.models import MediaItem, MediaItemTranslation
+
+    async def load_album_rows() -> tuple[str | None, dict[str, str]]:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(
+                select(MediaItem).where(MediaItem.url == "/assets/gallery/photos/457239293.jpg")
+            )
+            item = result.first()
+            translation_result = await session.exec(
+                select(MediaItemTranslation).where(MediaItemTranslation.media_item_id == item.id)
+            )
+            titles = {row.lang: row.title for row in translation_result.all()}
+            return item.album_key, titles
+
+    album_key, titles = asyncio.run(load_album_rows())
+    assert album_key == "garagesarai_2025_07_13"
+    assert titles == {lang: "2025-07-13 ГаражСарай" for lang in PHOTO_CATALOG_LANGS}
+
+
+def test_reseed_restores_translated_album_names(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import MediaItem, MediaItemTranslation
+
+    async def spoil_album_name() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(
+                select(MediaItem).where(MediaItem.url == "/assets/gallery/photos/457239019.jpg")
+            )
+            item = result.first()
+            translation_result = await session.exec(
+                select(MediaItemTranslation).where(
+                    MediaItemTranslation.media_item_id == item.id,
+                    MediaItemTranslation.lang == "ru",
+                )
+            )
+            translation = translation_result.first()
+            translation.title = "Community wall photos"
+            session.add(translation)
+            await session.commit()
+
+    asyncio.run(spoil_album_name())
+    spoiled = client.get("/api/v1/media/list", params={"lang": "ru"}).json()
+    wall = next(item for item in spoiled if item["source_id"] == "457239019")
+    assert wall["title"] == "Community wall photos"
+
+    asyncio.run(seed_default_content())
+    restored = client.get("/api/v1/media/list", params={"lang": "ru"}).json()
+    wall = next(item for item in restored if item["source_id"] == "457239019")
+    assert wall["title"] == "Фотографии стены сообщества"
 
 
 def test_uploaded_media_path_is_served(client):
@@ -422,8 +575,24 @@ def test_catalog_follows_the_requested_language(client):
     assert freshness_de["city"] == "Sankt Petersburg"
     assert freshness_de["title"] == "D.E.R.F. beim Свежесть Фест, Tag 1"
     assert freshness_fr["city"] == "Saint-Pétersbourg"
+    assert "de la perspective Ligovski" in freshness_fr["description"]
     assert freshness_en["city"] == "Saint Petersburg"
     assert freshness_en["title"] == "D.E.R.F. at Свежесть Фест, day 1"
+
+    german_by_start = {item["start_at"]: item for item in german_events}
+    french_by_start = {item["start_at"]: item for item in french_events}
+    assert set(german_by_start) == set(french_by_start) == {item["start_at"] for item in english_events}
+    for english in english_events:
+        german = german_by_start[english["start_at"]]
+        french = french_by_start[english["start_at"]]
+        assert german["title"]
+        assert french["title"]
+        assert german["title"] != english["title"]
+        assert french["title"] != english["title"]
+        assert " at " not in german["title"]
+        assert " at " not in french["title"]
+        assert not german["title"].startswith("Concert by ")
+        assert not french["title"].startswith("Concert by ")
 
     russian_press = client.get("/api/v1/content/press", params={"lang": "ru"}).json()
     english_press = client.get("/api/v1/content/press", params={"lang": "en"}).json()
@@ -452,9 +621,32 @@ def test_catalog_follows_the_requested_language(client):
     assert french_settings["site_title_suffix"] == "Site officiel"
 
     german_media = client.get("/api/v1/media/list", params={"lang": "de"}).json()
-    french_media = client.get("/api/v1/media/list", params={"lang": "en-GB"}).json()
+    french_media = client.get("/api/v1/media/list", params={"lang": "fr"}).json()
     assert any(item["url"] == "/assets/bg-hero.jpg" for item in german_media)
     assert any(item["url"] == "/assets/bg-hero.jpg" for item in french_media)
+
+
+def test_missing_translation_is_not_replaced_by_another_language(client, admin_headers):
+    payload = {
+        "slug": "english-only-release",
+        "external_url": "https://example.com/english-only",
+        "lang": "en",
+        "title": "English only title",
+        "description": "English only description",
+        "sort_order": 80,
+    }
+    created = client.post("/api/v1/content/releases", json=payload, headers=admin_headers)
+    assert created.status_code == 200
+
+    german = client.get("/api/v1/content/releases", params={"lang": "de"}).json()
+    match = next(item for item in german if item["slug"] == "english-only-release")
+    assert match["title"] is None
+    assert match["description"] is None
+
+    english = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    kept = next(item for item in english if item["slug"] == "english-only-release")
+    assert kept["title"] == "English only title"
+    assert kept["description"] == "English only description"
 
 
 def test_can_create_release_and_read_back(client, admin_headers):
@@ -520,27 +712,52 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert premiere_ru["title"] == "Сольный концерт D.E.R.F. в «ГаражСарае»"
 
     may_show = _event_starting(english, "2024-05-25T19:00:00")
+    may_show_ru = _event_starting(russian, "2024-05-25T19:00:00")
     assert may_show["venue"] == "ГаражСарай"
+    assert may_show["source_url"] == "http://www.heavymusic.ru/article/1009/"
+    assert may_show_ru["city"] == "Санкт-Петербург"
+    assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
 
     fish = _event_starting(english, "2024-11-17T19:00:00")
+    fish_ru = _event_starting(russian, "2024-11-17T19:00:00")
     assert fish["venue"] == "Fish Fabrique Nouvelle"
+    assert fish["source_url"] == "https://vkvideo.ru/video-211531138_456239098"
+    assert fish_ru["city"] == "Санкт-Петербург"
+    assert fish_ru["title"] == "Сольный концерт D.E.R.F. в Fish Fabrique Nouvelle"
 
     venues = {item["venue"] for item in english}
     assert "MoneyHoney" not in venues
     assert "Saint Petersburg" not in venues
     assert "Ionoteka" not in venues
     assert "Fish Fabrique" not in venues
+    for start_at in (
+        "2024-10-27T19:00:00",
+        "2024-12-15T19:30:00",
+        "2025-08-24T20:20:00",
+        "2025-10-26T20:20:00",
+        "2026-01-25T20:00:00",
+    ):
+        assert _event_starting(english, start_at)["venue"] == "Money Honey"
 
     january = _event_starting(english, "2026-01-03T18:00:00")
     assert january["venue"] == "Ионотека"
     december_fest = _event_starting(english, "2025-12-04T18:30:00")
     assert december_fest["venue"] == "Ионотека"
+    assert december_fest["source_url"] == "https://vkvideo.ru/video-211531138_456239147"
+
+    garage_july = _event_starting(english, "2025-07-13T19:00:00")
+    assert garage_july["venue"] == "ГаражСарай"
+    assert garage_july["source_url"] == "https://vkvideo.ru/video-211531138_456239119"
+
+    money_august = _event_starting(english, "2025-08-24T20:20:00")
+    assert money_august["venue"] == "Money Honey"
+    assert money_august["source_url"] == "https://vkvideo.ru/video-211531138_456239124"
 
     imported = {
         "2026-03-26T18:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239166"),
         "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/wall-211531138_368"),
         "2026-07-19T19:00:00": ("ГаражСарай", "https://vk.com/wall-211531138_379"),
-        "2026-08-21T17:00:00": ("Ионотека", "https://vk.com/wall-211531138_386"),
+        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/wall-211531138_386"),
         "2026-11-15T19:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239191"),
     }
     for start_at, (venue, source_url) in imported.items():
@@ -817,6 +1034,34 @@ def test_seed_fills_missing_press_language_and_drops_video_archives(client):
     assert len(again) == before
 
 
+def test_studio_songs_carry_public_recording_credits(client):
+    english_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "en"}).json()
+    }
+    russian_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "ru"}).json()
+    }
+    german_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "de"}).json()
+    }
+    french_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "fr"}).json()
+    }
+    assert "Captain Drake recording studio" in english_songs["hideout"]["recording_credit"]
+    assert "Студия" not in english_songs["vollstandig"]["recording_credit"]
+    assert "Даша Никулина" in russian_songs["hideout"]["recording_credit"]
+    assert "Студия звукозаписи" in russian_songs["vollstandig"]["recording_credit"]
+    assert "Dasha Nikulina" not in russian_songs["hideout"]["recording_credit"]
+    assert "Tonstudio Captain Drake" in german_songs["hideout"]["recording_credit"]
+    assert "Студия" not in german_songs["vollstandig"]["recording_credit"]
+    assert "le studio Captain Drake" in french_songs["hideout"]["recording_credit"]
+    assert "Студия" not in french_songs["vollstandig"]["recording_credit"]
+
+
 def test_releases_carry_public_credits(client):
     english_releases = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
     russian_releases = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
@@ -831,10 +1076,15 @@ def test_releases_carry_public_credits(client):
 
     english_media = client.get("/api/v1/media/list", params={"lang": "en"}).json()
     russian_media = client.get("/api/v1/media/list", params={"lang": "ru"}).json()
+    german_media = client.get("/api/v1/media/list", params={"lang": "de"}).json()
+    french_media = client.get("/api/v1/media/list", params={"lang": "fr"}).json()
     english_videos = {item["url"]: item for item in english_media if item["media_type"] == "video"}
     russian_videos = {item["url"]: item for item in russian_media if item["media_type"] == "video"}
+    german_videos = {item["url"]: item for item in german_media if item["media_type"] == "video"}
+    french_videos = {item["url"]: item for item in french_media if item["media_type"] == "video"}
     schmerz = "https://vkvideo.ru/video-211531138_456239124"
     save_your_life = "https://vkvideo.ru/video-211531138_456239119"
+    hideout_money_honey = "https://vkvideo.ru/video-211531138_456239126"
     assert schmerz in english_videos
     assert save_your_life in english_videos
     assert schmerz in russian_videos
@@ -842,8 +1092,23 @@ def test_releases_carry_public_credits(client):
     assert "Pavel Fominenko" in english_videos[schmerz]["caption"]
     assert "Viktor Levchenko" in english_videos[schmerz]["caption"]
     assert "Viktor Levchenko" in english_videos[save_your_life]["caption"]
+    assert "Павел Фоминенко" not in english_videos[schmerz]["caption"]
+    assert "Виктор Левченко" not in english_videos[save_your_life]["caption"]
     assert "Павел Фоминенко" in russian_videos[schmerz]["caption"]
     assert "Виктор Левченко" in russian_videos[save_your_life]["caption"]
+    assert "Pavel Fominenko" not in russian_videos[schmerz]["caption"]
+    assert "Gefilmt von Pavel Fominenko" in german_videos[schmerz]["caption"]
+    assert "Filmé par Pavel Fominenko" in french_videos[schmerz]["caption"]
+    assert "Gemischt von Viktor Levchenko" in german_videos[save_your_life]["caption"]
+    assert "Mixé par Viktor Levchenko" in french_videos[save_your_life]["caption"]
+    assert "Viktor Levchenko" not in russian_videos[save_your_life]["caption"]
+    assert "Pavel Fominenko" not in english_videos[hideout_money_honey]["caption"]
+    untranslated = {
+        item["url"]: item
+        for item in client.get("/api/v1/media/list").json()
+        if item["media_type"] == "video"
+    }
+    assert untranslated[schmerz]["caption"] == english_videos[schmerz]["caption"]
     assert english_videos[schmerz]["is_featured"] is False
     assert english_videos[save_your_life]["is_featured"] is False
 

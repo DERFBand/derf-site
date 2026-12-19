@@ -31,4 +31,16 @@ describe('showTime', () => {
       }),
     ).toBe('19:00')
   })
+
+  it('writes the concert date in the requested language', () => {
+    const options = {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }
+    expect(formatShowDate('2024-02-01T19:00:00', 'en-GB', options)).toBe('1 February 2024 at 19:00')
+    expect(formatShowDate('2024-02-01T19:00:00', 'ru', options)).toBe('1 февраля 2024 г. в 19:00')
+  })
 })

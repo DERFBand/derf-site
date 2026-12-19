@@ -23,7 +23,6 @@
     "pressHighlights": "Press highlights",
     "about": "About",
     "music": "Music",
-    "songs": "Songs",
     "shows": "Shows",
     "media": "Media",
     "press": "Press",
@@ -32,8 +31,7 @@
     "upcomingShows": "Upcoming shows",
     "pastShows": "Past shows",
     "threads": "Threads",
-    "recentMessages": "Recent messages",
-    "songs": "Songs"
+    "recentMessages": "Recent messages"
   },
   "actions": {
     "openRelease": "Open release",
@@ -49,7 +47,9 @@
     "loadMore": "Load more",
     "tickets": "Tickets",
     "source": "Source",
-    "home": "Back to the homepage"
+    "home": "Back to the homepage",
+    "closePlayer": "Close player",
+    "play": "Play"
   },
   "auth": {
     "title": "Account",
@@ -58,12 +58,11 @@
     "password": "Password",
     "welcome": "Signed in as",
     "guest": "Guest mode",
-    "subtitle": "Sign in to open the visit summary.",
+    "subtitle": "Sign in with your account.",
     "failed": "Sign-in failed. Check the username and password.",
     "registerFailed": "Registration failed. Try another username.",
     "notAdmin": "This account is not an administrator.",
     "vkLogin": "Sign in with VK",
-    "vkNotConfigured": "VK sign-in is not configured yet.",
     "vkFailed": "VK sign-in failed."
   },
   "forum": {
@@ -81,7 +80,14 @@
     "cancel": "Cancel",
     "edited": "Edited",
     "editFailed": "The message could not be edited.",
-    "unknownAuthor": "Member"
+    "unknownAuthor": "Member",
+    "startedBy": "Started by {{name}}",
+    "lastActivity": "Last activity",
+    "replyCount": "{{count}} reply",
+    "replyCount_plural": "{{count}} replies",
+    "threadOpener": "Opening post",
+    "bandAccount": "Band",
+    "bandMember": "Band member"
   },
   "chat": {
     "placeholder": "Write a message",
@@ -97,6 +103,9 @@
     "upcomingShows": "Nothing is scheduled.",
     "pastShows": "There are no past shows.",
     "media": "There is no media yet.",
+    "photos": "There are no photos.",
+    "videos": "There are no videos.",
+    "audio": "There are no audio recordings.",
     "press": "There is no press yet.",
     "threads": "No threads yet.",
     "posts": "No posts yet.",
@@ -109,7 +118,7 @@
   },
   "footer": {
     "rights": "All rights reserved.",
-    "copyright": "© {{year}} {{brand}}. All rights reserved.",
+    "copyright": "© {{year}} {{brand}} All rights reserved.",
     "social": "Official links",
     "analytics": "Page views are counted on this site.",
     "stats": "Visit summary"
@@ -156,7 +165,6 @@
     "lyricsTitle": "Lyrics",
     "liveVideo": "VK Video",
     "playedLive": "Played live",
-    "recordingCredit": "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, and Студия звукозаписи Captain Drake.",
     "languageSections": "{{primary}}, with {{rest}} sections in the same song",
     "languages": {
       "de": "German",
@@ -226,8 +234,7 @@
     "stanislav": "Stanislav Nazarov — drums and vocals",
     "andrey": "Andrey Filippov — bass and vocals",
     "contactTitle": "Contact",
-    "contactPerson": "Maria Nazarova",
-    "email": "D.E.R.F.Metal.Band@gmail.com"
+    "contactPerson": "Maria Nazarova"
   },
   "admin": {
     "lead": "Upload a photo, correct its caption, and choose the picture for the homepage.",

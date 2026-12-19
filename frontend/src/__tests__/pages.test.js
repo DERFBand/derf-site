@@ -1,5 +1,5 @@
 jest.mock('next/router', () => ({
-  useRouter: () => ({ locale: 'en-GB', isReady: true }),
+  useRouter: () => ({ locale: 'en-GB', isReady: true, query: {} }),
 }))
 
 jest.mock('next-i18next', () => ({
@@ -47,6 +47,10 @@ describe('pages data loading', () => {
     fetchSongs.mockResolvedValue([])
   })
 
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   it('loads and renders home', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: { id: 1, title: 'Rel' },
@@ -64,7 +68,8 @@ describe('pages data loading', () => {
     fetchMediaList.mockResolvedValueOnce([])
     render(<Home />)
     await waitFor(() => expect(screen.getByRole('link', { name: 'actions.tickets' })).toBeInTheDocument())
-    expect(fetchHomeContent).toHaveBeenCalled()
+    expect(fetchHomeContent).toHaveBeenCalledWith('en')
+    expect(fetchMediaList).toHaveBeenCalledWith({ featured_only: true, lang: 'en' })
     expect(screen.getByText('Hero')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByText('about.body')).toBeInTheDocument()
@@ -72,7 +77,35 @@ describe('pages data loading', () => {
     expect(screen.getByText('about.stanislav')).toBeInTheDocument()
     expect(screen.getByText('about.andrey')).toBeInTheDocument()
     expect(screen.getByText('about.contactPerson')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'about.email' })).toHaveAttribute('href', 'mailto:about.email')
+    expect(screen.getByRole('link', { name: 'D.E.R.F.Metal.Band@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:D.E.R.F.Metal.Band@gmail.com',
+    )
+  })
+
+  it('does not call a missing latest-release title an empty catalog', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: null },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    render(<Home />)
+    await waitFor(() => expect(screen.getByText('sections.latestRelease')).toBeInTheDocument())
+    expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [Music, 'sections.music', () => fetchReleases.mockResolvedValueOnce([])],
+    [Shows, 'sections.shows', () => fetchEvents.mockResolvedValueOnce([])],
+    [Press, 'sections.press', () => fetchPressItems.mockResolvedValueOnce([])],
+    [Media, 'sections.media', () => fetchMediaList.mockResolvedValueOnce([])],
+  ])('shows the brand eyebrow and one %s heading', async (Page, sectionKey, primeFetch) => {
+    primeFetch()
+    render(<Page />)
+    await waitFor(() => expect(screen.getByText('brand')).toBeInTheDocument())
+    expect(screen.getAllByText(sectionKey)).toHaveLength(1)
   })
 
   it('loads and renders music', async () => {
@@ -94,8 +127,11 @@ describe('pages data loading', () => {
         author: 'Alexey Dobrov',
         year_label: '2014',
         duration: '3:50',
-        recording_credit: 'studio',
-        lyrics: 'Du glaubst mich vollständig,',
+        recording_credit: (
+          'Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, '
+          + 'and Captain Drake recording studio.'
+        ),
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
       },
       {
         id: 2,
@@ -104,27 +140,64 @@ describe('pages data loading', () => {
         language: 'de,fr,en,ru',
         author: 'Alexey Dobrov',
         image_url: 'https://example.com/song-schmerz.jpg',
-        lyrics: 'Ich habe Schmerz,',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
       },
     ])
     render(<Music />)
     await waitFor(() => expect(screen.getAllByText('Vollständig').length).toBeGreaterThan(0))
     expect(screen.queryByText('UXd3W')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Vollständig' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
-    const releaseCredit = screen.getByText(/Captain Drake recording studio/)
-    const releaseDate = screen.getByText(/2025/)
-    expect(releaseDate.compareDocumentPosition(releaseCredit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(releaseCredit.className).toContain('text-xs')
+    const openReleaseLinks = screen.getAllByRole('link', { name: 'actions.openRelease' })
+    expect(openReleaseLinks.length).toBeGreaterThan(0)
+    openReleaseLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://band.link/UXd3W')
+    })
+    const studioCredits = screen.getAllByText(/Captain Drake recording studio/)
+    expect(studioCredits).toHaveLength(2)
+    expect(studioCredits.every((node) => node.className.includes('text-xs'))).toBe(true)
+    const releaseDate = screen.getByText('15 August 2025')
+    expect(screen.queryByText(/00:00/)).not.toBeInTheDocument()
+    expect(releaseDate.compareDocumentPosition(studioCredits[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg')
     expect(screen.getByText(/music\.languages\.de/)).toBeInTheDocument()
     expect(screen.getByText(/music\.languageSections/)).toBeInTheDocument()
     expect(screen.getAllByText(/music\.authors\.alexeyDobrov/).length).toBeGreaterThan(0)
     expect(screen.getByText(/2014/)).toBeInTheDocument()
     expect(screen.getByText(/3:50/)).toBeInTheDocument()
-    expect(screen.getAllByText('music.lyricsTitle')).toHaveLength(2)
-    expect(screen.getByText(/Du glaubst mich vollständig/)).toBeInTheDocument()
-    expect(screen.getByText(/Ich habe Schmerz/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'music.lyrics' })).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Captain Drake recording studio/)).toHaveLength(2)
+    const lyricsLinks = screen.getAllByRole('link', { name: 'music.lyrics' })
+    expect(lyricsLinks).toHaveLength(2)
+    lyricsLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://vk.com/@derfmusic-teksty-pesen-derf')
+    })
+  })
+
+  it('does not replace a missing release title with the empty-catalog sentence', async () => {
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'english-only-release',
+      title: null,
+      cover_url: 'https://example.com/cover.jpg',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('img', { name: 'sections.music' })).toBeInTheDocument())
+    expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
+    expect(screen.queryByText('English only title')).not.toBeInTheDocument()
+  })
+
+  it('omits Open release when the headline release has no Band.link URL', async () => {
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'UXd3W',
+      title: 'Vollständig',
+      cover_url: 'https://example.com/cover.jpg',
+      release_date: '2025-08-15T00:00:00',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(screen.queryByRole('link', { name: 'actions.openRelease' })).not.toBeInTheDocument()
   })
 
   it('lists a live song that has no lyric article', async () => {
@@ -150,6 +223,7 @@ describe('pages data loading', () => {
     render(<Press />)
     await waitFor(() => expect(fetchPressItems).toHaveBeenCalled())
     expect(screen.getByText('Press')).toBeInTheDocument()
+    expect(screen.getByText('press.kinds.article')).toBeInTheDocument()
   })
 
   it('renders a press card image from item.image_url', async () => {
@@ -167,9 +241,33 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('img', { name: 'Press' })).toBeInTheDocument())
     expect(screen.getByRole('img', { name: 'Press' })).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
     expect(screen.getByText('Press')).toBeInTheDocument()
+    expect(screen.getByText('press.kinds.article')).toBeInTheDocument()
+    expect(screen.queryByText('article')).not.toBeInTheDocument()
     expect(screen.getByText(/VK/)).toBeInTheDocument()
+    expect(screen.getByText(/2025/)).toBeInTheDocument()
     expect(screen.getByText('Interview notes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
+  })
+
+  it('renders an interview with a translated kind, a source, and a date', async () => {
+    fetchPressItems.mockResolvedValueOnce([{
+      id: 2,
+      title: 'There is room for everyone!',
+      url: 'http://www.heavymusic.ru/article/1009/',
+      kind: 'interview',
+      source: 'HeavyMusic.ru',
+      published_at: '2024-12-12T00:00:00',
+    }])
+    render(<Press />)
+    await waitFor(() => expect(screen.getByText('There is room for everyone!')).toBeInTheDocument())
+    expect(screen.getByText('press.kinds.interview')).toBeInTheDocument()
+    expect(screen.queryByText('interview')).not.toBeInTheDocument()
+    expect(screen.getByText(/HeavyMusic\.ru/)).toBeInTheDocument()
+    expect(screen.getByText(/2024/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /There is room for everyone!/ })).toHaveAttribute(
+      'href',
+      'http://www.heavymusic.ru/article/1009/',
+    )
   })
 
   it('renders a homepage press highlight image from item.image_url', async () => {
@@ -236,11 +334,38 @@ describe('pages data loading', () => {
     expect(screen.getByText('empty.pastShows')).toBeInTheDocument()
   })
 
+  it('treats a Saint Petersburg start as past after that Moscow hour', async () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date('2026-12-19T17:00:00.000Z'))
+    fetchEvents.mockResolvedValueOnce([
+      { id: 1, title: 'Started show', start_at: '2026-12-19T19:00:00' },
+      { id: 2, title: 'Later show', start_at: '2026-12-19T21:00:00' },
+    ])
+    render(<Shows />)
+    await waitFor(() => expect(screen.getByText('Started show')).toBeInTheDocument())
+    const upcoming = screen.getByRole('heading', { name: 'sections.upcomingShows' }).parentElement
+    const past = screen.getByRole('heading', { name: 'sections.pastShows' }).parentElement
+    expect(upcoming).toHaveTextContent('Later show')
+    expect(upcoming).not.toHaveTextContent('Started show')
+    expect(past).toHaveTextContent('Started show')
+    expect(past).not.toHaveTextContent('Later show')
+  })
+
   it('loads and renders media', async () => {
     fetchMediaList.mockResolvedValueOnce([{ id: 1, media_type: 'photo' }])
     render(<Media />)
-    await waitFor(() => expect(fetchMediaList).toHaveBeenCalled())
+    await waitFor(() => expect(fetchMediaList).toHaveBeenCalledWith({ lang: 'en' }))
     expect(screen.getByText('media:1')).toBeInTheDocument()
+  })
+
+  it('shows the album name the catalogue returned for the page language', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      { id: 1, media_type: 'photo', title: 'Posters', source_id: '457239080' },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Posters' })).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Posters' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Афиши' })).not.toBeInTheDocument()
   })
 
   it('drops the photo cards when the video filter is selected', async () => {
@@ -253,6 +378,56 @@ describe('pages data loading', () => {
     fireEvent.click(screen.getByText('filters.videos'))
     expect(screen.queryByRole('heading', { name: 'Community wall photos' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Newest concert video' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['filters.photos', 'empty.photos', 'filters.videos', 'Newest concert video', [
+      { id: 2, media_type: 'video', title: 'Newest concert video', source_id: '9' },
+    ]],
+    ['filters.videos', 'empty.videos', 'filters.photos', 'Community wall photos', [
+      { id: 1, media_type: 'photo', title: 'Community wall photos', source_id: '457239546' },
+    ]],
+    ['filters.audio', 'empty.audio', 'filters.photos', 'Community wall photos', [
+      { id: 1, media_type: 'photo', title: 'Community wall photos', source_id: '457239546' },
+      { id: 2, media_type: 'video', title: 'Newest concert video', source_id: '9' },
+    ]],
+  ])('names the empty %s filter instead of the whole catalog', async (filterLabel, emptyKey, neighbourFilter, neighbourTitle, items) => {
+    fetchMediaList.mockResolvedValueOnce(items)
+    render(<Media />)
+    await waitFor(() => expect(fetchMediaList).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByText('status.loading')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByText(filterLabel))
+    expect(screen.getByText(emptyKey)).toBeInTheDocument()
+    expect(screen.queryByText('empty.media')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: neighbourTitle })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText(neighbourFilter))
+    expect(screen.getByRole('heading', { name: neighbourTitle })).toBeInTheDocument()
+    expect(screen.queryByText(emptyKey)).not.toBeInTheDocument()
+  })
+
+  it('keeps the catalog-empty sentence on the all filter', async () => {
+    fetchMediaList.mockResolvedValueOnce([])
+    render(<Media />)
+    await waitFor(() => expect(screen.queryByText('status.loading')).not.toBeInTheDocument())
+    expect(screen.getByText('empty.photos')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('filters.audio'))
+    expect(screen.getByText('empty.audio')).toBeInTheDocument()
+    expect(screen.queryByText('empty.media')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('filters.all'))
+    expect(screen.getByText('empty.media')).toBeInTheDocument()
+    expect(screen.queryByText('empty.audio')).not.toBeInTheDocument()
+    expect(screen.queryByText('empty.photos')).not.toBeInTheDocument()
+  })
+
+  it('does not call a loading media catalog empty', () => {
+    fetchMediaList.mockReturnValueOnce(new Promise(() => {}))
+    render(<Media />)
+    expect(screen.getByText('status.loading')).toBeInTheDocument()
+    expect(screen.queryByText('empty.media')).not.toBeInTheDocument()
+    expect(screen.queryByText('empty.photos')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('filters.audio'))
+    expect(screen.getByText('status.loading')).toBeInTheDocument()
+    expect(screen.queryByText('empty.audio')).not.toBeInTheDocument()
   })
 
   it('groups concert videos by night and by song instead of one album per clip', async () => {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import re
 from datetime import datetime, timedelta
 from typing import Iterable, List, Optional
 
@@ -12,6 +13,7 @@ from app.models import (
     Event,
     EventTranslation,
     MediaItem,
+    MediaItemTranslation,
     PressItem,
     PressItemTranslation,
     Release,
@@ -22,11 +24,45 @@ from app.models import (
     User,
 )
 from app.core.security import get_password_hash
+from app.media_albums import PHOTO_CATALOG_LANGS, photo_album_key, translated_photo_album_title
 from app.media_seed import MEDIA_SEED
-from app.song_lyrics import PUBLISHED_SONG_LYRICS
-
-
 CATALOG_LANGS = ("de", "en", "ru", "fr")
+MEDIA_CAPTIONS = {
+    seed["url"]: seed["captions"]
+    for seed in MEDIA_SEED
+    if seed.get("captions")
+}
+MEDIA_TITLES = {
+    seed["url"]: seed["titles"]
+    for seed in MEDIA_SEED
+    if seed.get("titles")
+}
+
+VK_VIDEO_OWNER_ID = 211531138
+
+RELEASE_PLAYBACK_URLS = {
+    "UXd3W": "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl",
+    "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
+}
+
+SONG_RELEASE_PLAYBACK = {
+    "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
+    "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
+}
+
+
+def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
+    match = re.search(r"vk-(\d+)\.jpg", image_url or "")
+    if not match:
+        return None
+    return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
+
+
+def _song_playback_url(seed: dict) -> Optional[str]:
+    slug = seed["slug"]
+    if slug in SONG_RELEASE_PLAYBACK:
+        return SONG_RELEASE_PLAYBACK[slug]
+    return _vk_playback_from_image(seed.get("image_url"))
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -39,6 +75,61 @@ def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
     if value in CATALOG_LANGS:
         return value
     return value
+
+
+def localized_media_caption(item: MediaItem, lang: Optional[str]) -> Optional[str]:
+    """Return the caption for the requested catalogue language.
+
+    English stays on the stored caption. Other languages come from the seed
+    map when that row has one. Rows without that map keep the stored caption.
+    """
+    captions = MEDIA_CAPTIONS.get(item.url)
+    catalog_lang = normalize_catalog_lang(lang)
+    if captions and catalog_lang in captions:
+        return captions[catalog_lang]
+    return item.caption
+
+
+STUDIO_RECORDED_SONG_SLUGS = frozenset({"hideout", "vollstandig"})
+SONG_RECORDING_CREDITS = {
+    "en": (
+        "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
+        "and Captain Drake recording studio."
+    ),
+    "ru": (
+        "Запись, сведение и мастеринг — Даша Никулина, Дмитрий Прокопьев "
+        "и Студия звукозаписи Captain Drake."
+    ),
+    "de": (
+        "Aufnahme, Mix und Mastering mit Dasha Nikulina, Dmitry Prokopyev "
+        "und dem Tonstudio Captain Drake."
+    ),
+    "fr": (
+        "Enregistré, mixé et masterisé avec Dasha Nikulina, Dmitry Prokopyev "
+        "et le studio Captain Drake."
+    ),
+}
+
+
+def localized_song_recording_credit(song: Song, lang: Optional[str]) -> Optional[str]:
+    """Return the studio recording credit for the requested catalogue language."""
+    if song.slug not in STUDIO_RECORDED_SONG_SLUGS:
+        return song.recording_credit
+    catalog_lang = normalize_catalog_lang(lang) or "en"
+    return SONG_RECORDING_CREDITS[catalog_lang]
+
+
+def localized_media_title(item: MediaItem, lang: Optional[str]) -> Optional[str]:
+    """Return the title for the requested catalogue language.
+
+    When the seed row carries per-language titles, use that map. Otherwise keep
+    the stored title.
+    """
+    titles = MEDIA_TITLES.get(item.url)
+    catalog_lang = normalize_catalog_lang(lang)
+    if titles and catalog_lang in titles:
+        return titles[catalog_lang]
+    return item.title
 
 
 def _pick_translation(translations: Iterable, lang: Optional[str]):
@@ -56,6 +147,57 @@ def _pick_translation(translations: Iterable, lang: Optional[str]):
             if normalize_catalog_lang(getattr(translation, "lang", None)) == preferred:
                 return translation
     return translations[0]
+
+
+def _localized_photo_fields(item: MediaItem, catalog_lang: Optional[str]) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    """Return title, alt_text, and caption for one public photo row."""
+    title = item.title
+    alt_text = item.alt_text
+    caption = item.caption
+    if item.media_type != "photo" or item.lang is not None or not catalog_lang:
+        return title, alt_text, caption
+    translation = _pick_translation(item.translations, catalog_lang)
+    if translation is None or not translation.title:
+        return title, alt_text, caption
+    title = translation.title
+    if item.url == "/assets/bg-hero.jpg":
+        alt_text = translation.alt_text or item.alt_text
+        return title, alt_text, caption
+    alt_text = translation.alt_text or translation.title
+    caption = translation.caption or translation.title
+    return title, alt_text, caption
+
+
+async def _sync_photo_album_translations(session, item: MediaItem, legacy_title: str) -> None:
+    """Write album_key and per-language titles for one seeded gallery photo."""
+    album = photo_album_key(legacy_title)
+    if album is None:
+        return
+    english_title = translated_photo_album_title(album, "en")
+    item.album_key = album
+    item.title = english_title
+    if item.url != "/assets/bg-hero.jpg":
+        item.alt_text = english_title
+        item.caption = english_title
+    for lang in PHOTO_CATALOG_LANGS:
+        album_title = translated_photo_album_title(album, lang)
+        translation_result = await session.exec(
+            select(MediaItemTranslation).where(
+                MediaItemTranslation.media_item_id == item.id,
+                MediaItemTranslation.lang == lang,
+            )
+        )
+        translation = translation_result.first()
+        if translation is None:
+            translation = MediaItemTranslation(media_item_id=item.id, lang=lang)
+        translation.title = album_title
+        if item.url == "/assets/bg-hero.jpg":
+            translation.alt_text = item.alt_text
+            translation.caption = None
+        else:
+            translation.alt_text = album_title
+            translation.caption = album_title
+        session.add(translation)
 
 
 async def get_user_by_username(username: str) -> Optional[User]:
@@ -173,6 +315,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "id": release.id,
                     "slug": release.slug,
                     "external_url": release.external_url,
+                    "playback_url": release.playback_url,
                     "cover_url": release.cover_url,
                     "release_date": release.release_date.isoformat() if release.release_date else None,
                     "sort_order": release.sort_order,
@@ -183,7 +326,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
         return items
 
 
-async def list_songs() -> List[dict]:
+async def list_songs(lang: Optional[str] = None) -> List[dict]:
     """Return the public song catalogue in published order."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
@@ -196,9 +339,9 @@ async def list_songs() -> List[dict]:
                 "author": song.author,
                 "year_label": song.year_label,
                 "source_url": song.source_url,
-                "lyrics": song.lyrics,
+                "playback_url": song.playback_url,
                 "duration": song.duration,
-                "recording_credit": song.recording_credit,
+                "recording_credit": localized_song_recording_credit(song, lang),
                 "is_live": song.is_live,
                 "sort_order": song.sort_order,
                 "image_url": song.image_url,
@@ -305,7 +448,11 @@ async def save_media_item(item: MediaItem) -> MediaItem:
 
 async def list_media(media_type: Optional[str] = None, featured_only: bool = False, lang: Optional[str] = None) -> List[dict]:
     async with AsyncSessionLocal() as session:
-        stmt = select(MediaItem).order_by(MediaItem.is_featured.desc(), MediaItem.uploaded_at.desc())
+        stmt = (
+            select(MediaItem)
+            .options(selectinload(MediaItem.translations))
+            .order_by(MediaItem.is_featured.desc(), MediaItem.uploaded_at.desc())
+        )
         if media_type:
             stmt = stmt.where(MediaItem.media_type == media_type)
         if featured_only:
@@ -314,23 +461,38 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
         if catalog_lang:
             stmt = stmt.where((MediaItem.lang == catalog_lang) | (MediaItem.lang.is_(None)))
         result = await session.exec(stmt)
-        return [
-            {
-                "id": item.id,
-                "media_type": item.media_type,
-                "source": item.source,
-                "source_id": item.source_id,
-                "url": item.url,
-                "thumbnail_url": item.thumbnail_url,
-                "title": item.title,
-                "alt_text": item.alt_text,
-                "caption": item.caption,
-                "lang": item.lang,
-                "is_featured": item.is_featured,
-                "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
-            }
-            for item in result.all()
-        ]
+        rows = []
+        for item in result.all():
+            album_title = item.title
+            if item.media_type == "photo" and item.lang is None:
+                photo_title, alt_text, caption = _localized_photo_fields(item, catalog_lang)
+                if item.url in MEDIA_TITLES and featured_only:
+                    title = localized_media_title(item, catalog_lang)
+                    alt_text = title
+                else:
+                    title = photo_title
+            else:
+                title = localized_media_title(item, catalog_lang)
+                alt_text = title
+                caption = localized_media_caption(item, catalog_lang)
+            rows.append(
+                {
+                    "id": item.id,
+                    "media_type": item.media_type,
+                    "source": item.source,
+                    "source_id": item.source_id,
+                    "url": item.url,
+                    "thumbnail_url": item.thumbnail_url,
+                    "title": title,
+                    "alt_text": alt_text,
+                    "caption": caption,
+                    "album_title": album_title,
+                    "lang": item.lang,
+                    "is_featured": item.is_featured,
+                    "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
+                }
+            )
+        return rows
 
 
 async def list_site_links() -> List[dict]:
@@ -484,14 +646,14 @@ def _show(
                 "description": description_ru,
             },
             "de": {
-                "title": title_de or title_en,
+                "title": title_de,
                 "city": "Sankt Petersburg",
-                "description": description_de or description_en,
+                "description": description_de,
             },
             "fr": {
-                "title": title_fr or title_en,
+                "title": title_fr,
                 "city": "Saint-Pétersbourg",
-                "description": description_fr or description_en,
+                "description": description_fr,
             },
         },
     }
@@ -499,10 +661,6 @@ def _show(
 
 LYRICS_ARTICLE_URL = "https://vk.com/@derfmusic-teksty-pesen-derf"
 LIVE_ARCHIVE_URL = "https://vkvideo.ru/@derfmusic/all"
-STUDIO_RECORDING_CREDIT = (
-    "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
-    "and Студия звукозаписи Captain Drake"
-)
 RELEASE_CREDITS = {
     "en": (
         "Recording, mixing, mastering, and distribution: "
@@ -594,7 +752,7 @@ async def seed_default_content() -> None:
             "year_label": "2015",
             "source_url": LYRICS_ARTICLE_URL,
             "duration": "3:51",
-            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "recording_credit": True,
             "image_url": "/assets/gallery/videos/vk-456239189.jpg",
             "sort_order": 3,
         },
@@ -654,7 +812,7 @@ async def seed_default_content() -> None:
             "year_label": "2014",
             "source_url": LYRICS_ARTICLE_URL,
             "duration": "3:50",
-            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "recording_credit": True,
             "image_url": "/assets/gallery/videos/vk-456239183.jpg",
             "sort_order": 9,
         },
@@ -671,6 +829,7 @@ async def seed_default_content() -> None:
         {
             "slug": "lovets",
             "title": "Ловец",
+            "language": "ru",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
             "image_url": "/assets/gallery/videos/vk-456239187.jpg",
@@ -679,6 +838,7 @@ async def seed_default_content() -> None:
         {
             "slug": "the-flood",
             "title": "The Flood",
+            "language": "en",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
             "image_url": "/assets/gallery/videos/vk-456239184.jpg",
@@ -693,6 +853,8 @@ async def seed_default_content() -> None:
             "2024-02-01T19:00:00",
             source_url="https://vk.com/event224271480",
             image_url="/assets/gallery/videos/yt-m2gLL2wddSQ.jpg",
+            title_de="Solokonzert von D.E.R.F. im ГаражСарай",
+            title_fr="Concert solo de D.E.R.F. au ГаражСарай",
         ),
         _show(
             "Concert by D.E.R.F. at ГаражСарай",
@@ -701,6 +863,8 @@ async def seed_default_content() -> None:
             "2024-05-25T19:00:00",
             source_url="http://www.heavymusic.ru/article/1009/",
             image_url="/assets/gallery/photos/457239057.jpg",
+            title_de="Konzert von D.E.R.F. im ГаражСарай",
+            title_fr="Concert de D.E.R.F. au ГаражСарай",
         ),
         _show(
             "D.E.R.F. at JamFest in Money Honey",
@@ -709,6 +873,8 @@ async def seed_default_content() -> None:
             "2024-10-27T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239075",
             image_url="/assets/gallery/videos/vk-456239075.jpg",
+            title_de="D.E.R.F. beim JamFest im Money Honey",
+            title_fr="D.E.R.F. au JamFest à Money Honey",
         ),
         _show(
             "Concert by D.E.R.F. at Fish Fabrique Nouvelle",
@@ -717,6 +883,8 @@ async def seed_default_content() -> None:
             "2024-11-17T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239098",
             image_url="/assets/gallery/videos/vk-456239098.jpg",
+            title_de="Solokonzert von D.E.R.F. im Fish Fabrique Nouvelle",
+            title_fr="Concert solo de D.E.R.F. au Fish Fabrique Nouvelle",
         ),
         _show(
             "D.E.R.F. in Money Honey",
@@ -725,6 +893,8 @@ async def seed_default_content() -> None:
             "2024-12-15T19:30:00",
             source_url="http://www.heavymusic.ru/article/1009/",
             image_url="/assets/gallery/photos/457239271.jpg",
+            title_de="D.E.R.F. im Money Honey",
+            title_fr="D.E.R.F. au Money Honey",
         ),
         _show(
             "Concert by D.E.R.F. at ГаражСарай",
@@ -733,6 +903,8 @@ async def seed_default_content() -> None:
             "2025-07-13T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239119",
             image_url="/assets/gallery/videos/vk-456239119.jpg",
+            title_de="Konzert von D.E.R.F. im ГаражСарай",
+            title_fr="Concert de D.E.R.F. au ГаражСарай",
         ),
         _show(
             "D.E.R.F. in Money Honey",
@@ -741,6 +913,8 @@ async def seed_default_content() -> None:
             "2025-08-24T20:20:00",
             source_url="https://vkvideo.ru/video-211531138_456239124",
             image_url="/assets/gallery/videos/vk-456239124.jpg",
+            title_de="D.E.R.F. im Money Honey",
+            title_fr="D.E.R.F. au Money Honey",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest 3.0",
@@ -749,6 +923,8 @@ async def seed_default_content() -> None:
             "2025-10-01T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239128",
             image_url="/assets/gallery/videos/vk-456239128.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest 3.0",
+            title_fr="D.E.R.F. à l'Underground Metal Fest 3.0",
         ),
         _show(
             "D.E.R.F. at Jam Fest in Money Honey",
@@ -757,6 +933,8 @@ async def seed_default_content() -> None:
             "2025-10-26T20:20:00",
             source_url="https://vkvideo.ru/video-211531138_456239142",
             image_url="/assets/gallery/videos/vk-456239142.jpg",
+            title_de="D.E.R.F. beim Jam Fest im Money Honey",
+            title_fr="D.E.R.F. au Jam Fest à Money Honey",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest IV",
@@ -765,6 +943,8 @@ async def seed_default_content() -> None:
             "2025-12-04T18:30:00",
             source_url="https://vkvideo.ru/video-211531138_456239147",
             image_url="/assets/gallery/videos/vk-456239147.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest IV",
+            title_fr="D.E.R.F. à l'Underground Metal Fest IV",
         ),
         _show(
             "D.E.R.F. at Underground Rock SPB Fest",
@@ -773,6 +953,8 @@ async def seed_default_content() -> None:
             "2026-01-03T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239154",
             image_url="/assets/gallery/videos/vk-456239154.jpg",
+            title_de="D.E.R.F. beim Underground Rock SPB Fest",
+            title_fr="D.E.R.F. à l'Underground Rock SPB Fest",
         ),
         _show(
             "D.E.R.F. at Jam Fest in Money Honey",
@@ -781,6 +963,8 @@ async def seed_default_content() -> None:
             "2026-01-25T20:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239158",
             image_url="/assets/gallery/videos/vk-456239158.jpg",
+            title_de="D.E.R.F. beim Jam Fest im Money Honey",
+            title_fr="D.E.R.F. au Jam Fest à Money Honey",
         ),
         _show(
             "D.E.R.F. at Underground Rock SPB Fest 3",
@@ -789,6 +973,8 @@ async def seed_default_content() -> None:
             "2026-03-26T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239166",
             image_url="/assets/gallery/videos/vk-456239166.jpg",
+            title_de="D.E.R.F. beim Underground Rock SPB Fest 3",
+            title_fr="D.E.R.F. à l'Underground Rock SPB Fest 3",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest VI",
@@ -797,6 +983,8 @@ async def seed_default_content() -> None:
             "2026-05-01T18:00:00",
             source_url="https://vk.com/wall-211531138_368",
             image_url="/assets/gallery/photos/457239503.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest VI",
+            title_fr="D.E.R.F. à l'Underground Metal Fest VI",
         ),
         _show(
             "D.E.R.F. at Wolfram Fest",
@@ -805,14 +993,18 @@ async def seed_default_content() -> None:
             "2026-07-19T19:00:00",
             source_url="https://vk.com/wall-211531138_379",
             image_url="/assets/gallery/photos/457239508.jpg",
+            title_de="D.E.R.F. beim Wolfram Fest",
+            title_fr="D.E.R.F. au Wolfram Fest",
         ),
         _show(
             "D.E.R.F. at Страсть Фест",
             "D.E.R.F. на Страсть Фест",
-            "Ионотека",
+            "Страсть Фест",
             "2026-08-21T17:00:00",
             source_url="https://vk.com/wall-211531138_386",
             image_url="/assets/gallery/videos/vk-456239181.jpg",
+            title_de="D.E.R.F. beim Страсть Фест",
+            title_fr="D.E.R.F. au Страсть Фест",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest XI",
@@ -821,6 +1013,8 @@ async def seed_default_content() -> None:
             "2026-11-15T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239191",
             image_url="/assets/gallery/videos/vk-456239191.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest XI",
+            title_fr="D.E.R.F. à l'Underground Metal Fest XI",
         ),
         _show(
             "D.E.R.F. at Свежесть Фест, day 1",
@@ -857,7 +1051,7 @@ async def seed_default_content() -> None:
             description_fr=(
                 "D.E.R.F. jouent le premier jour du festival Свежесть Фест "
                 "au Fish Fabrique Craft & Music Bar, Pouchkinskaïa 10Zh. "
-                "L'entrée se fait par l'arche du perspective Ligovski, 53. "
+                "L'entrée se fait par l'arche de la perspective Ligovski, 53. "
                 "Formation : Алексей Добров — guitare, chant, chansons ; "
                 "Андрей Филиппов — basse, chant, chansons ; "
                 "Стас Назаров — batterie, chœurs."
@@ -880,6 +1074,20 @@ async def seed_default_content() -> None:
                 "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
                 "Strained to Break, Karburator klub и Second Try. "
                 "Вход — 400 рублей для подписчиков Underground Rock SPB."
+            ),
+            title_de="D.E.R.F. beim Underground Metal Fest XII",
+            title_fr="D.E.R.F. à l'Underground Metal Fest XII",
+            description_de=(
+                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ионотека "
+                "mit синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
+                "Karburator klub und Second Try. "
+                "Der Eintritt beträgt 400 Rubel für Abonnenten von Underground Rock SPB."
+            ),
+            description_fr=(
+                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ионотека "
+                "avec синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
+                "Karburator klub et Second Try. "
+                "L'entrée coûte 400 roubles pour les abonnés d'Underground Rock SPB."
             ),
         ),
     ]
@@ -983,6 +1191,7 @@ async def seed_default_content() -> None:
                 await session.commit()
                 await session.refresh(release)
             release.external_url = seed["external_url"]
+            release.playback_url = RELEASE_PLAYBACK_URLS.get(seed["slug"])
             release.cover_url = seed["cover_url"]
             release.release_date = release_date
             release.sort_order = seed["sort_order"]
@@ -1013,9 +1222,12 @@ async def seed_default_content() -> None:
             song.author = seed.get("author")
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
-            song.lyrics = PUBLISHED_SONG_LYRICS.get(seed["slug"])
+            song.playback_url = _song_playback_url(seed)
             song.duration = seed.get("duration")
-            song.recording_credit = seed.get("recording_credit")
+            if seed.get("recording_credit"):
+                song.recording_credit = SONG_RECORDING_CREDITS["en"]
+            else:
+                song.recording_credit = None
             song.is_live = seed.get("is_live", False)
             song.sort_order = seed["sort_order"]
             song.image_url = seed.get("image_url")
@@ -1096,7 +1308,7 @@ async def seed_default_content() -> None:
                 translation = tr_result.first()
                 if not translation:
                     translation = EventTranslation(event_id=event.id, lang=lang)
-                translation.title = fields.get("title") or seed["title"]
+                translation.title = fields.get("title")
                 translation.description = fields.get("description")
                 translation.city = fields.get("city")
                 session.add(translation)
@@ -1169,9 +1381,12 @@ async def seed_default_content() -> None:
         for seed in MEDIA_SEED:
             item = existing_by_url.get(seed["url"])
             if item is None:
-                item = MediaItem(**seed)
+                item = MediaItem(**{key: value for key, value in seed.items() if key not in {"captions", "titles"}})
                 session.add(item)
                 existing_by_url[seed["url"]] = item
+                await session.flush()
+                if item.media_type == "photo" and seed.get("lang") is None:
+                    await _sync_photo_album_translations(session, item, seed["title"])
                 continue
             item.media_type = seed["media_type"]
             item.source = seed["source"]
@@ -1183,6 +1398,9 @@ async def seed_default_content() -> None:
             item.lang = seed["lang"]
             item.is_featured = seed["is_featured"]
             session.add(item)
+            await session.flush()
+            if item.media_type == "photo" and seed.get("lang") is None:
+                await _sync_photo_album_translations(session, item, seed["title"])
         await session.commit()
 
         for seed in site_link_seed:

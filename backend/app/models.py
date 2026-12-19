@@ -8,6 +8,7 @@ class Release(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     slug: str = Field(index=True, unique=True)
     external_url: Optional[str] = Field(default=None, index=True)
+    playback_url: Optional[str] = None
     cover_url: Optional[str] = None
     release_date: Optional[datetime] = Field(default=None, index=True)
     sort_order: int = Field(default=0, index=True)
@@ -28,9 +29,9 @@ class ReleaseTranslation(SQLModel, table=True):
 class Song(SQLModel, table=True):
     """One published song in the public catalogue.
 
-    Titles stay as the band published them. Studio songs keep the published
-    lyric text in `lyrics`. `source_url` remains a credit for the VK article
-    or the VK Video archive.
+    Titles stay as the band published them. `source_url` points at the VK
+    lyric article or, for a live song, at the VK Video archive. The lyric
+    text itself stays on that published article.
     """
 
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -40,7 +41,7 @@ class Song(SQLModel, table=True):
     author: Optional[str] = None
     year_label: Optional[str] = None
     source_url: Optional[str] = None
-    lyrics: Optional[str] = None
+    playback_url: Optional[str] = None
     duration: Optional[str] = None
     recording_credit: Optional[str] = None
     is_live: bool = Field(default=False, index=True)
@@ -81,9 +82,21 @@ class MediaItem(SQLModel, table=True):
     title: Optional[str] = None
     alt_text: Optional[str] = None
     caption: Optional[str] = None
+    album_key: Optional[str] = Field(default=None, index=True)
     lang: Optional[str] = Field(default=None, index=True)
     is_featured: bool = Field(default=False, index=True)
     uploaded_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+    translations: List["MediaItemTranslation"] = Relationship(back_populates="media_item")
+
+
+class MediaItemTranslation(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    media_item_id: int = Field(foreign_key="mediaitem.id", index=True)
+    lang: str = Field(index=True)
+    title: Optional[str] = None
+    alt_text: Optional[str] = None
+    caption: Optional[str] = None
+    media_item: Optional[MediaItem] = Relationship(back_populates="translations")
 
 
 class PressItem(SQLModel, table=True):

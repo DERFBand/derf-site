@@ -1,16 +1,23 @@
 import fs from 'fs'
 import path from 'path'
 
-import { categoryLabel, SONGS, songLanguageLabel } from '../lib/catalog'
+import { categoryLabel, formatSongLanguages, SONGS } from '../lib/catalog'
 
 const labels = {
   'categories.article': 'Article',
   'categories.video_archive': 'Video archive',
   'categories.photo': 'Photo',
-  'songs.language.ru': 'Русский',
-  'songs.mixed': 'Deutsch, English, Русский and Français',
+  'music.languages.ru': 'Russisch',
+  'music.languages.en': 'Englisch',
+  'music.languages.de': 'Deutsch',
+  'music.languages.fr': 'Französisch',
 }
-const t = (key) => labels[key] || key
+const t = (key, options) => {
+  if (key === 'music.languageSections') {
+    return `${options.primary}, mit Abschnitten auf ${options.rest} im selben Song`
+  }
+  return labels[key] || key
+}
 
 describe('catalog labels', () => {
   it('translates stored category codes', () => {
@@ -28,17 +35,50 @@ describe('catalog labels', () => {
       'Vollständig',
       'Schmerz',
     ])
-    expect(songLanguageLabel(t, 'ru')).toBe('Русский')
-    expect(songLanguageLabel(t, 'mixed')).toBe('Deutsch, English, Русский and Français')
+    expect(formatSongLanguages('ru', t, 'de')).toBe('Russisch')
+    expect(formatSongLanguages('de,fr,en,ru', t, 'de')).toContain('Deutsch')
+    expect(formatSongLanguages('de,fr,en,ru', t, 'de')).toContain('Russisch')
+  })
+
+  it('names catalogue language codes with the Russian music dictionary', () => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales/ru/common.json'), 'utf8'),
+    )
+    const ruT = (key, options) => {
+      const value = key.split('.').reduce((node, part) => node?.[part], dictionary)
+      if (key === 'music.languageSections' && options) {
+        return value
+          .replace('{{primary}}', options.primary)
+          .replace('{{rest}}', options.rest)
+      }
+      return value || key
+    }
+    expect(formatSongLanguages('de', ruT, 'ru')).toBe('Немецкий')
+    expect(formatSongLanguages('en', ruT, 'ru')).toBe('Английский')
+    expect(formatSongLanguages('ru', ruT, 'ru')).toBe('Русский')
   })
 })
 
 describe('locale dictionaries', () => {
   const locales = ['de', 'en-GB', 'ru', 'fr']
+  const loginSubtitles = {
+    de: 'Melden Sie sich mit Ihrem Konto an.',
+    'en-GB': 'Sign in with your account.',
+    ru: 'Войдите в свою учётную запись.',
+    fr: 'Connectez-vous avec votre compte.',
+  }
+  const visitSummary = {
+    de: /Besuch/i,
+    'en-GB': /visit summary/i,
+    ru: /сводк/i,
+    fr: /visite/i,
+  }
+  const read = (locale) => JSON.parse(
+    fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+  )
 
   it.each(locales)('ships a %s dictionary with loading and failure copy', (locale) => {
-    const file = path.join(__dirname, '../../public/locales', locale, 'common.json')
-    const dictionary = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const dictionary = read(locale)
     expect(dictionary.status.loading).toBeTruthy()
     expect(dictionary.status.failed).toBeTruthy()
     expect(dictionary.hero.body).toMatch(/Deutsch/)
@@ -46,25 +86,134 @@ describe('locale dictionaries', () => {
     expect(dictionary.hero.body).not.toMatch(/heavy rock|rock lourd/i)
   })
 
-  it('calls the Russian phrase тяжёлый рок hard rock in the other languages', () => {
-    const read = (locale) => JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+  it('names each media filter empty state without reusing the whole-catalog line', () => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales/en-GB/common.json'), 'utf8'),
     )
+    expect(dictionary.empty.media).toBeTruthy()
+    expect(dictionary.empty.photos).toBeTruthy()
+    expect(dictionary.empty.videos).toBeTruthy()
+    expect(dictionary.empty.audio).toBeTruthy()
+    expect(dictionary.empty.photos).not.toBe(dictionary.empty.media)
+    expect(dictionary.empty.videos).not.toBe(dictionary.empty.media)
+    expect(dictionary.empty.audio).not.toBe(dictionary.empty.media)
+    expect(dictionary.empty.photos).toBe('There are no photos.')
+    expect(dictionary.empty.videos).toBe('There are no videos.')
+    expect(dictionary.empty.audio).toBe('There are no audio recordings.')
+    expect(dictionary.empty.media).toBe('There is no media yet.')
+  })
+
+  it('calls the Russian phrase тяжёлый рок hard rock in the other languages', () => {
     expect(read('ru').hero.body).toContain('Тяжёлый рок')
     expect(read('en-GB').hero.body).toContain('Hard rock')
     expect(read('de').hero.body).toContain('Hard Rock')
     expect(read('fr').hero.body).toContain('Hard rock')
   })
 
-  it('keeps the Russian copy defects named in the language issues', () => {
-    const dictionary = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales/ru/common.json'), 'utf8'),
-    )
+  it.each(locales)('ships a %s about section with the lineup and Maria Nazarova', (locale) => {
+    const dictionary = read(locale)
+    expect(dictionary.about.body).toMatch(/D\.E\.R\.F\./)
+    expect(dictionary.about.alexey).toBeTruthy()
+    expect(dictionary.about.stanislav).toBeTruthy()
+    expect(dictionary.about.andrey).toBeTruthy()
+    expect(dictionary.about.contactPerson).toBeTruthy()
+    expect(dictionary.about.email).toBeUndefined()
+  })
+
+  it.each(locales)('ships a %s translated press kind for articles and interviews', (locale) => {
+    const dictionary = read(locale)
+    expect(dictionary.press.kinds.article).toBeTruthy()
+    expect(dictionary.press.kinds.interview).toBeTruthy()
+    expect(dictionary.press.kinds.article).not.toBe('article')
+    expect(dictionary.press.kinds.interview).not.toBe('interview')
+  })
+
+  it('names Maria Nazarova in English and Мария Назарова in Russian', () => {
+    expect(read('en-GB').about.contactPerson).toBe('Maria Nazarova')
+    expect(read('ru').about.contactPerson).toBe('Мария Назарова')
+  })
+
+  it('keeps the corrected Russian copy from the language issues', () => {
+    const dictionary = read('ru')
     expect(dictionary.hero.body).toContain('об отчаянии')
     expect(dictionary.hero.body).toContain('хеви')
     expect(dictionary.hero.secondaryCta).not.toMatch(/Смотреть/)
     expect(dictionary.auth.subtitle).not.toMatch(/JWT/)
     expect(dictionary.sections.latestRelease).toBe('Новый релиз')
     expect(dictionary.empty.events).toContain('Концерт')
+    expect(dictionary.pages.login).toBe(dictionary.nav.login)
+    expect(dictionary.actions.signUp).toBe('Зарегистрироваться')
+    expect(dictionary.empty.releases).toBe('Релизов пока нет.')
+    expect(dictionary.actions.openLink).toBe('Читать')
+  })
+
+  it('keeps the English empty states and press action off database words', () => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales/en-GB/common.json'), 'utf8'),
+    )
+    expect(dictionary.empty.events).toMatch(/show/i)
+    expect(dictionary.empty.events).not.toMatch(/found/i)
+    expect(dictionary.empty.media).not.toMatch(/items/i)
+    expect(dictionary.empty.press).not.toMatch(/items/i)
+    expect(dictionary.actions.openLink).toBe('Read')
+  })
+
+  it('puts a French space before double punctuation and keeps English free of that space', () => {
+    const read = (locale) => JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    const values = (node) => {
+      if (typeof node === 'string') return [node]
+      if (node && typeof node === 'object') return Object.values(node).flatMap(values)
+      return []
+    }
+    for (const text of values(read('fr'))) {
+      expect(text).not.toMatch(/[^ \u00a0\u202f][:;!?]/)
+    }
+    expect(values(read('en-GB')).some((text) => / [:;!?]/.test(text))).toBe(false)
+  })
+
+  it('keeps Russian and English interface copy aligned', () => {
+    const russian = read('ru')
+    const english = read('en-GB')
+
+    expect(russian.sections.featuredMedia).toBe('Избранные материалы')
+    expect(russian.hero.body).toContain('классический хеви, дум, трэш, индастриал и готик')
+    expect(russian.hero.body).not.toMatch(/heavy metal|doom|thrash|industrial|gothic/i)
+    expect(russian.empty.events).toBe('Концерты пока не запланированы.')
+    expect(english.empty.events).toBe('No shows are scheduled.')
+    expect(russian.sections.pressHighlights).toBe('Главное из прессы')
+    expect(russian.sections.pressHighlights).not.toBe(russian.sections.press)
+    expect(english.sections.pressHighlights).toBe('Press highlights')
+    expect(russian.nav.chat).toBe('Живой чат')
+    expect(russian.sections.chat).toBe('Живой чат')
+    expect(english.nav.chat).toBe('Live chat')
+    expect(english.hero.body.toLowerCase().split('heavy metal').length - 1).toBe(1)
+    expect(russian.fallback.media).toBe('Медиа')
+    expect(english.fallback.media).toBe('Media')
+    expect(russian.meta.suffix).toBe('Официальный сайт')
+    expect(english.meta.suffix).toBe('Official')
+    expect(russian.meta.description).toBe('D.E.R.F. — официальный сайт группы')
+    expect(english.meta.description).toBe('D.E.R.F. official band website')
+    expect(russian.footer.copyright).toBe('© {{year}} {{brand}} Все права защищены.')
+    expect(english.footer.copyright).toBe('© {{year}} {{brand}} All rights reserved.')
+  })
+
+  it.each(locales)('prints one copyright line with the year and band name in %s', (locale) => {
+    const dictionary = read(locale)
+    const line = dictionary.footer.copyright
+      .replace('{{year}}', '2026')
+      .replace('{{brand}}', dictionary.brand)
+    expect(dictionary.brand).toBe('D.E.R.F.')
+    expect(line).toMatch(/^© 2026 D\.E\.R\.F\./)
+    expect(line).toContain(dictionary.footer.rights)
+  })
+
+  it.each(locales)('keeps the %s login subtitle about the account, not the visit summary', (locale) => {
+    const dictionary = read(locale)
+    expect(dictionary.auth.subtitle).toBe(loginSubtitles[locale])
+    expect(dictionary.stats.loginRequired).toMatch(visitSummary[locale])
+    expect(dictionary.chat.signInToPost).toBeTruthy()
+    expect(dictionary.chat.signInToPost).not.toMatch(visitSummary[locale])
   })
 })

@@ -14,6 +14,11 @@ import { buildPageTitle } from '../lib/pageTitle'
 import { groupVideos } from '../lib/videoGroups'
 
 const PAGE_SIZE = 24
+const EMPTY_LABEL_BY_FILTER = {
+  photo: 'empty.photos',
+  video: 'empty.videos',
+  audio: 'empty.audio',
+}
 
 function groupTitle(group, t) {
   if (group.kind === 'rehearsal') {
@@ -92,6 +97,15 @@ export default function Media() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
+
+  useEffect(() => {
+    if (!router.isReady) return
+    const albumQuery = router.query.album
+    if (typeof albumQuery === 'string' && albumQuery.startsWith('album:')) {
+      setAlbum(albumQuery)
+      setFilter('photo')
+    }
+  }, [router.isReady, router.query.album])
 
   useEffect(() => {
     let cancelled = false
@@ -237,7 +251,11 @@ export default function Media() {
         <div className="mt-8 space-y-10">
           {shown.map((group) => (
             <section key={`${group.key}-${group.items[0]?.id ?? 'empty'}`}>
-              {group.title ? <h2 className="mb-4 text-2xl font-semibold text-white">{group.title}</h2> : null}
+              {group.title ? (
+                <h2 className="mb-4 text-2xl font-semibold text-white">
+                  {group.key?.startsWith('album:') ? (group.items[0]?.title || group.title) : group.title}
+                </h2>
+              ) : null}
               <MediaGrid items={group.items} />
             </section>
           ))}
@@ -247,7 +265,7 @@ export default function Media() {
             empty={!filteredCount}
             loadingLabel={t('status.loading')}
             failedLabel={t('status.failed')}
-            emptyLabel={t('empty.media')}
+            emptyLabel={t(EMPTY_LABEL_BY_FILTER[filter] || 'empty.media')}
           />
           {visibleCount < filteredCount ? (
             <button

@@ -1,9 +1,18 @@
+jest.mock('next/head', () => ({
+  __esModule: true,
+  default: ({ children }) => children,
+}))
+
 jest.mock('next/router', () => ({
   useRouter: () => ({ locale: 'ru', query: { id: '18' }, isReady: true }),
 }))
 
 jest.mock('next-i18next', () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { language: 'ru' } }),
+}))
+
+jest.mock('next-i18next/serverSideTranslations', () => ({
+  serverSideTranslations: jest.fn(async () => ({ _nextI18Next: { initialLocale: 'ru' } })),
 }))
 
 jest.mock('../context/SiteSettingsContext', () => ({
@@ -14,42 +23,102 @@ jest.mock('../lib/contentApi', () => ({
   fetchEvents: jest.fn(),
 }))
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 
-import ShowDetails from '../pages/shows/[id]'
+import ShowDetails, { getServerSideProps } from '../pages/shows/[id]'
 import { fetchEvents } from '../lib/contentApi'
+
+const concert = {
+  id: 18,
+  title: 'Свежесть Фест',
+  venue: 'Fish Fabrique Craft & Music Bar',
+  city: 'Санкт-Петербург',
+  start_at: '2026-12-19T19:00:00',
+  ticket_url: 'https://vk.cc/d0pF1t',
+  description: 'Вход через арку на Лиговском проспекте, 53.',
+}
 
 describe('show details', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    document.querySelectorAll('title').forEach((node) => node.remove())
   })
 
-  it('shows the concert information opened from the upcoming list', async () => {
-    fetchEvents.mockResolvedValueOnce([
-      {
-        id: 18,
-        title: 'Свежесть Фест',
-        venue: 'Fish Fabrique Craft & Music Bar',
-        city: 'Санкт-Петербург',
-        start_at: '2026-12-19T19:00:00',
-        ticket_url: 'https://vk.cc/d0pF1t',
-        description: 'Вход через арку на Лиговском проспекте, 53.',
-      },
-    ])
+  function pageTitle() {
+    return document.querySelector('title')?.textContent ?? ''
+  }
 
-    render(<ShowDetails />)
+  it('shows the concert information opened from the upcoming list', () => {
+    render(<ShowDetails event={concert} failed={false} />)
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Свежесть Фест' })).toBeInTheDocument())
-    expect(fetchEvents).toHaveBeenCalledWith('ru')
+    expect(screen.getByRole('heading', { name: 'Свежесть Фест' })).toBeInTheDocument()
+    expect(screen.getByText('19 декабря 2026 г. в 19:00')).toBeInTheDocument()
     expect(screen.getByText('Fish Fabrique Craft & Music Bar · Санкт-Петербург')).toBeInTheDocument()
     expect(screen.getByText('Вход через арку на Лиговском проспекте, 53.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
+    expect(pageTitle()).toBe('Свежесть Фест — D.E.R.F.')
   })
 
-  it('says when the concert is not in the list', async () => {
-    fetchEvents.mockResolvedValueOnce([])
-    render(<ShowDetails />)
-    await waitFor(() => expect(screen.getByText('shows.missing')).toBeInTheDocument())
+  it('keeps the list title when the concert is not in the catalogue', () => {
+    render(<ShowDetails event={null} failed={false} />)
+
+    expect(screen.getByText('shows.missing')).toBeInTheDocument()
+    expect(pageTitle()).toBe('sections.shows — D.E.R.F.')
+  })
+
+  it('says when the concert list could not be loaded', () => {
+    render(<ShowDetails event={null} failed />)
+
+    expect(screen.getByText('status.failed')).toBeInTheDocument()
+    expect(screen.queryByText('shows.missing')).not.toBeInTheDocument()
+    expect(pageTitle()).toBe('sections.shows — D.E.R.F.')
+  })
+})
+
+describe('show details server props', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('loads the concert named by the path before the page renders', async () => {
+    fetchEvents.mockResolvedValueOnce([concert, { id: 13, title: 'Other show' }])
+
+    await expect(getServerSideProps({ params: { id: '18' }, locale: 'ru' })).resolves.toEqual({
+      props: {
+        event: concert,
+        failed: false,
+        _nextI18Next: { initialLocale: 'ru' },
+      },
+    })
+    expect(fetchEvents).toHaveBeenCalledWith('ru')
+  })
+
+  it('returns not found when the path id is not in the list', async () => {
+    fetchEvents.mockResolvedValueOnce([{ id: 13, title: 'Other show' }])
+
+    await expect(getServerSideProps({ params: { id: '9999' }, locale: 'en-GB' })).resolves.toEqual({
+      notFound: true,
+    })
+    expect(fetchEvents).toHaveBeenCalledWith('en')
+  })
+
+  it('marks the load as failed when the concert list cannot be read', async () => {
+    fetchEvents.mockRejectedValueOnce(new Error('unavailable'))
+
+    await expect(getServerSideProps({ params: { id: '18' }, locale: 'ru' })).resolves.toEqual({
+      props: {
+        event: null,
+        failed: true,
+        _nextI18Next: { initialLocale: 'ru' },
+      },
+    })
+  })
+
+  it('refuses a path that is not a concert id', async () => {
+    await expect(getServerSideProps({ params: { id: 'fest' }, locale: 'ru' })).resolves.toEqual({
+      notFound: true,
+    })
+    expect(fetchEvents).not.toHaveBeenCalled()
   })
 })

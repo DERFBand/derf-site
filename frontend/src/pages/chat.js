@@ -8,15 +8,15 @@ import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { LIVE_CHAT_ROOM, chatSocketUrl, fetchChatMessages, sendChatMessage } from '../lib/chatApi'
 import { getStoredToken } from '../lib/api'
-import { DEFAULT_LOCALE } from '../lib/locale'
+import { DEFAULT_LOCALE, formatLocaleDate } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function formatDate(value, locale) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat(locale, {
+  return formatLocaleDate(value, locale, {
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(value))
+    hourCycle: 'h23',
+  })
 }
 
 export default function Chat() {
@@ -28,7 +28,7 @@ export default function Chat() {
   const [connected, setConnected] = useState(false)
   const [sending, setSending] = useState(false)
   const socketRef = useRef(null)
-  const locale = i18n.language || 'en'
+  const locale = i18n.language || DEFAULT_LOCALE
 
   useEffect(() => {
     let cancelled = false
@@ -105,10 +105,11 @@ export default function Chat() {
     <>
       <Head>
         <title>{buildPageTitle(t('pages.chat'), siteName)}</title>
+        <meta name="robots" content="noindex" />
       </Head>
 
       <section className="mx-auto max-w-3xl px-4 py-12 md:px-6">
-        <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.chat')}</div>
+        <div className="text-xs text-zinc-500">{t('sections.chat')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('pages.chat')}</h1>
         <p className="mt-3 text-sm text-zinc-500">{connected ? t('chat.connected') : t('chat.polling')}</p>
 
@@ -118,7 +119,7 @@ export default function Chat() {
             <article key={message.id} className="rounded-2xl border border-white/8 bg-black/20 p-4">
               <p className="text-sm leading-6 text-zinc-200">{message.content}</p>
               {message.sent_at ? (
-                <div className="mt-2 text-xs uppercase tracking-[0.22em] text-zinc-500">
+                <div className="mt-2 text-xs text-zinc-500">
                   {formatDate(message.sent_at, locale)}
                 </div>
               ) : null}

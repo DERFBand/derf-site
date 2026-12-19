@@ -184,6 +184,10 @@ function albumTitle(item) {
   return item?.album_title || item?.title || item?.alt_text || ''
 }
 
+function albumDisplayTitle(item) {
+  return item?.title || item?.album_title || item?.alt_text || ''
+}
+
 export function sortMedia(items = []) {
   return [...items].sort((left, right) => {
     const leftDate = mediaDate(left)
@@ -202,22 +206,22 @@ export function sortMedia(items = []) {
 export function groupMediaByAlbum(items = []) {
   const groups = []
   for (const item of items) {
-    const title = albumTitle(item)
+    const key = albumTitle(item)
     const last = groups[groups.length - 1]
-    if (last && last.title === title) last.items.push(item)
-    else groups.push({ title, items: [item] })
+    if (last && last.key === key) last.items.push(item)
+    else groups.push({ key, title: albumDisplayTitle(item), items: [item] })
   }
   return groups
 }
 
-export function albumTitles(items = []) {
+export function albumChips(items = []) {
   const seen = new Set()
-  const titles = []
+  const chips = []
   for (const item of sortMedia(items)) {
-    const title = albumTitle(item)
-    if (!title || seen.has(title)) continue
-    seen.add(title)
-    titles.push(title)
+    const key = albumTitle(item)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    chips.push({ key, title: albumDisplayTitle(item) })
   }
-  return titles
+  return chips
 }

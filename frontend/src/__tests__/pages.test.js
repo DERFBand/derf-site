@@ -72,7 +72,10 @@ describe('pages data loading', () => {
     expect(screen.getByText('about.stanislav')).toBeInTheDocument()
     expect(screen.getByText('about.andrey')).toBeInTheDocument()
     expect(screen.getByText('about.contactPerson')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'about.email' })).toHaveAttribute('href', 'mailto:about.email')
+    expect(screen.getByRole('link', { name: 'D.E.R.F.Metal.Band@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:D.E.R.F.Metal.Band@gmail.com',
+    )
   })
 
   it('loads and renders music', async () => {
@@ -121,6 +124,8 @@ describe('pages data loading', () => {
     expect(screen.getAllByText(/music\.authors\.alexeyDobrov/).length).toBeGreaterThan(0)
     expect(screen.getByText(/2014/)).toBeInTheDocument()
     expect(screen.getByText(/3:50/)).toBeInTheDocument()
+    expect(screen.getByText('music.recordingCredit')).toBeInTheDocument()
+    expect(screen.getAllByText('music.recordingCredit')).toHaveLength(1)
     expect(screen.getAllByText('music.lyricsTitle')).toHaveLength(2)
     expect(screen.getByText(/Du glaubst mich vollständig/)).toBeInTheDocument()
     expect(screen.getByText(/Ich habe Schmerz/)).toBeInTheDocument()

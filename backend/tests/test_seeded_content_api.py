@@ -801,10 +801,15 @@ def test_releases_carry_public_credits(client):
 
     english_media = client.get("/api/v1/media/list", params={"lang": "en"}).json()
     russian_media = client.get("/api/v1/media/list", params={"lang": "ru"}).json()
+    german_media = client.get("/api/v1/media/list", params={"lang": "de"}).json()
+    french_media = client.get("/api/v1/media/list", params={"lang": "fr"}).json()
     english_videos = {item["url"]: item for item in english_media if item["media_type"] == "video"}
     russian_videos = {item["url"]: item for item in russian_media if item["media_type"] == "video"}
+    german_videos = {item["url"]: item for item in german_media if item["media_type"] == "video"}
+    french_videos = {item["url"]: item for item in french_media if item["media_type"] == "video"}
     schmerz = "https://vkvideo.ru/video-211531138_456239124"
     save_your_life = "https://vkvideo.ru/video-211531138_456239119"
+    hideout_money_honey = "https://vkvideo.ru/video-211531138_456239126"
     assert schmerz in english_videos
     assert save_your_life in english_videos
     assert schmerz in russian_videos
@@ -812,8 +817,20 @@ def test_releases_carry_public_credits(client):
     assert "Pavel Fominenko" in english_videos[schmerz]["caption"]
     assert "Viktor Levchenko" in english_videos[schmerz]["caption"]
     assert "Viktor Levchenko" in english_videos[save_your_life]["caption"]
+    assert "Павел Фоминенко" not in english_videos[schmerz]["caption"]
+    assert "Виктор Левченко" not in english_videos[save_your_life]["caption"]
     assert "Павел Фоминенко" in russian_videos[schmerz]["caption"]
     assert "Виктор Левченко" in russian_videos[save_your_life]["caption"]
+    assert "Pavel Fominenko" not in russian_videos[schmerz]["caption"]
+    assert "Gefilmt von Pavel Fominenko" in german_videos[schmerz]["caption"]
+    assert "Filmé par Pavel Fominenko" in french_videos[schmerz]["caption"]
+    assert "Pavel Fominenko" not in english_videos[hideout_money_honey]["caption"]
+    untranslated = {
+        item["url"]: item
+        for item in client.get("/api/v1/media/list").json()
+        if item["media_type"] == "video"
+    }
+    assert untranslated[schmerz]["caption"] == english_videos[schmerz]["caption"]
     assert english_videos[schmerz]["is_featured"] is False
     assert english_videos[save_your_life]["is_featured"] is False
 

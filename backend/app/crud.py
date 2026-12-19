@@ -26,6 +26,11 @@ from app.song_lyrics import PUBLISHED_SONG_LYRICS
 
 
 CATALOG_LANGS = ("de", "en", "ru", "fr")
+MEDIA_CAPTIONS = {
+    seed["url"]: seed["captions"]
+    for seed in MEDIA_SEED
+    if seed.get("captions")
+}
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -38,6 +43,19 @@ def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
     if value in CATALOG_LANGS:
         return value
     return value
+
+
+def localized_media_caption(item: MediaItem, lang: Optional[str]) -> Optional[str]:
+    """Return the caption for the requested catalogue language.
+
+    English stays on the stored caption. Other languages come from the seed
+    map when that row has one. Rows without that map keep the stored caption.
+    """
+    captions = MEDIA_CAPTIONS.get(item.url)
+    catalog_lang = normalize_catalog_lang(lang)
+    if captions and catalog_lang in captions:
+        return captions[catalog_lang]
+    return item.caption
 
 
 def _pick_translation(translations: Iterable, lang: Optional[str]):
@@ -323,7 +341,7 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
                 "thumbnail_url": item.thumbnail_url,
                 "title": item.title,
                 "alt_text": item.alt_text,
-                "caption": item.caption,
+                "caption": localized_media_caption(item, catalog_lang),
                 "lang": item.lang,
                 "is_featured": item.is_featured,
                 "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
@@ -1147,7 +1165,7 @@ async def seed_default_content() -> None:
         for seed in MEDIA_SEED:
             item = existing_by_url.get(seed["url"])
             if item is None:
-                item = MediaItem(**seed)
+                item = MediaItem(**{key: value for key, value in seed.items() if key != "captions"})
                 session.add(item)
                 existing_by_url[seed["url"]] = item
                 continue

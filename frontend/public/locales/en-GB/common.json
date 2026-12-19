@@ -74,7 +74,6 @@
     "signInToPost": "Sign in to start a thread or reply.",
     "createFailed": "The thread could not be created.",
     "replyFailed": "The reply could not be posted.",
-    "fromVk": "Imported from VK",
     "source": "Original post on VK",
     "replyTo": "Reply to {{name}}",
     "edit": "Edit",

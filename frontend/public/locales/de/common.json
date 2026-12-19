@@ -73,7 +73,6 @@
     "signInToPost": "Melden Sie sich an, um ein Thema zu eröffnen oder zu antworten.",
     "createFailed": "Das Thema konnte nicht erstellt werden.",
     "replyFailed": "Die Antwort konnte nicht gesendet werden.",
-    "fromVk": "Aus VK übernommen",
     "source": "Ursprünglicher Beitrag bei VK",
     "replyTo": "Antwort an {{name}}",
     "edit": "Bearbeiten",

@@ -2,6 +2,7 @@ const push = jest.fn()
 const login = jest.fn()
 const register = jest.fn()
 const logout = jest.fn()
+const acceptToken = jest.fn()
 let mockUser = null
 
 jest.mock('next/router', () => ({
@@ -28,6 +29,7 @@ jest.mock('../context/AuthContext', () => ({
     login,
     register,
     logout,
+    acceptToken,
   }),
 }))
 
@@ -37,6 +39,8 @@ jest.mock('../lib/forumApi', () => ({
   fetchThreadPosts: jest.fn(),
   createThread: jest.fn(),
   createPost: jest.fn(),
+  editPost: jest.fn(),
+  fetchVkLoginStatus: jest.fn(),
 }))
 
 jest.mock('../lib/chatApi', () => ({
@@ -54,7 +58,7 @@ import Forum from '../pages/forum'
 import ForumThread from '../pages/forum/[id]'
 import Login from '../pages/login'
 import { fetchChatMessages } from '../lib/chatApi'
-import { createPost, createThread, fetchThread, fetchThreadPosts, fetchThreads } from '../lib/forumApi'
+import { createPost, createThread, editPost, fetchThread, fetchThreadPosts, fetchThreads, fetchVkLoginStatus } from '../lib/forumApi'
 
 class FakeSocket {
   static instances = []
@@ -89,6 +93,7 @@ describe('community pages', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUser = null
+    fetchVkLoginStatus.mockResolvedValue({ configured: false })
     FakeSocket.instances = []
     global.WebSocket = FakeSocket
     global.WebSocket.OPEN = 1
@@ -102,6 +107,13 @@ describe('community pages', () => {
     fireEvent.submit(screen.getByLabelText('auth.username').closest('form'))
     await waitFor(() => expect(login).toHaveBeenCalledWith('alex', 'secret123'))
     expect(push).toHaveBeenCalledWith('/')
+    await waitFor(() => expect(screen.getByText('auth.vkNotConfigured')).toBeInTheDocument())
+  })
+
+  it('offers VK sign-in when the app is configured', async () => {
+    fetchVkLoginStatus.mockResolvedValueOnce({ configured: true })
+    render(<Login />)
+    await waitFor(() => expect(screen.getByRole('link', { name: 'auth.vkLogin' })).toBeInTheDocument())
   })
 
   it('registers through AuthContext', async () => {
@@ -139,10 +151,43 @@ describe('community pages', () => {
 
   it('shows posts for an existing thread', async () => {
     fetchThread.mockResolvedValueOnce({ id: 7, title: 'General' })
-    fetchThreadPosts.mockResolvedValueOnce([{ id: 1, content: 'Hello forum', created_at: '2026-01-01T10:00:00' }])
+    fetchThreadPosts.mockResolvedValueOnce([{
+      id: 1,
+      content: 'Hello forum',
+      author_name: 'D.E.R.F.',
+      created_at: '2026-01-01T10:00:00',
+    }])
     render(<ForumThread />)
     await waitFor(() => expect(screen.getByText('Hello forum')).toBeInTheDocument())
     expect(screen.getByText('General')).toBeInTheDocument()
+    expect(screen.getByText('D.E.R.F.')).toBeInTheDocument()
+  })
+
+  it('lets the signed-in author edit a post', async () => {
+    mockUser = { id: 4, username: 'alex' }
+    fetchThread.mockResolvedValueOnce({ id: 7, title: 'General' })
+    fetchThreadPosts.mockResolvedValueOnce([{
+      id: 1,
+      author_id: 4,
+      author_name: 'Alex',
+      content: 'Hello forum',
+      created_at: '2026-01-01T10:00:00',
+    }])
+    editPost.mockResolvedValueOnce({
+      id: 1,
+      author_id: 4,
+      author_name: 'Alex',
+      content: 'Updated forum',
+      created_at: '2026-01-01T10:00:00',
+      edited_at: '2026-01-01T11:00:00',
+    })
+    render(<ForumThread />)
+    await waitFor(() => expect(screen.getByText('Hello forum')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'forum.edit' }))
+    fireEvent.change(screen.getByLabelText('forum.edit'), { target: { value: 'Updated forum' } })
+    fireEvent.click(screen.getByRole('button', { name: 'forum.save' }))
+    await waitFor(() => expect(editPost).toHaveBeenCalledWith(1, 'Updated forum'))
+    expect(screen.getByText('Updated forum')).toBeInTheDocument()
   })
 
   it('shows a 404 page when the thread is missing', async () => {

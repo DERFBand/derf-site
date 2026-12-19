@@ -128,7 +128,9 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(index=True, unique=True)
     email: Optional[str] = Field(default=None, index=True, unique=True)
-    hashed_password: str
+    hashed_password: Optional[str] = None
+    display_name: Optional[str] = None
+    vk_user_id: Optional[int] = Field(default=None, index=True, unique=True)
     is_active: bool = True
     is_superuser: bool = False
     created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
@@ -138,15 +140,23 @@ class Thread(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     title: str = Field(index=True)
     created_by_id: Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    source_url: Optional[str] = None
+    vk_post_id: Optional[int] = Field(default=None, index=True, unique=True)
     created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
 
 
 class Post(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     thread_id: int = Field(foreign_key="thread.id", index=True)
-    author_id: int = Field(foreign_key="user.id", index=True)
+    author_id: Optional[int] = Field(default=None, foreign_key="user.id", index=True)
+    author_name: Optional[str] = None
+    vk_user_id: Optional[int] = Field(default=None, index=True)
+    vk_comment_id: Optional[int] = Field(default=None, index=True, unique=True)
+    source_url: Optional[str] = None
+    parent_id: Optional[int] = Field(default=None, foreign_key="post.id", index=True)
     content: str
     created_at: datetime = Field(default_factory=datetime.utcnow, index=True)
+    edited_at: Optional[datetime] = None
 
 
 class ChatMessage(SQLModel, table=True):

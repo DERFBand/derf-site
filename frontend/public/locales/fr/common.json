@@ -59,7 +59,28 @@
     "guest": "Mode invité",
     "subtitle": "Connectez-vous pour ouvrir le relevé des visites.",
     "failed": "La connexion a échoué. Vérifiez l'identifiant et le mot de passe.",
-    "notAdmin": "Ce compte n'est pas un compte administrateur."
+    "registerFailed": "L'inscription a échoué. Essayez un autre identifiant.",
+    "notAdmin": "Ce compte n'est pas un compte administrateur.",
+    "vkLogin": "Se connecter avec VK",
+    "vkNotConfigured": "La connexion via VK n'est pas encore configurée.",
+    "vkFailed": "La connexion via VK a échoué."
+  },
+  "forum": {
+    "title": "Titre du sujet",
+    "post": "Message",
+    "reply": "Répondre",
+    "back": "Retour au forum",
+    "signInToPost": "Connectez-vous pour ouvrir un sujet ou répondre.",
+    "createFailed": "Le sujet n'a pas pu être créé.",
+    "replyFailed": "La réponse n'a pas pu être envoyée.",
+    "source": "Publication d'origine sur VK",
+    "replyTo": "Réponse à {{name}}",
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edited": "Modifié",
+    "editFailed": "Le message n'a pas pu être modifié.",
+    "unknownAuthor": "Membre"
   },
   "chat": {
     "placeholder": "Écrire un message",
@@ -77,6 +98,8 @@
     "media": "Il n'y a pas encore de médias.",
     "press": "Il n'y a pas encore d'articles de presse.",
     "threads": "Il n'y a pas encore de sujets.",
+    "posts": "Il n'y a pas encore de messages dans ce sujet.",
+    "page": "Cette page est introuvable.",
     "messages": "Il n'y a pas encore de messages."
   },
   "status": {

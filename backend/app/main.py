@@ -11,6 +11,7 @@ from app.api.v1 import analytics, auth, chat, content, events, forum, media
 from app.core.config import settings
 from app.crud import ensure_user, seed_default_content
 from app.db.session import init_db
+from app.forum_archive import link_admin_vk_account, seed_forum_archive
 
 os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
 os.makedirs(settings.STATIC_ROOT, exist_ok=True)
@@ -42,6 +43,8 @@ async def startup_event() -> None:
         if not admin.is_superuser:
             from app.crud import promote_superuser
             await promote_superuser(admin.id)
+        await link_admin_vk_account(admin.username)
+    await seed_forum_archive()
 
 
 app.include_router(analytics.router, prefix="/api/v1/analytics", tags=["analytics"])

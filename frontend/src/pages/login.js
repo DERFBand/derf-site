@@ -1,11 +1,13 @@
 import Head from 'next/head'
 import { useRouter } from 'next/router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
+import { API_BASE_URL } from '../lib/api'
+import { fetchVkLoginStatus } from '../lib/forumApi'
 import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
@@ -13,13 +15,41 @@ export default function Login() {
   const router = useRouter()
   const { t } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const { user, loading, login, register, logout } = useAuth()
+  const { user, loading, login, register, logout, acceptToken } = useAuth()
   const [mode, setMode] = useState('signIn')
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [vkConfigured, setVkConfigured] = useState(false)
+
+  useEffect(() => {
+    fetchVkLoginStatus()
+      .then((status) => setVkConfigured(Boolean(status?.configured)))
+      .catch(() => setVkConfigured(false))
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !acceptToken) return undefined
+    const hash = window.location.hash.replace(/^#/, '')
+    if (!hash) return undefined
+    const params = new URLSearchParams(hash)
+    const token = params.get('vk_token')
+    const vkError = params.get('vk_error')
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    if (vkError) {
+      setError(t('auth.vkFailed'))
+      return undefined
+    }
+    if (!token) return undefined
+    setPending(true)
+    acceptToken(token)
+      .then(() => router.push('/'))
+      .catch(() => setError(t('auth.vkFailed')))
+      .finally(() => setPending(false))
+    return undefined
+  }, [acceptToken, router, t])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -55,7 +85,7 @@ export default function Login() {
         {!loading && user ? (
           <div className="mt-8 space-y-4">
             <p className="text-sm text-zinc-200">
-              {t('auth.welcome')} {user.username}
+              {t('auth.welcome')} {user.display_name || user.username}
             </p>
             <button
               type="button"
@@ -135,6 +165,19 @@ export default function Login() {
                 {mode === 'signUp' ? t('actions.signUp') : t('actions.signIn')}
               </button>
             </form>
+
+            <div className="mt-8 border-t border-white/10 pt-6">
+              {vkConfigured ? (
+                <a
+                  href={`${API_BASE_URL}/api/v1/auth/vk/start`}
+                  className="inline-flex rounded-full border border-white/10 bg-white/5 px-5 py-2 text-sm font-semibold text-white"
+                >
+                  {t('auth.vkLogin')}
+                </a>
+              ) : (
+                <p className="text-sm text-zinc-400">{t('auth.vkNotConfigured')}</p>
+              )}
+            </div>
           </>
         )}
       </section>

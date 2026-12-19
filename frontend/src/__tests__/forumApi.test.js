@@ -6,7 +6,7 @@ jest.mock('../lib/api', () => ({
 }))
 
 import { api } from '../lib/api'
-import { createPost, createThread, fetchThread, fetchThreadPosts, fetchThreads } from '../lib/forumApi'
+import { createPost, createThread, editPost, fetchThread, fetchThreadPosts, fetchThreads, fetchVkLoginStatus } from '../lib/forumApi'
 
 describe('forumApi', () => {
   beforeEach(() => {
@@ -38,5 +38,15 @@ describe('forumApi', () => {
     api.post.mockResolvedValueOnce({ data: { id: 3, content: 'Reply' } })
     await expect(createPost(2, 'Reply')).resolves.toEqual({ id: 3, content: 'Reply' })
     expect(api.post).toHaveBeenCalledWith('/api/v1/forum/threads/2/posts', { content: 'Reply' })
+  })
+
+  it('edits a post and reads VK login status', async () => {
+    api.post.mockResolvedValueOnce({ data: { id: 3, content: 'Edited' } })
+    await expect(editPost(3, 'Edited')).resolves.toEqual({ id: 3, content: 'Edited' })
+    expect(api.post).toHaveBeenCalledWith('/api/v1/forum/posts/3/edit', { content: 'Edited' })
+
+    api.get.mockResolvedValueOnce({ data: { configured: false } })
+    await expect(fetchVkLoginStatus()).resolves.toEqual({ configured: false })
+    expect(api.get).toHaveBeenCalledWith('/api/v1/auth/vk/status')
   })
 })

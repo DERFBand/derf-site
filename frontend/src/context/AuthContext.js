@@ -37,6 +37,13 @@ export function AuthProvider({ children }) {
     return me.data
   }
 
+  const acceptToken = async (token) => {
+    storeToken(token)
+    const me = await api.get('/api/v1/auth/me')
+    setUser(me.data)
+    return me.data
+  }
+
   const register = async (payload) => {
     await api.post('/api/v1/auth/register', payload)
     return login(payload.username, payload.password)
@@ -48,7 +55,7 @@ export function AuthProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, refreshUser: syncUser, setUser }),
+    () => ({ user, loading, login, register, logout, acceptToken, refreshUser: syncUser, setUser }),
     [user, loading],
   )
 

@@ -63,6 +63,54 @@ def _ensure_catalog_image_url_columns(sync_conn) -> None:
         _ensure_nullable_image_url_column(sync_conn, table_name)
 
 
+def _table_columns(sync_conn, table_name: str) -> set[str]:
+    inspector = inspect(sync_conn)
+    if table_name not in inspector.get_table_names():
+        return set()
+    return {column["name"] for column in inspector.get_columns(table_name)}
+
+
+def _add_column_if_missing(sync_conn, table_name: str, column_name: str, ddl: str) -> None:
+    columns = _table_columns(sync_conn, table_name)
+    if not columns or column_name in columns:
+        return
+    quoted = f'"{table_name}"' if table_name == "user" else table_name
+    sync_conn.execute(text(f"ALTER TABLE {quoted} ADD COLUMN {ddl}"))
+
+
+def _ensure_forum_archive_schema(sync_conn) -> None:
+    """Add VK archive columns and relax required password and author fields.
+
+    create_all does not alter tables that already exist on the live database.
+    SQLite test databases are created from the current models, so the ADD
+    COLUMN statements are skipped there. PostgreSQL can drop NOT NULL on an
+    existing column; SQLite cannot, and the test schema is already nullable.
+    """
+    _add_column_if_missing(sync_conn, "user", "display_name", "display_name VARCHAR")
+    _add_column_if_missing(sync_conn, "user", "vk_user_id", "vk_user_id INTEGER")
+    _add_column_if_missing(sync_conn, "thread", "source_url", "source_url VARCHAR")
+    _add_column_if_missing(sync_conn, "thread", "vk_post_id", "vk_post_id INTEGER")
+    _add_column_if_missing(sync_conn, "post", "author_name", "author_name VARCHAR")
+    _add_column_if_missing(sync_conn, "post", "vk_user_id", "vk_user_id INTEGER")
+    _add_column_if_missing(sync_conn, "post", "vk_comment_id", "vk_comment_id INTEGER")
+    _add_column_if_missing(sync_conn, "post", "source_url", "source_url VARCHAR")
+    _add_column_if_missing(sync_conn, "post", "parent_id", "parent_id INTEGER")
+    _add_column_if_missing(sync_conn, "post", "edited_at", "edited_at TIMESTAMP")
+
+    if sync_conn.dialect.name == "postgresql":
+        if "hashed_password" in _table_columns(sync_conn, "user"):
+            sync_conn.execute(text('ALTER TABLE "user" ALTER COLUMN hashed_password DROP NOT NULL'))
+        if "author_id" in _table_columns(sync_conn, "post"):
+            sync_conn.execute(text("ALTER TABLE post ALTER COLUMN author_id DROP NOT NULL"))
+
+    if "vk_user_id" in _table_columns(sync_conn, "user"):
+        sync_conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS uq_user_vk_user_id ON "user" (vk_user_id)'))
+    if "vk_post_id" in _table_columns(sync_conn, "thread"):
+        sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_thread_vk_post_id ON thread (vk_post_id)"))
+    if "vk_comment_id" in _table_columns(sync_conn, "post"):
+        sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_post_vk_comment_id ON post (vk_comment_id)"))
+
+
 def _ensure_user_email_unique(sync_conn) -> None:
     """Add a unique index on user.email when the table already exists.
 
@@ -89,3 +137,4 @@ async def init_db():
         await conn.run_sync(_ensure_song_lyrics)
         await conn.run_sync(_ensure_catalog_image_url_columns)
         await conn.run_sync(_ensure_user_email_unique)
+        await conn.run_sync(_ensure_forum_archive_schema)

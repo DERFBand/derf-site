@@ -4,10 +4,12 @@ import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import JsonLd from '../../components/JsonLd'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
 import { fetchEvents } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
 import { buildPageTitle } from '../../lib/pageTitle'
+import { buildMusicEventJsonLd } from '../../lib/structuredData'
 import { formatShowDate, offersShowTickets } from '../../lib/showTime'
 
 function formatDate(value, locale) {
@@ -27,6 +29,7 @@ export default function ShowDetails({ event, failed }) {
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
   const place = event ? [event.venue, event.city].filter(Boolean).join(' · ') : ''
   const pageTitle = buildPageTitle(event?.title || t('sections.shows'), siteName)
+  const musicEventJsonLd = event ? buildMusicEventJsonLd(event) : null
 
   return (
     <>
@@ -36,6 +39,7 @@ export default function ShowDetails({ event, failed }) {
         image={event?.image_url || undefined}
         path={event ? `/shows/${event.id}` : undefined}
       />
+      {musicEventJsonLd ? <JsonLd data={musicEventJsonLd} /> : null}
 
       <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
         <Link href="/shows" className="text-sm text-zinc-400 underline decoration-white/20 underline-offset-4">

@@ -5,11 +5,13 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import EventCard from '../components/EventCard'
+import JsonLd from '../components/JsonLd'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchEvents } from '../lib/contentApi'
 import { buildCatalogStaticResult, loadEvents } from '../lib/contentServer'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { buildMusicEventsGraph } from '../lib/structuredData'
 import { isUpcomingShow } from '../lib/showTime'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
@@ -43,9 +45,12 @@ export default function Shows({
     return { upcoming: upcomingItems, past: pastItems }
   }, [events])
 
+  const musicEventsJsonLd = buildMusicEventsGraph(events)
+
   return (
     <>
       <PageHead title={buildPageTitle(t('sections.shows'), siteName)} />
+      {musicEventsJsonLd ? <JsonLd data={musicEventsJsonLd} /> : null}
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('brand')}</div>

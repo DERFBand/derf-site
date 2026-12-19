@@ -59,7 +59,7 @@ describe('show details', () => {
   }
 
   it('shows the concert information opened from the upcoming list', () => {
-    render(<ShowDetails event={concert} failed={false} />)
+    const { container } = render(<ShowDetails event={concert} failed={false} />)
 
     expect(screen.getByRole('heading', { name: 'Свежесть Фест' })).toBeInTheDocument()
     expect(screen.getByText('19 декабря 2026 г. в 19:00')).toBeInTheDocument()
@@ -70,6 +70,13 @@ describe('show details', () => {
     expect(pageTitle()).toBe('Свежесть Фест — D.E.R.F.')
     expect(metaContent('meta[property="og:title"]')).toBe('Свежесть Фест — D.E.R.F.')
     expect(metaContent('meta[property="og:description"]')).toBe('Вход через арку на Лиговском проспекте, 53.')
+
+    const jsonLd = container.querySelector('script[type="application/ld+json"]')
+    expect(jsonLd).toBeTruthy()
+    const payload = JSON.parse(jsonLd.textContent)
+    expect(payload['@type']).toBe('MusicEvent')
+    expect(payload.name).toBe('Свежесть Фест')
+    expect(JSON.stringify(payload)).toContain('DERF')
   })
 
   it('keeps the concert facts and hides tickets after the start', () => {

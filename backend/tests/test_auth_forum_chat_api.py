@@ -215,11 +215,11 @@ def test_media_upload_and_list(client, admin_headers):
 
     patched = client.patch(
         f"/api/v1/media/{item['id']}",
-        json={"title": "Фотосессия в Вещёво", "caption": "August", "is_featured": False},
+        json={"title": "D.E.R.F.", "caption": "August", "is_featured": False},
         headers=admin_headers,
     )
     assert patched.status_code == 200
-    assert patched.json()["title"] == "Фотосессия в Вещёво"
+    assert patched.json()["title"] == "D.E.R.F."
     assert patched.json()["caption"] == "August"
 
 

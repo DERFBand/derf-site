@@ -1,0 +1,100 @@
+import { groupVideos, videoConcert, videoSong } from '../lib/videoGroups'
+
+const vampire = {
+  id: 1,
+  media_type: 'video',
+  source_id: '456239185',
+  title: 'D.E.R.F. - Вампир (Underground Metal Fest 2026-11-15)',
+}
+const catcher = {
+  id: 2,
+  media_type: 'video',
+  source_id: '456239187',
+  title: 'D.E.R.F. - Ловец (Underground Metal Fest 2026-11-15)',
+}
+const hideout = {
+  id: 3,
+  media_type: 'video',
+  source_id: 'bvlR_zhgGik',
+  title: 'D.E.R.F. -- Hideout (2024-11-27, Money Honey Concert Hall, Melodic Metal Live)',
+}
+const saveYourLife = {
+  id: 4,
+  media_type: 'video',
+  source_id: '456239031',
+  title: 'D.E.R.F. - Save your life - Premiere Concert, St. Petersburg, 2024-02-01',
+}
+const you = {
+  id: 5,
+  media_type: 'video',
+  source_id: 'KdHPYvII7Ic',
+  title: 'D.E.R.F. -- You, 2024-11-17, Fish Fabrique Nouvelle',
+}
+const rehearsal = {
+  id: 6,
+  media_type: 'video',
+  source_id: '456239017',
+  title: 'D.E.R.F. - Time of Requital (репетиция 2023-11-19)',
+}
+const trailer = {
+  id: 7,
+  media_type: 'video',
+  source_id: '456239164',
+  title: 'Ловец трейлер',
+}
+const jamFest = {
+  id: 8,
+  media_type: 'video',
+  source_id: '456239143',
+  title: 'D.E.R.F. - Вампир (Jam Fest 26.10.2025, Санкт-Петербург, Money Honey)',
+}
+
+describe('videoGroups', () => {
+  it('puts songs from the same night into one concert', () => {
+    expect(videoConcert(vampire).key).toBe(videoConcert(catcher).key)
+    expect(groupVideos([vampire, catcher], 'concert')).toHaveLength(1)
+  })
+
+  it('keeps the same song from two concerts in one song group', () => {
+    const later = { ...vampire, id: 9, source_id: '456239158', title: 'D.E.R.F. - Вампир, Jam Fest, Money Honey Concert Hall, St. Petersburg, 2026-01-25' }
+    expect(videoSong(vampire).label).toBe('Вампир')
+    expect(videoSong(later).label).toBe('Вампир')
+    expect(groupVideos([later, vampire], 'song')).toEqual([
+      expect.objectContaining({ key: 'song:Вампир', items: [later, vampire] }),
+    ])
+  })
+
+  it('does not treat Save Your Life as the song You', () => {
+    expect(videoSong(saveYourLife).label).toBe('Save Your Life')
+    expect(videoSong(you).label).toBe('You')
+  })
+
+  it('keeps a rehearsal and a trailer out of the concert of that date', () => {
+    expect(videoConcert(rehearsal).kind).toBe('rehearsal')
+    expect(videoConcert(trailer).kind).toBe('trailer')
+    expect(videoSong(trailer).label).toBe('Ловец')
+  })
+
+  it('labels a Jam Fest night by the festival, not only by the hall', () => {
+    expect(groupVideos([jamFest], 'concert')[0].label).toBe('2025-10-26 · Jam Fest')
+  })
+
+  it('reads Vollständig and ГаражСарай after folding accents and the short i', () => {
+    const song = {
+      media_type: 'video',
+      source_id: '456239183',
+      title: 'D.E.R.F. - Vollständig (Underground Metal Fest 2026-11-15)',
+    }
+    const garage = {
+      media_type: 'video',
+      source_id: '456239115',
+      title: 'D.E.R.F. - Das Licht (СПб, ГаражСарай, 13.07.2025)',
+    }
+    expect(videoSong(song).label).toBe('Vollständig')
+    expect(groupVideos([garage], 'concert')[0].label).toBe('2025-07-13 · ГаражСарай')
+  })
+
+  it('keeps a one-song concert video with the other songs of that night', () => {
+    expect(videoConcert(hideout).key).toBe('concert:2024-11-27')
+  })
+})

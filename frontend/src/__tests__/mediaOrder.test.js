@@ -26,15 +26,15 @@ describe('sortMedia', () => {
 
   it('groups only neighbouring items that share an album title', () => {
     const groups = groupMediaByAlbum([
-      { id: 1, title: 'Фотосессия в Вещёво' },
-      { id: 2, title: 'Фотосессия в Вещёво' },
+      { id: 1, title: 'D.E.R.F.' },
+      { id: 2, title: 'D.E.R.F.' },
       { id: 3, title: 'Афиши' },
-      { id: 4, title: 'Фотосессия в Вещёво' },
+      { id: 4, title: 'D.E.R.F.' },
     ])
     expect(groups.map((group) => [group.title, group.items.length])).toEqual([
-      ['Фотосессия в Вещёво', 2],
+      ['D.E.R.F.', 2],
       ['Афиши', 1],
-      ['Фотосессия в Вещёво', 1],
+      ['D.E.R.F.', 1],
     ])
   })
 })

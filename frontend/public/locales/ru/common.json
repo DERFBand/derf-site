@@ -163,7 +163,14 @@
     "photos": "Фото",
     "videos": "Видео",
     "audio": "Аудио",
-    "allAlbums": "Все альбомы"
+    "allAlbums": "Все альбомы",
+    "byConcert": "По концертам",
+    "bySong": "По песням",
+    "allConcerts": "Все концерты",
+    "allSongs": "Все песни",
+    "otherVideos": "Другие видео",
+    "rehearsal": "Репетиция",
+    "trailer": "трейлер"
   },
   "categories": {
     "article": "Статья",

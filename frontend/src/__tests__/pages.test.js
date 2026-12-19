@@ -255,6 +255,23 @@ describe('pages data loading', () => {
     expect(screen.getByRole('heading', { name: 'Newest concert video' })).toBeInTheDocument()
   })
 
+  it('groups concert videos by night and by song instead of one album per clip', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      { id: 1, media_type: 'video', title: 'D.E.R.F. - Вампир (Underground Metal Fest 2026-11-15)', source_id: '456239185' },
+      { id: 2, media_type: 'video', title: 'D.E.R.F. - Ловец (Underground Metal Fest 2026-11-15)', source_id: '456239187' },
+      { id: 3, media_type: 'video', title: 'D.E.R.F. - Вампир, Jam Fest, Money Honey Concert Hall, St. Petersburg, 2026-01-25', source_id: '456239158' },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(fetchMediaList).toHaveBeenCalled())
+    fireEvent.click(screen.getByText('filters.videos'))
+    expect(screen.getByRole('heading', { name: '2026-11-15 · Underground' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '2026-01-25 · Jam Fest' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'D.E.R.F. - Вампир (Underground Metal Fest 2026-11-15)' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('filters.bySong'))
+    expect(screen.getByRole('heading', { name: 'Вампир' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ловец' })).toBeInTheDocument()
+  })
+
   it('does not call a loading catalog empty', () => {
     fetchReleases.mockReturnValueOnce(new Promise(() => {}))
     fetchSongs.mockReturnValueOnce(new Promise(() => {}))

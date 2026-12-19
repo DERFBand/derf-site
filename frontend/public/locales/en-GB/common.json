@@ -163,7 +163,14 @@
     "photos": "Photos",
     "videos": "Videos",
     "audio": "Audio",
-    "allAlbums": "All albums"
+    "allAlbums": "All albums",
+    "byConcert": "By concert",
+    "bySong": "By song",
+    "allConcerts": "All concerts",
+    "allSongs": "All songs",
+    "otherVideos": "Other videos",
+    "rehearsal": "Rehearsal",
+    "trailer": "trailer"
   },
   "categories": {
     "article": "Article",

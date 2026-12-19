@@ -819,7 +819,10 @@ def test_releases_carry_public_credits(client):
 
     photoshoot = [item for item in russian_media if item.get("source_id") == "457239542"]
     assert len(photoshoot) == 1
-    assert photoshoot[0]["title"] == "Фотосессия в Вещёво"
+    assert photoshoot[0]["title"] == "D.E.R.F."
+    assert "Вещёво" not in (photoshoot[0].get("title") or "")
+    assert "Вещёво" not in (photoshoot[0].get("caption") or "")
+    assert "Вещёво" not in (photoshoot[0].get("alt_text") or "")
     assert photoshoot[0]["url"] == "/assets/gallery/photos/457239542.jpg"
 
 

@@ -11,8 +11,74 @@ import { fetchMediaList } from '../lib/contentApi'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { albumTitles, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
 import { buildPageTitle } from '../lib/pageTitle'
+import { groupVideos } from '../lib/videoGroups'
 
 const PAGE_SIZE = 24
+
+function groupTitle(group, t) {
+  if (group.kind === 'rehearsal') {
+    return group.date ? `${t('filters.rehearsal')} ${group.date}` : t('filters.rehearsal')
+  }
+  if (group.kind === 'trailer') {
+    return group.song ? `${group.song}, ${t('filters.trailer')}` : t('filters.trailer')
+  }
+  if (group.kind === 'song') return group.label
+  if (group.kind === 'other') return group.label || t('filters.otherVideos')
+  return group.label || t('filters.otherVideos')
+}
+
+function groupLibrary(items, filter, videoMode, t) {
+  if (filter === 'video') {
+    return groupVideos(items, videoMode).map((group) => ({
+      key: group.key,
+      title: groupTitle(group, t),
+      items: group.items,
+    }))
+  }
+  if (filter !== 'all') return groupMediaByAlbum(items).map((group) => ({
+    key: `album:${group.title}`,
+    title: group.title,
+    items: group.items,
+  }))
+
+  const groups = []
+  const videos = []
+  const flushVideos = () => {
+    if (!videos.length) return
+    for (const group of groupVideos(videos, 'concert')) {
+      groups.push({
+        key: group.key,
+        title: groupTitle(group, t),
+        items: group.items,
+      })
+    }
+    videos.length = 0
+  }
+  for (const item of items) {
+    if (item.media_type === 'video') {
+      videos.push(item)
+      continue
+    }
+    flushVideos()
+    const title = item.title || item.alt_text || ''
+    const last = groups[groups.length - 1]
+    if (last && last.key === `album:${title}`) last.items.push(item)
+    else groups.push({ key: `album:${title}`, title, items: [item] })
+  }
+  flushVideos()
+  return groups
+}
+
+function visibleGroups(groups, visibleCount) {
+  const shown = []
+  let count = 0
+  for (const group of groups) {
+    if (count >= visibleCount && shown.length) break
+    shown.push(group)
+    count += group.items.length
+  }
+  return shown
+}
 
 export default function Media() {
   const router = useRouter()
@@ -21,6 +87,7 @@ export default function Media() {
   const [items, setItems] = useState([])
   const [filter, setFilter] = useState('photo')
   const [album, setAlbum] = useState('all')
+  const [videoMode, setVideoMode] = useState('concert')
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -46,19 +113,31 @@ export default function Media() {
     return () => { cancelled = true }
   }, [lang])
 
-  const filtered = useMemo(() => {
-    const typed = filter === 'all' ? items : items.filter((item) => item.media_type === filter)
-    if (album === 'all') return typed
-    return typed.filter((item) => (item.title || item.alt_text || '') === album)
-  }, [album, filter, items])
+  const typed = useMemo(() => (
+    filter === 'all' ? items : items.filter((item) => item.media_type === filter)
+  ), [filter, items])
 
-  const albums = useMemo(() => {
-    const typed = filter === 'all' ? items : items.filter((item) => item.media_type === filter)
-    return albumTitles(typed)
-  }, [filter, items])
+  const groups = useMemo(
+    () => groupLibrary(typed, filter, videoMode, t),
+    [filter, t, typed, videoMode],
+  )
 
-  const visible = filtered.slice(0, visibleCount)
-  const groups = useMemo(() => groupMediaByAlbum(visible), [visible])
+  const chips = useMemo(() => {
+    if (filter === 'video') return groups.map((group) => ({ key: group.key, title: group.title }))
+    if (filter === 'all') {
+      return albumTitles(typed.filter((item) => item.media_type !== 'video'))
+        .map((title) => ({ key: `album:${title}`, title }))
+    }
+    return albumTitles(typed).map((title) => ({ key: `album:${title}`, title }))
+  }, [filter, groups, typed])
+
+  const filteredGroups = useMemo(() => {
+    if (album === 'all') return groups
+    return groups.filter((group) => group.key === album)
+  }, [album, groups])
+
+  const filteredCount = filteredGroups.reduce((count, group) => count + group.items.length, 0)
+  const shown = visibleGroups(filteredGroups, visibleCount)
 
   const changeFilter = (value) => {
     setFilter(value)
@@ -68,6 +147,12 @@ export default function Media() {
 
   const changeAlbum = (value) => {
     setAlbum(value)
+    setVisibleCount(PAGE_SIZE)
+  }
+
+  const changeVideoMode = (value) => {
+    setVideoMode(value)
+    setAlbum('all')
     setVisibleCount(PAGE_SIZE)
   }
 
@@ -98,7 +183,26 @@ export default function Media() {
           ))}
         </div>
 
-        {albums.length ? (
+        {filter === 'video' ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {['concert', 'song'].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => changeVideoMode(value)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  videoMode === value
+                    ? 'bg-white/15 text-white'
+                    : 'border border-white/10 bg-white/5 text-zinc-300 hover:border-white/20'
+                }`}
+              >
+                {value === 'concert' ? t('filters.byConcert') : t('filters.bySong')}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {chips.length ? (
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
@@ -109,28 +213,30 @@ export default function Media() {
                   : 'border border-white/10 bg-white/5 text-zinc-300 hover:border-white/20'
               }`}
             >
-              {t('filters.allAlbums')}
+              {filter === 'video'
+                ? (videoMode === 'song' ? t('filters.allSongs') : t('filters.allConcerts'))
+                : t('filters.allAlbums')}
             </button>
-            {albums.map((title) => (
+            {chips.map((chip) => (
               <button
-                key={title}
+                key={chip.key}
                 type="button"
-                onClick={() => changeAlbum(title)}
+                onClick={() => changeAlbum(chip.key)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  album === title
+                  album === chip.key
                     ? 'bg-white/15 text-white'
                     : 'border border-white/10 bg-white/5 text-zinc-300 hover:border-white/20'
                 }`}
               >
-                {title}
+                {chip.title}
               </button>
             ))}
           </div>
         ) : null}
 
         <div className="mt-8 space-y-10">
-          {groups.map((group) => (
-            <section key={`${group.title || 'untitled'}-${group.items[0]?.id ?? 'empty'}`}>
+          {shown.map((group) => (
+            <section key={`${group.key}-${group.items[0]?.id ?? 'empty'}`}>
               {group.title ? <h2 className="mb-4 text-2xl font-semibold text-white">{group.title}</h2> : null}
               <MediaGrid items={group.items} />
             </section>
@@ -138,12 +244,12 @@ export default function Media() {
           <CatalogStatus
             loading={loading}
             failed={failed}
-            empty={!filtered.length}
+            empty={!filteredCount}
             loadingLabel={t('status.loading')}
             failedLabel={t('status.failed')}
             emptyLabel={t('empty.media')}
           />
-          {visibleCount < filtered.length ? (
+          {visibleCount < filteredCount ? (
             <button
               type="button"
               onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}

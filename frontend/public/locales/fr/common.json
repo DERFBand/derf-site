@@ -150,7 +150,14 @@
     "photos": "Photos",
     "videos": "Vidéos",
     "audio": "Audio",
-    "allAlbums": "Tous les albums"
+    "allAlbums": "Tous les albums",
+    "byConcert": "Par concert",
+    "bySong": "Par chanson",
+    "allConcerts": "Tous les concerts",
+    "allSongs": "Toutes les chansons",
+    "otherVideos": "Autres vidéos",
+    "rehearsal": "Répétition",
+    "trailer": "bande-annonce"
   },
   "categories": {
     "article": "Article",

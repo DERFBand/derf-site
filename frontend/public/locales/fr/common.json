@@ -82,7 +82,14 @@
     "cancel": "Annuler",
     "edited": "Modifié",
     "editFailed": "Le message n'a pas pu être modifié.",
-    "unknownAuthor": "Membre"
+    "unknownAuthor": "Membre",
+    "startedBy": "Créée par {{name}}",
+    "lastActivity": "Dernière activité",
+    "replyCount": "{{count}} réponse",
+    "replyCount_plural": "{{count}} réponses",
+    "threadOpener": "Message d'ouverture",
+    "bandAccount": "Groupe",
+    "bandMember": "Membre du groupe"
   },
   "chat": {
     "placeholder": "Écrire un message",

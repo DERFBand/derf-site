@@ -148,6 +148,12 @@ class ThreadRead(BaseModel):
     created_by_id: Optional[int] = None
     source_url: Optional[str] = None
     created_at: datetime
+    starter_author_name: Optional[str] = None
+    starter_author_id: Optional[int] = None
+    starter_vk_user_id: Optional[int] = None
+    reply_count: int = 0
+    last_activity_at: Optional[datetime] = None
+    excerpt: Optional[str] = None
 
 
 class PostCreate(BaseModel):

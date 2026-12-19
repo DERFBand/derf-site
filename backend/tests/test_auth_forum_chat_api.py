@@ -117,6 +117,34 @@ def test_forum_thread_and_post_flow(client):
     assert fetched.status_code == 200
     assert fetched.json()["title"] == "General"
 
+    summary = next(item for item in threads.json() if item["id"] == thread_id)
+    assert summary["reply_count"] == 0
+    assert summary["starter_author_name"] == username
+    assert summary["excerpt"] == "Hello forum"
+
+
+def test_forum_thread_list_includes_reply_metadata(client):
+    username = f"forum-meta-{uuid4().hex[:8]}"
+    register_user(client, username)
+    token = login_token(client, username)
+
+    thread = client.post("/api/v1/forum/threads", json={"title": "Meta"}, headers=auth_headers(token))
+    thread_id = thread.json()["id"]
+    headers = auth_headers(token)
+    client.post(
+        f"/api/v1/forum/threads/{thread_id}/posts",
+        json={"content": "Opening paragraph for the list."},
+        headers=headers,
+    )
+    client.post(f"/api/v1/forum/threads/{thread_id}/posts", json={"content": "Follow-up"}, headers=headers)
+
+    listed = client.get("/api/v1/forum/threads")
+    summary = next(item for item in listed.json() if item["id"] == thread_id)
+    assert summary["reply_count"] == 1
+    assert summary["excerpt"] == "Opening paragraph for the list."
+    assert summary["starter_author_name"] == username
+    assert summary["last_activity_at"] is not None
+
 
 def test_forum_empty_thread_lists_no_posts(client):
     username = f"forum-user-{uuid4().hex[:8]}"

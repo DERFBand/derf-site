@@ -42,6 +42,7 @@ import {
 describe('pages data loading', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    fetchSongs.mockResolvedValue([])
   })
 
   it('loads and renders home', async () => {
@@ -103,8 +104,7 @@ describe('pages data loading', () => {
       },
     ])
     render(<Music />)
-    await waitFor(() => expect(fetchReleases).toHaveBeenCalled())
-    expect(screen.getAllByText('Vollständig').length).toBeGreaterThan(0)
+    await waitFor(() => expect(screen.getAllByText('Vollständig').length).toBeGreaterThan(0))
     expect(screen.queryByText('UXd3W')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Vollständig' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
     expect(screen.getByText(/music\.languages\.de/)).toBeInTheDocument()
@@ -176,8 +176,9 @@ describe('pages data loading', () => {
 
   it('does not call a loading catalog empty', () => {
     fetchReleases.mockReturnValueOnce(new Promise(() => {}))
+    fetchSongs.mockReturnValueOnce(new Promise(() => {}))
     render(<Music />)
-    expect(screen.getByText('status.loading')).toBeInTheDocument()
+    expect(screen.getAllByText('status.loading').length).toBeGreaterThan(0)
     expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
   })
 

@@ -84,13 +84,15 @@ def test_reseed_corrects_an_existing_release_row(client):
             hideout_translation = hideout_tr.first()
             hideout_translation.title = "D.E.R.F. -- Hideout"
             session.add(hideout_translation)
-            session.add(
-                ReleaseTranslation(
-                    release_id=hideout.id,
-                    lang="ru",
-                    title="D.E.R.F. -- Hideout",
+            hideout_ru = await session.exec(
+                select(ReleaseTranslation).where(
+                    ReleaseTranslation.release_id == hideout.id,
+                    ReleaseTranslation.lang == "ru",
                 )
             )
+            hideout_ru_translation = hideout_ru.first()
+            hideout_ru_translation.title = "D.E.R.F. -- Hideout"
+            session.add(hideout_ru_translation)
             await session.commit()
 
     asyncio.run(spoil_seeded_release())

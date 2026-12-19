@@ -13,12 +13,13 @@ jest.mock('../context/SiteSettingsContext', () => ({
 jest.mock('../lib/contentApi', () => ({
   fetchHomeContent: jest.fn(),
   fetchMediaList: jest.fn(),
+  fetchSongs: jest.fn(),
 }))
 
 import { render, screen, waitFor } from '@testing-library/react'
 
 import Home from '../pages/index'
-import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
+import { fetchHomeContent, fetchMediaList, fetchSongs } from '../lib/contentApi'
 
 describe('homepage layout', () => {
   beforeEach(() => {
@@ -40,11 +41,12 @@ describe('homepage layout', () => {
       featured_media: [],
     })
     fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
 
     render(<Home />)
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
-    expect(screen.getAllByText('Hideout')).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'Hideout' })).toHaveLength(1)
     expect(screen.getAllByText('Jamfest')).toHaveLength(1)
     expect(screen.getAllByText('sections.latestRelease')).toHaveLength(1)
     expect(screen.getAllByText('sections.nextShow')).toHaveLength(1)

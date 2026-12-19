@@ -53,7 +53,9 @@
     "password": "Password",
     "welcome": "Signed in as",
     "guest": "Guest mode",
-    "subtitle": "Use JWT from the official backend to sign in or register."
+    "subtitle": "Use JWT from the official backend to sign in or register.",
+    "failed": "Sign-in failed. Check the username and password.",
+    "notAdmin": "This account is not an administrator."
   },
   "empty": {
     "releases": "No releases yet.",
@@ -81,6 +83,9 @@
     "empty": "No page views yet.",
     "loading": "Loading the summary…",
     "unavailable": "The visit summary is unavailable.",
+    "loginRequired": "The visit summary is available only to a signed-in administrator.",
+    "forbidden": "This account is not an administrator.",
+    "signIn": "Sign in",
     "externalOn": "Cities and the click map are in the Yandex Metrica and Google Analytics accounts connected to this build.",
     "externalOff": "Yandex and Google counter numbers are not in this build yet. This page shows the site's own counter."
   },

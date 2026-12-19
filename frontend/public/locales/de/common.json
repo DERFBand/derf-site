@@ -59,7 +59,29 @@
     "guest": "Gastmodus",
     "subtitle": "Melden Sie sich an, um die Besuchsübersicht zu öffnen.",
     "failed": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie Benutzername und Passwort.",
-    "notAdmin": "Dieses Konto ist kein Administratorkonto."
+    "registerFailed": "Die Registrierung ist fehlgeschlagen. Versuchen Sie einen anderen Benutzernamen.",
+    "notAdmin": "Dieses Konto ist kein Administratorkonto.",
+    "vkLogin": "Mit VK anmelden",
+    "vkNotConfigured": "Die Anmeldung über VK ist noch nicht eingerichtet.",
+    "vkFailed": "Die Anmeldung über VK ist fehlgeschlagen."
+  },
+  "forum": {
+    "title": "Thementitel",
+    "post": "Nachricht",
+    "reply": "Antworten",
+    "back": "Zurück zum Forum",
+    "signInToPost": "Melden Sie sich an, um ein Thema zu eröffnen oder zu antworten.",
+    "createFailed": "Das Thema konnte nicht erstellt werden.",
+    "replyFailed": "Die Antwort konnte nicht gesendet werden.",
+    "fromVk": "Aus VK übernommen",
+    "source": "Ursprünglicher Beitrag bei VK",
+    "replyTo": "Antwort an {{name}}",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "edited": "Bearbeitet",
+    "editFailed": "Die Nachricht konnte nicht bearbeitet werden.",
+    "unknownAuthor": "Mitglied"
   },
   "chat": {
     "placeholder": "Nachricht schreiben",
@@ -77,6 +99,8 @@
     "media": "Es gibt noch keine Medien.",
     "press": "Es gibt noch keine Pressetexte.",
     "threads": "Es gibt noch keine Themen.",
+    "posts": "In diesem Thema gibt es noch keine Nachrichten.",
+    "page": "Diese Seite wurde nicht gefunden.",
     "messages": "Es gibt noch keine Nachrichten."
   },
   "status": {

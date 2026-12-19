@@ -67,7 +67,7 @@ export default function Header() {
             ) : user ? (
               <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-200">
                 <span className="hidden sm:inline">
-                  {t('auth.welcome')} {user.username}
+                  {t('auth.welcome')} {user.display_name || user.username}
                 </span>
                 <button
                   type="button"

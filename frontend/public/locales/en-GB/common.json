@@ -61,7 +61,10 @@
     "subtitle": "Sign in to open the visit summary.",
     "failed": "Sign-in failed. Check the username and password.",
     "registerFailed": "Registration failed. Try another username.",
-    "notAdmin": "This account is not an administrator."
+    "notAdmin": "This account is not an administrator.",
+    "vkLogin": "Sign in with VK",
+    "vkNotConfigured": "VK sign-in is not configured yet.",
+    "vkFailed": "VK sign-in failed."
   },
   "forum": {
     "title": "Thread title",
@@ -70,7 +73,16 @@
     "back": "Back to the forum",
     "signInToPost": "Sign in to start a thread or reply.",
     "createFailed": "The thread could not be created.",
-    "replyFailed": "The reply could not be posted."
+    "replyFailed": "The reply could not be posted.",
+    "fromVk": "Imported from VK",
+    "source": "Original post on VK",
+    "replyTo": "Reply to {{name}}",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edited": "Edited",
+    "editFailed": "The message could not be edited.",
+    "unknownAuthor": "Member"
   },
   "chat": {
     "placeholder": "Write a message",

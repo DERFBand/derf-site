@@ -23,7 +23,6 @@
     "pressHighlights": "Из прессы",
     "about": "О группе",
     "music": "Музыка",
-    "songs": "Песни",
     "shows": "Концерты",
     "media": "Медиа",
     "press": "Пресса",
@@ -149,8 +148,8 @@
     "french": "Français"
   },
   "pages": {
-    "login": "Вход",
-    "register": "Регистрация",
+    "login": "Войти",
+    "register": "Зарегистрироваться",
     "forum": "Форум",
     "chat": "Живой чат",
     "admin": "Админка",

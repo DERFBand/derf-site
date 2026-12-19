@@ -114,4 +114,21 @@ describe('layout chrome', () => {
       expect(fs.existsSync(pageFile)).toBe(true)
     }
   })
+
+  it('does not force translated labels or dates through uppercase tracking', () => {
+    const files = [
+      'src/pages/index.js',
+      'src/pages/forum.js',
+      'src/pages/forum/[id].js',
+      'src/pages/chat.js',
+      'src/pages/music.js',
+      'src/pages/shows/[id].js',
+      'src/pages/stats.js',
+      'src/components/EventCard.js',
+      'src/components/ForumPostCard.js',
+    ]
+    for (const file of files) {
+      expect(readFrontend(file)).not.toMatch(/uppercase tracking/)
+    }
+  })
 })

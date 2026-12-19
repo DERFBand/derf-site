@@ -649,14 +649,14 @@ def _show(
                 "description": description_ru,
             },
             "de": {
-                "title": title_de or title_en,
+                "title": title_de,
                 "city": "Sankt Petersburg",
-                "description": description_de or description_en,
+                "description": description_de,
             },
             "fr": {
-                "title": title_fr or title_en,
+                "title": title_fr,
                 "city": "Saint-Pétersbourg",
-                "description": description_fr or description_en,
+                "description": description_fr,
             },
         },
     }
@@ -856,6 +856,8 @@ async def seed_default_content() -> None:
             "2024-02-01T19:00:00",
             source_url="https://vk.com/event224271480",
             image_url="/assets/gallery/videos/yt-m2gLL2wddSQ.jpg",
+            title_de="Solokonzert von D.E.R.F. im ГаражСарай",
+            title_fr="Concert solo de D.E.R.F. au ГаражСарай",
         ),
         _show(
             "Concert by D.E.R.F. at ГаражСарай",
@@ -864,6 +866,8 @@ async def seed_default_content() -> None:
             "2024-05-25T19:00:00",
             source_url="http://www.heavymusic.ru/article/1009/",
             image_url="/assets/gallery/photos/457239057.jpg",
+            title_de="Konzert von D.E.R.F. im ГаражСарай",
+            title_fr="Concert de D.E.R.F. au ГаражСарай",
         ),
         _show(
             "D.E.R.F. at JamFest in Money Honey",
@@ -872,6 +876,8 @@ async def seed_default_content() -> None:
             "2024-10-27T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239075",
             image_url="/assets/gallery/videos/vk-456239075.jpg",
+            title_de="D.E.R.F. beim JamFest im Money Honey",
+            title_fr="D.E.R.F. au JamFest à Money Honey",
         ),
         _show(
             "Concert by D.E.R.F. at Fish Fabrique Nouvelle",
@@ -880,6 +886,8 @@ async def seed_default_content() -> None:
             "2024-11-17T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239098",
             image_url="/assets/gallery/videos/vk-456239098.jpg",
+            title_de="Solokonzert von D.E.R.F. im Fish Fabrique Nouvelle",
+            title_fr="Concert solo de D.E.R.F. au Fish Fabrique Nouvelle",
         ),
         _show(
             "D.E.R.F. in Money Honey",
@@ -888,6 +896,8 @@ async def seed_default_content() -> None:
             "2024-12-15T19:30:00",
             source_url="http://www.heavymusic.ru/article/1009/",
             image_url="/assets/gallery/photos/457239271.jpg",
+            title_de="D.E.R.F. im Money Honey",
+            title_fr="D.E.R.F. au Money Honey",
         ),
         _show(
             "Concert by D.E.R.F. at ГаражСарай",
@@ -896,6 +906,8 @@ async def seed_default_content() -> None:
             "2025-07-13T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239119",
             image_url="/assets/gallery/videos/vk-456239119.jpg",
+            title_de="Konzert von D.E.R.F. im ГаражСарай",
+            title_fr="Concert de D.E.R.F. au ГаражСарай",
         ),
         _show(
             "D.E.R.F. in Money Honey",
@@ -904,6 +916,8 @@ async def seed_default_content() -> None:
             "2025-08-24T20:20:00",
             source_url="https://vkvideo.ru/video-211531138_456239124",
             image_url="/assets/gallery/videos/vk-456239124.jpg",
+            title_de="D.E.R.F. im Money Honey",
+            title_fr="D.E.R.F. au Money Honey",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest 3.0",
@@ -912,6 +926,8 @@ async def seed_default_content() -> None:
             "2025-10-01T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239128",
             image_url="/assets/gallery/videos/vk-456239128.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest 3.0",
+            title_fr="D.E.R.F. à l'Underground Metal Fest 3.0",
         ),
         _show(
             "D.E.R.F. at Jam Fest in Money Honey",
@@ -920,6 +936,8 @@ async def seed_default_content() -> None:
             "2025-10-26T20:20:00",
             source_url="https://vkvideo.ru/video-211531138_456239142",
             image_url="/assets/gallery/videos/vk-456239142.jpg",
+            title_de="D.E.R.F. beim Jam Fest im Money Honey",
+            title_fr="D.E.R.F. au Jam Fest à Money Honey",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest IV",
@@ -928,6 +946,8 @@ async def seed_default_content() -> None:
             "2025-12-04T18:30:00",
             source_url="https://vkvideo.ru/video-211531138_456239147",
             image_url="/assets/gallery/videos/vk-456239147.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest IV",
+            title_fr="D.E.R.F. à l'Underground Metal Fest IV",
         ),
         _show(
             "D.E.R.F. at Underground Rock SPB Fest",
@@ -936,6 +956,8 @@ async def seed_default_content() -> None:
             "2026-01-03T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239154",
             image_url="/assets/gallery/videos/vk-456239154.jpg",
+            title_de="D.E.R.F. beim Underground Rock SPB Fest",
+            title_fr="D.E.R.F. à l'Underground Rock SPB Fest",
         ),
         _show(
             "D.E.R.F. at Jam Fest in Money Honey",
@@ -944,6 +966,8 @@ async def seed_default_content() -> None:
             "2026-01-25T20:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239158",
             image_url="/assets/gallery/videos/vk-456239158.jpg",
+            title_de="D.E.R.F. beim Jam Fest im Money Honey",
+            title_fr="D.E.R.F. au Jam Fest à Money Honey",
         ),
         _show(
             "D.E.R.F. at Underground Rock SPB Fest 3",
@@ -952,6 +976,8 @@ async def seed_default_content() -> None:
             "2026-03-26T18:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239166",
             image_url="/assets/gallery/videos/vk-456239166.jpg",
+            title_de="D.E.R.F. beim Underground Rock SPB Fest 3",
+            title_fr="D.E.R.F. à l'Underground Rock SPB Fest 3",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest VI",
@@ -960,6 +986,8 @@ async def seed_default_content() -> None:
             "2026-05-01T18:00:00",
             source_url="https://vk.com/wall-211531138_368",
             image_url="/assets/gallery/photos/457239503.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest VI",
+            title_fr="D.E.R.F. à l'Underground Metal Fest VI",
         ),
         _show(
             "D.E.R.F. at Wolfram Fest",
@@ -968,6 +996,8 @@ async def seed_default_content() -> None:
             "2026-05-30T19:00:00",
             source_url="https://vk.com/wall-211531138_379",
             image_url="/assets/gallery/photos/457239508.jpg",
+            title_de="D.E.R.F. beim Wolfram Fest",
+            title_fr="D.E.R.F. au Wolfram Fest",
         ),
         _show(
             "D.E.R.F. at Страсть Фест",
@@ -976,6 +1006,8 @@ async def seed_default_content() -> None:
             "2026-08-21T17:00:00",
             source_url="https://vk.com/wall-211531138_386",
             image_url="/assets/gallery/videos/vk-456239181.jpg",
+            title_de="D.E.R.F. beim Страсть Фест",
+            title_fr="D.E.R.F. au Страсть Фест",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest XI",
@@ -984,6 +1016,8 @@ async def seed_default_content() -> None:
             "2026-11-15T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239191",
             image_url="/assets/gallery/videos/vk-456239191.jpg",
+            title_de="D.E.R.F. beim Underground Metal Fest XI",
+            title_fr="D.E.R.F. à l'Underground Metal Fest XI",
         ),
         _show(
             "D.E.R.F. at Свежесть Фест, day 1",
@@ -1020,7 +1054,7 @@ async def seed_default_content() -> None:
             description_fr=(
                 "D.E.R.F. jouent le premier jour du festival Свежесть Фест "
                 "au Fish Fabrique Craft & Music Bar, Pouchkinskaïa 10Zh. "
-                "L'entrée se fait par l'arche du perspective Ligovski, 53. "
+                "L'entrée se fait par l'arche de la perspective Ligovski, 53. "
                 "Formation : Алексей Добров — guitare, chant, chansons ; "
                 "Андрей Филиппов — basse, chant, chansons ; "
                 "Стас Назаров — batterie, chœurs."
@@ -1043,6 +1077,20 @@ async def seed_default_content() -> None:
                 "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
                 "Strained to Break, Karburator klub и Second Try. "
                 "Вход — 400 рублей для подписчиков Underground Rock SPB."
+            ),
+            title_de="D.E.R.F. beim Underground Metal Fest XII",
+            title_fr="D.E.R.F. à l'Underground Metal Fest XII",
+            description_de=(
+                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ионотека "
+                "mit синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
+                "Karburator klub und Second Try. "
+                "Der Eintritt beträgt 400 Rubel für Abonnenten von Underground Rock SPB."
+            ),
+            description_fr=(
+                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ионотека "
+                "avec синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
+                "Karburator klub et Second Try. "
+                "L'entrée coûte 400 roubles pour les abonnés d'Underground Rock SPB."
             ),
         ),
     ]
@@ -1243,7 +1291,7 @@ async def seed_default_content() -> None:
                 translation = tr_result.first()
                 if not translation:
                     translation = EventTranslation(event_id=event.id, lang=lang)
-                translation.title = fields.get("title") or seed["title"]
+                translation.title = fields.get("title")
                 translation.description = fields.get("description")
                 translation.city = fields.get("city")
                 session.add(translation)

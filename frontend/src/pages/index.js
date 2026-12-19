@@ -101,7 +101,7 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
-          <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.about')}</div>
+          <div className="text-xs text-zinc-500">{t('sections.about')}</div>
           <h2 className="mt-3 font-heading text-4xl text-white md:text-5xl">{t('about.title')}</h2>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-300 sm:text-base">{t('about.body')}</p>
           <h3 className="mt-8 text-lg font-semibold text-white">{t('about.lineupTitle')}</h3>
@@ -131,7 +131,7 @@ export default function Home() {
             <div className="p-6">
               <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
               <h2 className="mt-3 text-2xl font-semibold text-white">
-                {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || t('empty.releases')}
+                {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease ? latestRelease.title : t('empty.releases')}
               </h2>
               {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(latestRelease.release_date, locale)}</p> : null}
               {embedSrc(latestRelease?.playback_url) ? (

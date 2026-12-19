@@ -33,3 +33,21 @@ describe('site locales', () => {
     expect(localizedPath('/fr', 'ru')).toBe('/ru')
   })
 })
+
+describe('locale dates', () => {
+  it('formats a forum timestamp with the British locale when English is bare', async () => {
+    const { formatLocaleDate } = await import('../lib/locale')
+    const formatted = formatLocaleDate('2026-12-19T19:00:00Z', 'en', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: 'UTC',
+    })
+    expect(formatted).toMatch(/19 December 2026/)
+    expect(formatted).toMatch(/19:00/)
+    expect(formatted).not.toMatch(/PM/)
+  })
+})

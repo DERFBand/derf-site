@@ -7,7 +7,7 @@ describe('sortMedia', () => {
       { id: 2, media_type: 'photo', title: 'Концерт ГаражСарай 01.02.2024', source_id: '10' },
       { id: 3, media_type: 'video', title: 'Страсть Фест 21.08.2026', source_id: '30' },
       { id: 4, media_type: 'photo', title: 'D.E.R.F. at Jamfest', source_id: 'bg', is_featured: true },
-      { id: 5, media_type: 'photo', title: 'Community wall photos', source_id: '457239546' },
+      { id: 5, media_type: 'photo', title: 'Афиши', source_id: '457239546' },
     ])
     expect(sorted.map((item) => item.id)).toEqual([5, 3, 4, 2, 1])
   })
@@ -36,5 +36,17 @@ describe('sortMedia', () => {
       ['Афиши', 1],
       ['D.E.R.F.', 1],
     ])
+  })
+
+  it('keeps community wall photos in one section after posters leave that album', () => {
+    const groups = groupMediaByAlbum(sortMedia([
+      { media_type: 'photo', title: 'Афиши', source_id: '457239546' },
+      { media_type: 'photo', title: 'D.E.R.F.', source_id: '457239542' },
+      { media_type: 'photo', title: 'Community wall photos', source_id: '457239534' },
+      { media_type: 'photo', title: 'Community wall photos', source_id: '457239019' },
+    ]))
+    const wallGroups = groups.filter((group) => group.title === 'Community wall photos')
+    expect(wallGroups).toHaveLength(1)
+    expect(wallGroups[0].items).toHaveLength(2)
   })
 })

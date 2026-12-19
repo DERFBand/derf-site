@@ -354,10 +354,10 @@ describe('pages data loading', () => {
   })
 
   it('loads and renders media', async () => {
-    fetchMediaList.mockResolvedValueOnce([{ id: 1, media_type: 'photo' }])
+    fetchMediaList.mockResolvedValue([{ id: 1, media_type: 'photo' }])
     render(<Media />)
-    await waitFor(() => expect(fetchMediaList).toHaveBeenCalledWith({ lang: 'en' }))
-    expect(screen.getByText('media:1')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('media:1')).toBeInTheDocument())
+    expect(fetchMediaList).toHaveBeenCalledWith({ lang: 'en' })
   })
 
   it('shows the album name the catalogue returned for the page language', async () => {

@@ -7,6 +7,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { LIVE_CHAT_ROOM, chatSocketUrl, fetchChatMessages, sendChatMessage } from '../lib/chatApi'
+import { chatStatusKey } from '../lib/chatStatus'
 import { getStoredToken } from '../lib/api'
 import { DEFAULT_LOCALE, formatLocaleDate } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
@@ -25,10 +26,13 @@ export default function Chat() {
   const { user } = useAuth()
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
-  const [connected, setConnected] = useState(false)
+  const [historyFailed, setHistoryFailed] = useState(false)
+  const [liveConnected, setLiveConnected] = useState(false)
+  const [liveConnecting, setLiveConnecting] = useState(false)
   const [sending, setSending] = useState(false)
   const socketRef = useRef(null)
   const locale = i18n.language || DEFAULT_LOCALE
+  const hasLiveToken = Boolean(user && getStoredToken())
 
   useEffect(() => {
     let cancelled = false
@@ -36,16 +40,29 @@ export default function Chat() {
 
     const loadHistory = () => fetchChatMessages(LIVE_CHAT_ROOM)
       .then((history) => {
-        if (!cancelled) setMessages(history)
+        if (cancelled) return
+        setHistoryFailed(false)
+        setMessages(history)
       })
-      .catch((error) => console.error(error))
+      .catch((error) => {
+        console.error(error)
+        if (!cancelled) setHistoryFailed(true)
+      })
 
     const connect = () => {
       const token = getStoredToken()
+      if (!token) {
+        setLiveConnecting(false)
+        setLiveConnected(false)
+        return
+      }
+      setLiveConnecting(true)
       const socket = new WebSocket(chatSocketUrl(LIVE_CHAT_ROOM, token))
       socketRef.current = socket
       socket.onopen = () => {
-        if (!cancelled) setConnected(true)
+        if (cancelled) return
+        setLiveConnecting(false)
+        setLiveConnected(true)
       }
       socket.onmessage = (event) => {
         if (cancelled) return
@@ -62,7 +79,8 @@ export default function Chat() {
       }
       socket.onclose = () => {
         if (cancelled) return
-        setConnected(false)
+        setLiveConnecting(false)
+        setLiveConnected(false)
       }
     }
 
@@ -79,8 +97,12 @@ export default function Chat() {
         socket.onclose = null
         socket.close()
       }
+      setLiveConnecting(false)
+      setLiveConnected(false)
     }
-  }, [])
+  }, [user])
+
+  const statusKey = chatStatusKey({ historyFailed, liveConnected, liveConnecting, hasLiveToken })
 
   const submit = async (event) => {
     event.preventDefault()
@@ -110,7 +132,7 @@ export default function Chat() {
       <section className="mx-auto max-w-3xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('sections.chat')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('pages.chat')}</h1>
-        <p className="mt-3 text-sm text-zinc-500">{connected ? t('chat.connected') : t('chat.polling')}</p>
+        <p className="mt-3 text-sm text-zinc-500">{t(statusKey)}</p>
 
         <h2 className="mt-8 text-2xl font-semibold text-white">{t('sections.recentMessages')}</h2>
         <div className="mt-5 space-y-3">

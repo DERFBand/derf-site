@@ -90,7 +90,7 @@ A reverse proxy in front of this tree serves the Next.js process and sends only 
 * `location = /media` and `location = /media/` proxy to Next.js (English gallery; issue #25)
 * `location ^~ /media/` serves uploaded files from `MEDIA_ROOT` (paths with a filename under `/media/…`)
 
-`deploy/derf-tls-media.locations.conf` is the exact-location block for the live `derf-tls` file. `frontend/nginx.conf` mirrors it as a `listen 80` example. Neither file is applied by `deploy/derfband.sh`.
+`deploy/derf-tls-media.locations.conf` and `deploy/derf-tls-ws.locations.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. Neither snippet is applied by `deploy/derfband.sh`.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 
@@ -149,7 +149,7 @@ The Next.js development server listens on port 3000 and calls the API at `NEXT_P
 
 ### Real-time Chat
 
-* `WS /api/v1/ws/{room}?token=<access_token>` (the live nginx answers 403 for this path)
+* `WS /api/v1/ws/{room}?token=<access_token>` (merge `deploy/derf-tls-ws.locations.conf` on the live host so nginx proxies the upgrade)
 
 ---
 

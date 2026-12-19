@@ -13,7 +13,7 @@ import { DEFAULT_LOCALE, SITE_LOCALES, localizedPath } from '../lib/locale'
 
 function AppShell({ Component, pageProps }) {
   const router = useRouter()
-  const { siteName, siteTitleSuffix, siteDescription } = useSiteSettings()
+  const { siteDescription } = useSiteSettings()
   const defaultLocale = router.defaultLocale || DEFAULT_LOCALE
 
   return (
@@ -31,15 +31,17 @@ function AppShell({ Component, pageProps }) {
           />
         ))}
         <link rel="alternate" hrefLang="x-default" href={localizedPath(router.asPath, defaultLocale, defaultLocale)} />
+        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-        <title>{siteName} — {siteTitleSuffix}</title>
       </Head>
 
       <div className="min-h-screen bg-[#0b0b0b] text-zinc-100">
         <Header />
-        <main className="pt-[92px]">
+        <main className="pt-[var(--header-height)]">
           <Component {...pageProps} />
         </main>
         <Footer />

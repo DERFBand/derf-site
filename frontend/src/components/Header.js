@@ -1,16 +1,24 @@
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useAuth } from '../context/AuthContext'
 import LocaleLinks from './LocaleLinks'
+
+function publishHeaderHeight(node) {
+  const height = node.getBoundingClientRect().height
+  if (height > 0) {
+    document.documentElement.style.setProperty('--header-height', `${height}px`)
+  }
+}
 
 export default function Header() {
   const router = useRouter()
   const { t } = useTranslation('common')
   const { user, logout, loading } = useAuth()
   const [logoFailed, setLogoFailed] = useState(false)
+  const headerRef = useRef(null)
 
   const navItems = useMemo(
     () => [
@@ -24,8 +32,18 @@ export default function Header() {
     [t],
   )
 
+  useEffect(() => {
+    const node = headerRef.current
+    if (!node) return undefined
+
+    publishHeaderHeight(node)
+    const observer = new ResizeObserver(() => publishHeaderHeight(node))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#090909]/88 backdrop-blur-2xl">
+    <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#090909]/88 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 md:px-6">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3" aria-label={t('brand')}>
@@ -33,7 +51,7 @@ export default function Header() {
               <img
                 src="/assets/logo.png"
                 alt={t('brand')}
-                className="h-20 w-auto drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
+                className="h-12 w-auto drop-shadow-[0_10px_30px_rgba(0,0,0,0.45)]"
                 onError={() => setLogoFailed(true)}
               />
             ) : (
@@ -44,7 +62,9 @@ export default function Header() {
           <div className="flex items-center gap-2 sm:gap-3">
             <LocaleLinks />
 
-            {!loading && user ? (
+            {loading ? (
+              <span className="inline-flex h-9 min-w-[4.75rem]" aria-hidden="true" />
+            ) : user ? (
               <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-200">
                 <span className="hidden sm:inline">
                   {t('auth.welcome')} {user.username}

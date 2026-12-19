@@ -16,6 +16,7 @@ from app.models import (
     PressItem,
     PressItemTranslation,
     Release,
+    ReleaseStreamingLink,
     ReleaseTranslation,
     SiteLink,
     SiteSetting,
@@ -44,6 +45,28 @@ RELEASE_PLAYBACK_URLS = {
     "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
 }
 
+STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
+
+RELEASE_STREAMING_URLS = {
+    "UXd3W": {
+        "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
+        "yandex": "https://music.yandex.ru/album/37870959",
+        "vk": "https://music.vk.com/link/VVDuG",
+        "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
+        "deezer": "https://www.deezer.com/album/806683471",
+        "kion": "https://music.mts.ru/album/37870959",
+    },
+    "SJMpv": {
+        "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
+        "yandex": "https://music.yandex.ru/album/37503087",
+        "vk": "https://music.vk.com/link/VNhvF",
+        "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
+        "deezer": "https://www.deezer.com/album/791613791",
+        "kion": "https://music.mts.ru/album/37503087",
+        "zvuk": "https://zvuk.com/release/39699247",
+    },
+}
+
 SONG_RELEASE_PLAYBACK = {
     "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
     "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
@@ -55,6 +78,37 @@ def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
     if not match:
         return None
     return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
+
+
+def _streaming_links_payload(links: Iterable) -> List[dict]:
+    ordered = sorted(links, key=lambda item: (item.sort_order, item.id or 0))
+    return [{"service": item.service, "url": item.url} for item in ordered]
+
+
+async def _store_release_streaming_links(session, release: Release, urls_by_service: dict) -> None:
+    """Write the published streaming URLs for one seeded single.
+
+    A service missing from urls_by_service is removed, so a later seed cannot
+    keep a stale destination such as Zvuk on Vollständig.
+    """
+    result = await session.exec(
+        select(ReleaseStreamingLink).where(ReleaseStreamingLink.release_id == release.id)
+    )
+    existing = {row.service: row for row in result.all()}
+    published = set(urls_by_service)
+    for service, row in existing.items():
+        if service not in published:
+            await session.delete(row)
+    for sort_order, service in enumerate(STREAMING_SERVICES):
+        url = urls_by_service.get(service)
+        if not url:
+            continue
+        row = existing.get(service)
+        if row is None:
+            row = ReleaseStreamingLink(release_id=release.id, service=service)
+        row.url = url
+        row.sort_order = sort_order
+        session.add(row)
 
 
 def _song_playback_url(seed: dict) -> Optional[str]:
@@ -303,7 +357,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(Release)
-            .options(selectinload(Release.translations))
+            .options(selectinload(Release.translations), selectinload(Release.streaming_links))
             .order_by(Release.release_date.desc().nullslast(), Release.id.desc())
         )
         items = []
@@ -320,6 +374,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "sort_order": release.sort_order,
                     "title": getattr(translation, "title", None),
                     "description": getattr(translation, "description", None),
+                    "streaming_links": _streaming_links_payload(release.streaming_links),
                 }
             )
         return items
@@ -1209,6 +1264,11 @@ async def seed_default_content() -> None:
                 translation.title = seed["title"]
                 translation.description = seed["descriptions"][lang]
                 session.add(translation)
+            await _store_release_streaming_links(
+                session,
+                release,
+                RELEASE_STREAMING_URLS.get(seed["slug"], {}),
+            )
             await session.commit()
 
         for seed in song_seed:

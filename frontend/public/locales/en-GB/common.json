@@ -28,6 +28,7 @@
     "press": "Press",
     "forum": "Forum",
     "chat": "Live chat",
+    "songs": "Songs",
     "upcomingShows": "Upcoming shows",
     "pastShows": "Past shows",
     "threads": "Threads",
@@ -175,6 +176,15 @@
     "authors": {
       "alexeyDobrov": "Alexey Dobrov",
       "andreyFilippov": "Andrey Filippov"
+    },
+    "services": {
+      "spotify": "Spotify",
+      "yandex": "Yandex Music",
+      "vk": "VK Music",
+      "apple": "Apple Music",
+      "deezer": "Deezer",
+      "kion": "KION",
+      "zvuk": "Zvuk"
     }
   },
   "filters": {

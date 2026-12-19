@@ -28,6 +28,7 @@
     "press": "Пресса",
     "forum": "Форум",
     "chat": "Живой чат",
+    "songs": "Песни",
     "upcomingShows": "Предстоящие концерты",
     "pastShows": "Прошедшие концерты",
     "threads": "Темы",
@@ -176,6 +177,15 @@
     "authors": {
       "alexeyDobrov": "Алексей Добров",
       "andreyFilippov": "Андрей Филиппов"
+    },
+    "services": {
+      "spotify": "Spotify",
+      "yandex": "Яндекс Музыка",
+      "vk": "VK Музыка",
+      "apple": "Apple Music",
+      "deezer": "Deezer",
+      "kion": "КИОН Музыка",
+      "zvuk": "Звук"
     }
   },
   "filters": {

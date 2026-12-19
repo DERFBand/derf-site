@@ -14,6 +14,11 @@ import { buildPageTitle } from '../lib/pageTitle'
 import { groupVideos } from '../lib/videoGroups'
 
 const PAGE_SIZE = 24
+const EMPTY_LABEL_BY_FILTER = {
+  photo: 'empty.photos',
+  video: 'empty.videos',
+  audio: 'empty.audio',
+}
 
 function groupTitle(group, t) {
   if (group.kind === 'rehearsal') {
@@ -260,7 +265,7 @@ export default function Media() {
             empty={!filteredCount}
             loadingLabel={t('status.loading')}
             failedLabel={t('status.failed')}
-            emptyLabel={t('empty.media')}
+            emptyLabel={t(EMPTY_LABEL_BY_FILTER[filter] || 'empty.media')}
           />
           {visibleCount < filteredCount ? (
             <button

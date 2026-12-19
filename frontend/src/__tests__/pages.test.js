@@ -352,6 +352,56 @@ describe('pages data loading', () => {
     expect(screen.getByRole('heading', { name: 'Newest concert video' })).toBeInTheDocument()
   })
 
+  it.each([
+    ['filters.photos', 'empty.photos', 'filters.videos', 'Newest concert video', [
+      { id: 2, media_type: 'video', title: 'Newest concert video', source_id: '9' },
+    ]],
+    ['filters.videos', 'empty.videos', 'filters.photos', 'Community wall photos', [
+      { id: 1, media_type: 'photo', title: 'Community wall photos', source_id: '457239546' },
+    ]],
+    ['filters.audio', 'empty.audio', 'filters.photos', 'Community wall photos', [
+      { id: 1, media_type: 'photo', title: 'Community wall photos', source_id: '457239546' },
+      { id: 2, media_type: 'video', title: 'Newest concert video', source_id: '9' },
+    ]],
+  ])('names the empty %s filter instead of the whole catalog', async (filterLabel, emptyKey, neighbourFilter, neighbourTitle, items) => {
+    fetchMediaList.mockResolvedValueOnce(items)
+    render(<Media />)
+    await waitFor(() => expect(fetchMediaList).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByText('status.loading')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByText(filterLabel))
+    expect(screen.getByText(emptyKey)).toBeInTheDocument()
+    expect(screen.queryByText('empty.media')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: neighbourTitle })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText(neighbourFilter))
+    expect(screen.getByRole('heading', { name: neighbourTitle })).toBeInTheDocument()
+    expect(screen.queryByText(emptyKey)).not.toBeInTheDocument()
+  })
+
+  it('keeps the catalog-empty sentence on the all filter', async () => {
+    fetchMediaList.mockResolvedValueOnce([])
+    render(<Media />)
+    await waitFor(() => expect(screen.queryByText('status.loading')).not.toBeInTheDocument())
+    expect(screen.getByText('empty.photos')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('filters.audio'))
+    expect(screen.getByText('empty.audio')).toBeInTheDocument()
+    expect(screen.queryByText('empty.media')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('filters.all'))
+    expect(screen.getByText('empty.media')).toBeInTheDocument()
+    expect(screen.queryByText('empty.audio')).not.toBeInTheDocument()
+    expect(screen.queryByText('empty.photos')).not.toBeInTheDocument()
+  })
+
+  it('does not call a loading media catalog empty', () => {
+    fetchMediaList.mockReturnValueOnce(new Promise(() => {}))
+    render(<Media />)
+    expect(screen.getByText('status.loading')).toBeInTheDocument()
+    expect(screen.queryByText('empty.media')).not.toBeInTheDocument()
+    expect(screen.queryByText('empty.photos')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('filters.audio'))
+    expect(screen.getByText('status.loading')).toBeInTheDocument()
+    expect(screen.queryByText('empty.audio')).not.toBeInTheDocument()
+  })
+
   it('groups concert videos by night and by song instead of one album per clip', async () => {
     fetchMediaList.mockResolvedValueOnce([
       { id: 1, media_type: 'video', title: 'D.E.R.F. - Вампир (Underground Metal Fest 2026-11-15)', source_id: '456239185' },

@@ -172,6 +172,14 @@ def _install_mocks(tmp_path: Path) -> Path:
             #!/bin/bash
             frontend="$(cat "{state}/frontend")"
             args="$*"
+            if [[ "$args" == *"/assets/logo.png"* ]]; then
+              printf 'HTTP/1.1 200 OK\\r\\nContent-Type: image/png\\r\\n\\r\\n'
+              exit 0
+            fi
+            if [[ "$args" == *"/assets/missing-derf-picture.jpg"* ]]; then
+              printf 'HTTP/1.1 404 Not Found\\r\\nContent-Type: text/html\\r\\n\\r\\n'
+              exit 0
+            fi
             if [[ "$args" == *"-D -"* ]]; then
               if [[ "$frontend" == "active" ]]; then
                 printf 'HTTP/1.1 200 OK\\r\\nX-Powered-By: Next.js\\r\\n\\r\\n'

@@ -361,6 +361,20 @@ if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://d
   echo "https://derfband.com:8443/media is not the Next.js gallery. Merge deploy/derf-tls-media.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
   exit 1
 fi
+# Next.js also serves these files while it is up. A missing picture must not
+# reach Next.js, or a swap that stops the frontend returns the HTML placeholder.
+if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/assets/logo.png | grep -qi '^content-type: image/png'; then
+  echo "https://derfband.com:8443/assets/logo.png is not a PNG. Merge deploy/derf-tls-assets.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
+if ! missing_asset_headers="$(curl -sS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/assets/missing-derf-picture.jpg)"; then
+  echo "https://derfband.com:8443/assets/missing-derf-picture.jpg did not answer."
+  exit 1
+fi
+if printf '%s\n' "${missing_asset_headers}" | grep -qi '^x-powered-by: Next.js'; then
+  echo "https://derfband.com:8443/assets/ is still served by Next.js. Merge deploy/derf-tls-assets.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
 
 PHASE=idle
 NGINX_AFTER="$(nginx_hash)"

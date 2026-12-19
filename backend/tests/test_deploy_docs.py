@@ -11,6 +11,9 @@ PAGES_DIR = REPO_ROOT / "frontend" / "src" / "pages"
 FRONTEND_SRC = REPO_ROOT / "frontend" / "src"
 NGINX_CONF = REPO_ROOT / "frontend" / "nginx.conf"
 TLS_MEDIA_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-media.locations.conf"
+TLS_ASSETS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-assets.locations.conf"
+DEPLOY_SCRIPT = REPO_ROOT / "deploy" / "derfband.sh"
+PUBLIC_ROOT = "/var/www/derf-site/frontend/public"
 ROOT_README = REPO_ROOT / "README.md"
 FRONTEND_README = REPO_ROOT / "frontend" / "README_FRONTEND.md"
 BACKEND_README = REPO_ROOT / "backend" / "app" / "README_BACKEND.md"
@@ -95,7 +98,7 @@ def assert_proxies_to_next(block: str) -> None:
     assert "127.0.0.1:8000" not in block
 
 
-def test_nginx_serves_next_and_proxies_only_api_websocket_and_media():
+def test_nginx_serves_next_pictures_and_proxies_api_websocket_and_media():
     locations = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
     media_root = read_media_root_from_env_example()
 
@@ -116,6 +119,11 @@ def test_nginx_serves_next_and_proxies_only_api_websocket_and_media():
     assert f"alias {media_root}/;" in uploads
     assert "proxy_pass" not in uploads
 
+    pictures = locations["^~ /assets/"]
+    assert f"root {PUBLIC_ROOT};" in pictures
+    assert "proxy_pass" not in pictures
+    assert "alias" not in pictures
+
 
 def normalized_location_body(body: str) -> tuple[str, ...]:
     return tuple(line.strip() for line in body.splitlines() if line.strip())
@@ -132,6 +140,25 @@ def test_tls_media_snippet_matches_nginx_media_locations():
         ), key
 
 
+def test_tls_assets_snippet_matches_nginx_assets_location():
+    nginx = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
+    snippet = parse_nginx_locations(
+        TLS_ASSETS_LOCATIONS.read_text(encoding="utf-8"),
+    )
+    assert normalized_location_body(nginx["^~ /assets/"]) == normalized_location_body(
+        snippet["^~ /assets/"],
+    )
+
+
+def test_deploy_script_requires_nginx_to_serve_picture_files():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "https://derfband.com:8443/assets/logo.png" in script
+    assert "content-type: image/png" in script
+    assert "https://derfband.com:8443/assets/missing-derf-picture.jpg" in script
+    assert "is still served by Next.js" in script
+    assert "deploy/derf-tls-assets.locations.conf" in script
+
+
 def test_root_readme_lists_every_page_and_the_next_proxy_layout():
     readme = ROOT_README.read_text(encoding="utf-8")
     for needle in collect_documented_page_needles():
@@ -142,6 +169,7 @@ def test_root_readme_lists_every_page_and_the_next_proxy_layout():
     assert "location /api/v1/ws/` proxies the websocket to FastAPI" in readme
     assert "location = /media`" in readme
     assert "location ^~ /media/` serves uploaded files from `MEDIA_ROOT`" in readme
+    assert "location ^~ /assets/` serves pictures from `frontend/public`" in readme
     assert "process-local dictionary" in readme
     assert "does not use `REDIS_URL`" in readme
     assert "proxy_pass http://127.0.0.1:8000" not in readme
@@ -166,6 +194,7 @@ def test_backend_readme_points_the_proxy_at_next_not_uvicorn_root():
     readme = BACKEND_README.read_text(encoding="utf-8")
     assert "Next.js site on `/`" in readme
     assert "MEDIA_ROOT" in readme
+    assert "/assets/" in readme
     assert "proxy / to uvicorn" not in readme.lower()
     assert "/srv/derf-backend" not in readme
 

@@ -37,7 +37,8 @@ Nginx
     ├─ /api/        → FastAPI on 127.0.0.1:8000
     ├─ /api/v1/ws/  → FastAPI websocket (same process)
     ├─ /media       → Next.js gallery (default English locale)
-    └─ /media/<file> → files under MEDIA_ROOT
+    ├─ /media/<file> → files under MEDIA_ROOT
+    └─ /assets/<file> → pictures under frontend/public
             ↓
         PostgreSQL
 ```
@@ -82,15 +83,16 @@ The live site is `/var/www/derf-site` on the same VPS as the VPN. Two systemd un
 
 Nginx for the site listens only on `127.0.0.1:8443`. Port 443 is the VPN entry and forwards to that nginx. Do not replace this nginx file with a `listen 80` config, and do not restart the VPN service as part of a site update. From outside, nginx allows only GET and HEAD.
 
-A reverse proxy in front of this tree serves the Next.js process and sends only the API, the websocket, and media to the backend and the file store:
+A reverse proxy in front of this tree serves the Next.js process, the picture files, and the uploaded media, and sends the API and the websocket to the backend:
 
 * `location /` proxies to Next.js on port 3000
 * `location /api/` proxies to FastAPI on port 8000
 * `location /api/v1/ws/` proxies the websocket to FastAPI, with `Upgrade` and `Connection`
 * `location = /media` and `location = /media/` proxy to Next.js (English gallery; issue #25)
 * `location ^~ /media/` serves uploaded files from `MEDIA_ROOT` (paths with a filename under `/media/…`)
+* `location ^~ /assets/` serves pictures from `frontend/public` (gallery, press, song, and concert images)
 
-`deploy/derf-tls-media.locations.conf` is the exact-location block for the live `derf-tls` file. `frontend/nginx.conf` mirrors it as a `listen 80` example. Neither file is applied by `deploy/derfband.sh`.
+`deploy/derf-tls-media.locations.conf` and `deploy/derf-tls-assets.locations.conf` are the exact-location blocks for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. Neither file is applied by `deploy/derfband.sh`.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 

@@ -31,6 +31,11 @@ MEDIA_CAPTIONS = {
     for seed in MEDIA_SEED
     if seed.get("captions")
 }
+MEDIA_TITLES = {
+    seed["url"]: seed["titles"]
+    for seed in MEDIA_SEED
+    if seed.get("titles")
+}
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -56,6 +61,19 @@ def localized_media_caption(item: MediaItem, lang: Optional[str]) -> Optional[st
     if captions and catalog_lang in captions:
         return captions[catalog_lang]
     return item.caption
+
+
+def localized_media_title(item: MediaItem, lang: Optional[str]) -> Optional[str]:
+    """Return the title for the requested catalogue language.
+
+    When the seed row carries per-language titles, use that map. Otherwise keep
+    the stored title.
+    """
+    titles = MEDIA_TITLES.get(item.url)
+    catalog_lang = normalize_catalog_lang(lang)
+    if titles and catalog_lang in titles:
+        return titles[catalog_lang]
+    return item.title
 
 
 def _pick_translation(translations: Iterable, lang: Optional[str]):
@@ -339,9 +357,10 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
                 "source_id": item.source_id,
                 "url": item.url,
                 "thumbnail_url": item.thumbnail_url,
-                "title": item.title,
-                "alt_text": item.alt_text,
+                "title": localized_media_title(item, catalog_lang),
+                "alt_text": localized_media_title(item, catalog_lang),
                 "caption": localized_media_caption(item, catalog_lang),
+                "album_title": item.title,
                 "lang": item.lang,
                 "is_featured": item.is_featured,
                 "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
@@ -1165,7 +1184,7 @@ async def seed_default_content() -> None:
         for seed in MEDIA_SEED:
             item = existing_by_url.get(seed["url"])
             if item is None:
-                item = MediaItem(**{key: value for key, value in seed.items() if key != "captions"})
+                item = MediaItem(**{key: value for key, value in seed.items() if key not in {"captions", "titles"}})
                 session.add(item)
                 existing_by_url[seed["url"]] = item
                 continue

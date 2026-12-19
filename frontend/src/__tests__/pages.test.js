@@ -1,5 +1,5 @@
 jest.mock('next/router', () => ({
-  useRouter: () => ({ locale: 'en-GB', isReady: true }),
+  useRouter: () => ({ locale: 'en-GB', isReady: true, query: {} }),
 }))
 
 jest.mock('next-i18next', () => ({

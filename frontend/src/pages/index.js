@@ -2,7 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
@@ -12,9 +12,9 @@ import { useSiteSettings } from '../context/SiteSettingsContext'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
-import { heroPhotoUrl } from '../lib/heroPhoto'
+import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
-import { galleryHref, galleryImageSrc } from '../lib/mediaUrl'
+import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
@@ -83,10 +83,7 @@ export default function Home() {
 
   const latestRelease = home?.latest_release || null
   const nextShow = home?.next_event || null
-  const heroBackground = useMemo(() => {
-    const mediaPool = featuredMedia.length ? featuredMedia : home?.featured_media || []
-    return heroPhotoUrl(mediaPool)
-  }, [featuredMedia, home])
+  const heroBackground = HERO_PHOTO_URL
 
   const locale = i18n.language || lang
 
@@ -194,15 +191,28 @@ export default function Home() {
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <div className="text-xs text-zinc-500">{t('sections.featuredMedia')}</div>
             <div className="mt-3 space-y-4">
-              {featuredMedia.slice(0, 3).map((item) => (
-                <a key={item.id} href={galleryHref(item)} target="_blank" rel="noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]">
-                  <img src={galleryImageSrc(item) || undefined} alt={item.title || item.alt_text || t('fallback.media')} className="h-20 w-20 rounded-xl object-cover" />
-                  <div>
-                    <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
-                    <div className="mt-1 text-sm font-semibold text-white">{item.title || item.alt_text || item.caption || t('fallback.media')}</div>
-                  </div>
-                </a>
-              ))}
+              {featuredMedia.slice(0, 3).map((item) => {
+                const href = item.media_type === 'photo' ? galleryPageHref(item) : galleryHref(item)
+                const cardClassName = 'group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]'
+                const body = (
+                  <>
+                    <img src={galleryImageSrc(item) || undefined} alt={item.title || item.alt_text || t('fallback.media')} className="h-20 w-20 rounded-xl object-cover" />
+                    <div>
+                      <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
+                      <div className="mt-1 text-sm font-semibold text-white">{item.title || item.alt_text || item.caption || t('fallback.media')}</div>
+                    </div>
+                  </>
+                )
+                return item.media_type === 'photo' ? (
+                  <Link key={item.id} href={href} className={cardClassName}>
+                    {body}
+                  </Link>
+                ) : (
+                  <a key={item.id} href={href} target="_blank" rel="noreferrer" className={cardClassName}>
+                    {body}
+                  </a>
+                )
+              })}
               <CatalogStatus
                 loading={mediaLoading}
                 failed={mediaFailed}

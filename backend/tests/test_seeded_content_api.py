@@ -265,8 +265,10 @@ def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
     photos = [item for item in seeded_russian if item["media_type"] == "photo"]
     videos = [item for item in seeded_russian if item["media_type"] == "video"]
     vk_videos = [item for item in videos if item["url"].startswith("https://vkvideo.ru/")]
+    youtube_videos = [item for item in videos if item["url"].startswith("https://www.youtube.com/")]
     assert len(photos) >= 400
     assert len(vk_videos) == 72
+    assert len(youtube_videos) == 13
     assert len(videos) == 85
     assert all(item["url"] != "/assets/logo-placeholder.svg" for item in russian_items)
     assert all("logo-placeholder" not in (item.get("thumbnail_url") or "") for item in russian_items)

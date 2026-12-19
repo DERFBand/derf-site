@@ -236,6 +236,10 @@ def test_media_upload_and_list(client, admin_headers):
     item = upload.json()
     assert item["title"] == "Uploaded"
     assert item["url"].startswith("/media/")
+    assert item["thumbnail_url"].startswith("/media/")
+    thumbnail = client.get(item["thumbnail_url"])
+    assert thumbnail.status_code == 200
+    assert thumbnail.content.startswith(b"\xff\xd8")
 
     listed = client.get("/api/v1/media/list", params={"lang": "en"})
     assert listed.status_code == 200

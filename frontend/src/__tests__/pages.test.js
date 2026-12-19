@@ -65,6 +65,7 @@ describe('pages data loading', () => {
     render(<Home />)
     await waitFor(() => expect(screen.getByRole('link', { name: 'actions.tickets' })).toBeInTheDocument())
     expect(fetchHomeContent).toHaveBeenCalled()
+    expect(fetchMediaList).toHaveBeenCalledWith({ featured_only: true, lang: 'en' })
     expect(screen.getByText('Hero')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByText('about.body')).toBeInTheDocument()

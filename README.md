@@ -1,59 +1,63 @@
-# D.E.R.F. — Official Website (Fullstack Platform)
+# D.E.R.F. — Official Website
 
-A production-grade fullstack platform for the official website of the band D.E.R.F.
-
-This project includes a high-performance backend (FastAPI), a modern frontend (Next.js), PostgreSQL database, real-time features, and a fully localized content system.
+The official website of the band D.E.R.F. The repository is one tree: a FastAPI backend in `backend/`, a Next.js frontend in `frontend/`, and the unit files and deploy script that run the live site.
 
 ---
 
-## 🚀 Features
+## Features
 
-* 🌍 Full internationalization (i18n, database-driven)
-* 📰 News and announcements
-* 🎵 Music releases and discography
-* 📅 Concerts and events
-* 🖼 Media gallery (photos & videos)
-* 💬 Real-time chat (WebSocket)
-* 🧵 Forum / discussions
-* 👤 User accounts and profiles
-* 🔐 JWT-based authentication
-* 📂 Local file storage (no S3 dependency)
-* ⚡ Fully asynchronous backend
+The pages that exist in `frontend/src/pages/` are:
+
+* Home (`/`)
+* Music and discography (`/music`)
+* Concerts (`/shows`)
+* Press (`/press`)
+* Media gallery (`/media`)
+* Login (`/login`)
+* Visit statistics for a signed-in administrator (`/stats`)
+
+English and Russian come from `next-i18next`. Content is stored in the database and requested with the page locale.
+
+The backend also exposes forum and chat APIs (`/api/v1/forum`, `/api/v1/ws/{room}`). This frontend has no `/forum` or `/chat` page. The live nginx answers 403 for the websocket path.
 
 ---
 
-## 🏗 Architecture
+## Architecture
 
 ```
-Next.js (Frontend)
-        ↓
-FastAPI (Backend)
-        ↓
-PostgreSQL + Redis
-        ↓
-Local file storage (MEDIA_ROOT)
+Browser
+    ↓
+Nginx
+    ├─ /            → Next.js on 127.0.0.1:3000
+    ├─ /api/        → FastAPI on 127.0.0.1:8000
+    ├─ /api/v1/ws/  → FastAPI websocket (same process)
+    └─ /media/      → files under MEDIA_ROOT
+            ↓
+        PostgreSQL
 ```
+
+Chat connections live in a process-local dictionary in `backend/app/api/v1/chat.py`. The backend does not use `REDIS_URL`.
 
 ---
 
-## 📦 Tech Stack
+## Tech Stack
 
 ### Backend
 
 * FastAPI
 * SQLModel
 * PostgreSQL (asyncpg)
-* Redis
 * Pydantic
 * WebSockets
 
 ### Frontend
 
-* Next.js (App Router)
-* TypeScript
+* Next.js 13 Pages Router (`frontend/src/pages/*.js`)
+* JavaScript
+* React (`useState` / `useEffect`)
+* axios
 * Tailwind CSS
-* React Query
-* Zustand
+* next-i18next
 
 ### Infrastructure
 
@@ -63,7 +67,7 @@ Local file storage (MEDIA_ROOT)
 
 ---
 
-## ⚙️ Deployment (derfband.com)
+## Deployment (derfband.com)
 
 The live site is `/var/www/derf-site` on the same VPS as the VPN. Two systemd units, both bound to localhost, run it as user `derf`:
 
@@ -71,6 +75,15 @@ The live site is `/var/www/derf-site` on the same VPS as the VPN. Two systemd un
 * `derf-backend` — uvicorn on `127.0.0.1:8000` (`HOME=/tmp`, because the unit sets `ProtectHome=true`)
 
 Nginx for the site listens only on `127.0.0.1:8443`. Port 443 is the VPN entry and forwards to that nginx. Do not replace this nginx file with a `listen 80` config, and do not restart the VPN service as part of a site update. From outside, nginx allows only GET and HEAD.
+
+A reverse proxy in front of this tree serves the Next.js process and sends only the API, the websocket, and media to the backend and the file store:
+
+* `location /` proxies to Next.js on port 3000
+* `location /api/` proxies to FastAPI on port 8000
+* `location /api/v1/ws/` proxies the websocket to FastAPI, with `Upgrade` and `Connection`
+* `location /media/` serves files from the `MEDIA_ROOT` directory
+
+`frontend/nginx.conf` is that layout as a `listen 80` example. It is not the live site. Do not install it on derfband.com.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 
@@ -81,11 +94,30 @@ ssh vps 'sudo CONFIRM=1 bash /tmp/derfband.sh'
 
 Push to GitHub `main` first. The script checks out that branch on the server and does not upload the local working tree. If the server is already on that commit, it exits without a restart.
 
-The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com`, then fast-forwards the checkout and restarts those two units. It does not check out `node_modules` or `.next` from git: those trees are committed by mistake and are not the running build. On startup the backend inserts seed rows that are not already in the database. `frontend/nginx.conf` is a port-80 example and is not the live site. The unit files under `systemd/` match the running services; the script does not copy them into `/etc/systemd`.
+The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com`, then fast-forwards the checkout and restarts those two units. Frontend dependencies are installed with `npm ci` from `frontend/package-lock.json`. `frontend/node_modules` is not part of the repository. On startup the backend inserts seed rows that are not already in the database. The unit files under `systemd/` match the running services; the script does not copy them into `/etc/systemd`.
 
 ---
 
-## 📡 API Overview
+## Local run
+
+Backend, from `backend/` after a virtualenv and `.env` (see `backend/app/README_BACKEND.md`):
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Frontend, from `frontend/`:
+
+```bash
+npm ci
+NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
+```
+
+The Next.js development server listens on port 3000 and calls the API at `NEXT_PUBLIC_API_URL`.
+
+---
+
+## API Overview
 
 ### Authentication
 
@@ -112,7 +144,7 @@ The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https:
 
 ---
 
-## 📂 Media Storage
+## Media Storage
 
 Uploaded files are stored at the `MEDIA_ROOT` value in the server's `backend/.env`.
 
@@ -122,53 +154,40 @@ Accessible via:
 /media/<filename>
 ```
 
----
-
-## 🧠 Architectural Notes
-
-* All content is localization-ready (translations stored in DB)
-* Backend acts as a headless CMS
-* WebSocket layer supports horizontal scaling via Redis
-* Media files can be post-processed (thumbnails, compression)
+Nginx serves that path from `MEDIA_ROOT`. FastAPI also mounts the same directory at `/media` for a process that is reached without nginx.
 
 ---
 
-## 🔒 Security Considerations
+## Architectural Notes
+
+* Content is localization-ready (translations stored in the database)
+* The backend acts as a headless CMS for the Next.js pages
+* Chat sockets are held in the backend process; a second worker would not share them
+
+---
+
+## Security Considerations
 
 * JWT authentication
 * File upload validation and sanitization
 * Reverse proxy isolation (Nginx)
-* Recommended: rate limiting & request validation
+* Recommended: rate limiting and request validation
 
 ---
 
-## 📈 Scaling Strategy
-
-* Add CDN for static/media content
-* Move Redis to a dedicated instance
-* Run multiple backend workers behind Nginx
-
----
-
-## 🛠 Roadmap
-
-* Admin panel (content management UI)
-* Notification system
-* Email integration
-* SEO optimization
-
----
-
-## 📄 License
+## License
 
 Private / Internal Use
 
 ---
 
-## ✅ CI
+## CI
 
 GitHub Actions workflow runs on every push and pull request:
 
 - backend tests (`pytest`)
 - backend smoke checks (`python smoke_test.py`)
+- frontend tests (`npm run test:coverage`)
 - frontend production build (`npm run build`)
+
+Frontend CI installs with `npm ci` from `frontend/package-lock.json`.

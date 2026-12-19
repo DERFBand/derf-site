@@ -1,45 +1,50 @@
-# D.E.R.F. Frontend (Next.js Application)
+# D.E.R.F. Frontend (Next.js)
 
 Frontend application for the official D.E.R.F. website.
 
-Built with a modern React-based stack, optimized for performance, scalability, and internationalization.
+The app uses the Next.js Pages Router. Pages are JavaScript modules under `src/pages/`. Data is loaded with axios and React `useState` / `useEffect`.
 
 ---
 
-## 🚀 Tech Stack
+## Tech Stack
 
-* Next.js (App Router)
-* TypeScript
+* Next.js 13 (Pages Router)
+* JavaScript
+* React
+* axios
 * Tailwind CSS
-* React Query
-* Zustand
+* next-i18next
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 src/
-  app/          # routing and pages
-  components/   # reusable UI components
-  features/     # domain-specific modules
-  entities/     # core data structures
-  shared/       # utilities and helpers
+  pages/        # routes: index, music, shows, press, media, login, stats
+  components/   # reusable UI
+  context/      # auth and site settings
+  lib/          # API helpers
   styles/       # global styles
+public/
+  locales/      # English and Russian strings
 ```
 
 ---
 
-## ⚙️ Installation
+## Installation
+
+From this directory, on a new checkout:
 
 ```bash
-cd derf-frontend
-npm install
+npm ci
 ```
+
+`node_modules` is installed from `package-lock.json`. It is not stored in git.
 
 ---
 
-## 🔧 Environment Configuration
+## Environment Configuration
 
 Create `.env.local`:
 
@@ -49,133 +54,103 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 
 ---
 
-## ▶️ Development
+## Development
 
 ```bash
 npm run dev
 ```
 
+The development server listens on port 3000.
+
 ---
 
-## 🧩 Core Features
+## Pages
 
-### Homepage
+### Homepage (`/`)
 
-* latest news
-* upcoming events
-* featured releases
+* home content for the current locale
+* featured media
 
-### Music
+### Music (`/music`)
 
 * release catalog
-* audio player
 
-### Events
+### Shows (`/shows`)
 
-* upcoming concerts
-* past performances
+* concerts and events
 
-### Media Gallery
+### Press (`/press`)
 
-* photos
-* videos
+* press items
 
-### Forum
+### Media Gallery (`/media`)
 
-* threads
-* replies
+* photos and videos from `/api/v1/media/list`
 
-### Chat
+### Login (`/login`)
 
-* real-time messaging via WebSocket
+* JWT login against `/api/v1/auth/login`
 
----
+### Statistics (`/stats`)
 
-## 🌍 Internationalization
+* visit summary for a signed-in administrator
 
-* Language handled via API + client state
-* Stored in localStorage
-* Default fallback: English
+The header also links to `/forum` and `/chat`. Those page modules are not in this tree.
 
 ---
 
-## 🔌 API Integration
+## Internationalization
 
-Example request:
+* `next-i18next` with locales `en` and `ru`
+* Default locale: English
+* Page strings live in `public/locales/`
+* Content strings are requested from the API with the page locale
 
-```ts
-fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/news`)
+---
+
+## API Integration
+
+Requests go to `NEXT_PUBLIC_API_URL`. Example:
+
+```js
+api.get('/api/v1/content/releases', { params: { lang } })
 ```
 
----
-
-## 💬 WebSocket Chat
-
-```
-ws://localhost:8000/ws/chat
-```
+A reverse proxy in front of a deployed tree serves this Next.js process on `/` and proxies `/api/` to FastAPI. See the repository README and `frontend/nginx.conf`.
 
 ---
 
-## 🎨 UI/UX
-
-* Tailwind CSS
-* Fully responsive layout
-* Dark mode by default
-
----
-
-## ⚡ Performance
-
-* SSR + ISR support
-* Lazy loading
-* Optimized image delivery
-
----
-
-## 🛠 Scripts
+## Scripts
 
 ```bash
 npm run dev
 npm run build
 npm run start
+npm test
+npm run test:coverage
 ```
 
 ---
 
-## 🔐 Authentication
+## Authentication
 
-* JWT stored client-side
-* Token refresh handled via API
+* JWT stored in `localStorage` under `derf_access_token`
+* Login and the current user are requested from `/api/v1/auth/`
 
 ---
 
-## 📦 Production Build
+## Production Build
 
 ```bash
+npm ci
 npm run build
 npm run start
 ```
 
----
-
-## 🧠 Best Practices
-
-* Use React Query for caching
-* Avoid unnecessary re-renders
-* Prefer server components when possible
+`next start` serves the built site. On derfband.com that process listens on `127.0.0.1:3000`.
 
 ---
 
-## 🛠 Roadmap
-
-* PWA support
-* Offline mode
-* Push notifications
-* SEO improvements
-
----
-
-## 📄 License
+## License
 
 Private / Internal Use

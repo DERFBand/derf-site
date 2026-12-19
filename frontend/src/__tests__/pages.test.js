@@ -47,6 +47,10 @@ describe('pages data loading', () => {
     fetchSongs.mockResolvedValue([])
   })
 
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   it('loads and renders home', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: { id: 1, title: 'Rel' },
@@ -300,6 +304,23 @@ describe('pages data loading', () => {
     render(<Shows />)
     await waitFor(() => expect(screen.getByText('Next show')).toBeInTheDocument())
     expect(screen.getByText('empty.pastShows')).toBeInTheDocument()
+  })
+
+  it('treats a Saint Petersburg start as past after that Moscow hour', async () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date('2026-12-19T17:00:00.000Z'))
+    fetchEvents.mockResolvedValueOnce([
+      { id: 1, title: 'Started show', start_at: '2026-12-19T19:00:00' },
+      { id: 2, title: 'Later show', start_at: '2026-12-19T21:00:00' },
+    ])
+    render(<Shows />)
+    await waitFor(() => expect(screen.getByText('Started show')).toBeInTheDocument())
+    const upcoming = screen.getByRole('heading', { name: 'sections.upcomingShows' }).parentElement
+    const past = screen.getByRole('heading', { name: 'sections.pastShows' }).parentElement
+    expect(upcoming).toHaveTextContent('Later show')
+    expect(upcoming).not.toHaveTextContent('Started show')
+    expect(past).toHaveTextContent('Started show')
+    expect(past).not.toHaveTextContent('Later show')
   })
 
   it('loads and renders media', async () => {

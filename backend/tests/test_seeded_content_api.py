@@ -693,16 +693,32 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert premiere_ru["title"] == "Сольный концерт D.E.R.F. в «ГаражСарае»"
 
     may_show = _event_starting(english, "2024-05-25T19:00:00")
+    may_show_ru = _event_starting(russian, "2024-05-25T19:00:00")
     assert may_show["venue"] == "ГаражСарай"
+    assert may_show["source_url"] == "http://www.heavymusic.ru/article/1009/"
+    assert may_show_ru["city"] == "Санкт-Петербург"
+    assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
 
     fish = _event_starting(english, "2024-11-17T19:00:00")
+    fish_ru = _event_starting(russian, "2024-11-17T19:00:00")
     assert fish["venue"] == "Fish Fabrique Nouvelle"
+    assert fish["source_url"] == "https://vkvideo.ru/video-211531138_456239098"
+    assert fish_ru["city"] == "Санкт-Петербург"
+    assert fish_ru["title"] == "Сольный концерт D.E.R.F. в Fish Fabrique Nouvelle"
 
     venues = {item["venue"] for item in english}
     assert "MoneyHoney" not in venues
     assert "Saint Petersburg" not in venues
     assert "Ionoteka" not in venues
     assert "Fish Fabrique" not in venues
+    for start_at in (
+        "2024-10-27T19:00:00",
+        "2024-12-15T19:30:00",
+        "2025-08-24T20:20:00",
+        "2025-10-26T20:20:00",
+        "2026-01-25T20:00:00",
+    ):
+        assert _event_starting(english, start_at)["venue"] == "Money Honey"
 
     january = _event_starting(english, "2026-01-03T18:00:00")
     assert january["venue"] == "Ионотека"

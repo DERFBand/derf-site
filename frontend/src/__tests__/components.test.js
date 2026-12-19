@@ -108,6 +108,19 @@ describe('components', () => {
     expect(screen.getByText('shows.cancelled')).toBeInTheDocument()
   })
 
+  it('writes the concert date in the card language', () => {
+    const event = {
+      title: 'Show',
+      venue: 'Club',
+      city: 'City',
+      start_at: '2024-02-01T19:00:00',
+    }
+    const { rerender } = render(<EventCard event={event} locale="en-GB" />)
+    expect(screen.getByText('1 February 2024 at 19:00')).toBeInTheDocument()
+    rerender(<EventCard event={event} locale="ru" />)
+    expect(screen.getByText('1 февраля 2024 г. в 19:00')).toBeInTheDocument()
+  })
+
   it('renders MediaGrid list and null on empty', () => {
     const { rerender } = render(<MediaGrid items={[{ id: 1, url: 'https://m', media_type: 'photo' }]} />)
     expect(screen.getByRole('link')).toBeInTheDocument()

@@ -58,7 +58,7 @@
     "password": "Password",
     "welcome": "Signed in as",
     "guest": "Guest mode",
-    "subtitle": "Sign in to open the visit summary.",
+    "subtitle": "Sign in with your account.",
     "failed": "Sign-in failed. Check the username and password.",
     "registerFailed": "Registration failed. Try another username.",
     "notAdmin": "This account is not an administrator.",
@@ -93,7 +93,8 @@
     "placeholder": "Write a message",
     "connected": "Connected to the live room.",
     "reconnecting": "Reconnecting to the live room…",
-    "polling": "Messages refresh on their own. The live connection is unavailable.",
+    "refreshing": "Messages refresh on their own.",
+    "loadFailed": "Messages could not be loaded.",
     "signInToPost": "Sign in to write in the chat."
   },
   "empty": {

@@ -61,6 +61,18 @@ describe('catalog labels', () => {
 
 describe('locale dictionaries', () => {
   const locales = ['de', 'en-GB', 'ru', 'fr']
+  const loginSubtitles = {
+    de: 'Melden Sie sich mit Ihrem Konto an.',
+    'en-GB': 'Sign in with your account.',
+    ru: 'Войдите в свою учётную запись.',
+    fr: 'Connectez-vous avec votre compte.',
+  }
+  const visitSummary = {
+    de: /Besuch/i,
+    'en-GB': /visit summary/i,
+    ru: /сводк/i,
+    fr: /visite/i,
+  }
   const read = (locale) => JSON.parse(
     fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
   )
@@ -195,5 +207,13 @@ describe('locale dictionaries', () => {
     expect(dictionary.brand).toBe('D.E.R.F.')
     expect(line).toMatch(/^© 2026 D\.E\.R\.F\./)
     expect(line).toContain(dictionary.footer.rights)
+  })
+
+  it.each(locales)('keeps the %s login subtitle about the account, not the visit summary', (locale) => {
+    const dictionary = read(locale)
+    expect(dictionary.auth.subtitle).toBe(loginSubtitles[locale])
+    expect(dictionary.stats.loginRequired).toMatch(visitSummary[locale])
+    expect(dictionary.chat.signInToPost).toBeTruthy()
+    expect(dictionary.chat.signInToPost).not.toMatch(visitSummary[locale])
   })
 })

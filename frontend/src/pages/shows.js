@@ -1,7 +1,6 @@
-import Head from 'next/head'
-import { useRouter } from 'next/router'
+import PageHead from '../components/PageHead'
 import { useTranslation } from 'next-i18next'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
@@ -9,46 +8,35 @@ import EventCard from '../components/EventCard'
 import JsonLd from '../components/JsonLd'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchEvents } from '../lib/contentApi'
+import { buildCatalogStaticResult, loadEvents } from '../lib/contentServer'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
-import { fetchEventsOnServer } from '../lib/serverFetch'
 import { buildMusicEventsGraph } from '../lib/structuredData'
 import { isUpcomingShow } from '../lib/showTime'
+import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
-export default function Shows({ initialEvents = [] }) {
-  const router = useRouter()
+const EMPTY_EVENTS = []
+
+export default function Shows({
+  initialEvents = EMPTY_EVENTS,
+  catalogLang: staticLang = null,
+  catalogFailed = false,
+}) {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const [events, setEvents] = useState(initialEvents)
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setFailed(false)
-    fetchEvents(lang)
-      .then((data) => {
-        if (!cancelled) setEvents(data)
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setEvents([])
-          setFailed(true)
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [lang])
+  const { value: events, loading, failed } = useLocalizedCatalog({
+    staticLang,
+    initialValue: initialEvents,
+    fetchValue: fetchEvents,
+    initiallyFailed: catalogFailed,
+  })
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
 
   const { upcoming, past } = useMemo(() => {
     const now = new Date()
     const upcomingItems = []
     const pastItems = []
-    for (const event of events) {
+    for (const event of events || []) {
       if (isUpcomingShow(event.start_at, now)) upcomingItems.push(event)
       else pastItems.push(event)
     }
@@ -61,10 +49,8 @@ export default function Shows({ initialEvents = [] }) {
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(t('sections.shows'), siteName)}</title>
-        {musicEventsJsonLd ? <JsonLd data={musicEventsJsonLd} /> : null}
-      </Head>
+      <PageHead title={buildPageTitle(t('sections.shows'), siteName)} />
+      {musicEventsJsonLd ? <JsonLd data={musicEventsJsonLd} /> : null}
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('brand')}</div>
@@ -110,13 +96,17 @@ export default function Shows({ initialEvents = [] }) {
   )
 }
 
-export async function getServerSideProps({ locale }) {
-  const lang = catalogLang(locale || DEFAULT_LOCALE)
-  const initialEvents = await fetchEventsOnServer(lang)
-  return {
-    props: {
-      ...(await serverSideTranslations(lang, ['common'])),
-      initialEvents,
-    },
+export async function getStaticProps({ locale }) {
+  const pageLocale = locale || DEFAULT_LOCALE
+  const lang = catalogLang(pageLocale)
+  const translations = await serverSideTranslations(pageLocale, ['common'])
+  try {
+    const initialEvents = await loadEvents(lang)
+    return buildCatalogStaticResult(translations, lang, { initialEvents })
+  } catch {
+    return buildCatalogStaticResult(translations, lang, {
+      initialEvents: [],
+      catalogFailed: true,
+    }, true)
   }
 }

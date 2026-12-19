@@ -1,4 +1,4 @@
-import Head from 'next/head'
+import PageHead from '../components/PageHead'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
@@ -48,9 +48,7 @@ export default function Forum() {
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(t('pages.forum'), siteName)}</title>
-      </Head>
+      <PageHead title={buildPageTitle(t('pages.forum'), siteName)} robots="noindex" />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('sections.forum')}</div>

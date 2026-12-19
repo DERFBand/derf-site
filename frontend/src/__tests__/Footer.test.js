@@ -56,4 +56,12 @@ describe('Footer', () => {
     const year = new Date().getFullYear()
     expect(screen.getByText(`© ${year} D.E.R.F. All rights reserved.`)).toBeInTheDocument()
   })
+
+  it('keeps the published wordmark tracking', async () => {
+    fetchSiteLinks.mockResolvedValueOnce([])
+
+    render(<Footer />)
+
+    expect(screen.getByText('D.E.R.F.')).toHaveClass('tracking-[0.22em]')
+  })
 })

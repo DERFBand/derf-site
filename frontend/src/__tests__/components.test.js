@@ -170,7 +170,9 @@ describe('components', () => {
 
   it('renders Hero primary sections', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} />)
-    expect(screen.getByRole('heading', { name: 'brand' })).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { name: 'brand' })
+    expect(heading).toBeInTheDocument()
+    expect(heading).toHaveClass('tracking-[0.18em]')
     expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toBeInTheDocument()
     expect(screen.queryByText('sections.latestRelease')).not.toBeInTheDocument()
     expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
@@ -197,8 +199,10 @@ describe('components', () => {
   it('renders Header and switches to text logo on image error', () => {
     render(<Header />)
     const img = screen.getByRole('img')
+    expect(img).toHaveAttribute('src', '/assets/logo.png')
+    expect(img).toHaveClass('h-12')
     fireEvent.error(img)
-    expect(screen.getByText('brand')).toBeInTheDocument()
+    expect(screen.getByText('brand')).toHaveClass('tracking-[0.22em]')
   })
 
   it('shows language endonyms in the header', () => {

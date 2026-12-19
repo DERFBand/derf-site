@@ -10,14 +10,12 @@ import Hero from '../components/Hero'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
-import { useSiteSettings } from '../context/SiteSettingsContext'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
 import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
-import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
@@ -36,7 +34,6 @@ function formatDate(value, locale) {
 export default function Home() {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
-  const { siteName } = useSiteSettings()
   const [home, setHome] = useState(null)
   const [featuredMedia, setFeaturedMedia] = useState([])
   const [homeLoading, setHomeLoading] = useState(true)
@@ -94,7 +91,7 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>{buildPageTitle(t('brand'), siteName)}</title>
+        <title>{t('meta.homeTitle')}</title>
       </Head>
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />

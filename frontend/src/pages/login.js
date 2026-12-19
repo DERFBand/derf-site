@@ -166,18 +166,16 @@ export default function Login() {
               </button>
             </form>
 
-            <div className="mt-8 border-t border-white/10 pt-6">
-              {vkConfigured ? (
+            {vkConfigured ? (
+              <div className="mt-8 border-t border-white/10 pt-6">
                 <a
                   href={`${API_BASE_URL}/api/v1/auth/vk/start`}
                   className="inline-flex rounded-full border border-white/10 bg-white/5 px-5 py-2 text-sm font-semibold text-white"
                 >
                   {t('auth.vkLogin')}
                 </a>
-              ) : (
-                <p className="text-sm text-zinc-400">{t('auth.vkNotConfigured')}</p>
-              )}
-            </div>
+              </div>
+            ) : null}
           </>
         )}
       </section>

@@ -37,6 +37,8 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
     assert str(vollstandig["release_date"]).startswith("2025-08-15")
     assert str(hideout["release_date"]).startswith("2024-02-02")
+    assert vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
     assert releases[0]["title"] == "Vollständig"
     assert releases[0]["slug"] == "UXd3W"
 
@@ -168,9 +170,14 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
         "Vollständig": "Ich führe dich wie der Rattenfänger,",
         "You": "The Sun",
     }
+    hideout = by_title["Hideout"]
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
+
     for song in songs:
         assert "lyrics" in song
         assert song["source_url"]
+        assert song["playback_url"]
         if song["is_live"]:
             assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
             assert not song["lyrics"]
@@ -202,6 +209,35 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert "/assets/bg-hero.jpg" in urls
         assert "/assets/logo-placeholder.svg" not in urls
         assert any(item["is_featured"] for item in payload)
+
+
+def test_featured_media_is_a_gallery_concert_photo_not_the_hero_file(client):
+    english = client.get("/api/v1/media/list", params={"lang": "en", "featured_only": True})
+    german = client.get("/api/v1/media/list", params={"lang": "de", "featured_only": True})
+    french = client.get("/api/v1/media/list", params={"lang": "fr", "featured_only": True})
+    home_en = client.get("/api/v1/content/home", params={"lang": "en"})
+    assert english.status_code == 200
+    assert german.status_code == 200
+    assert french.status_code == 200
+    assert home_en.status_code == 200
+
+    featured_en = english.json()
+    assert len(featured_en) == 1
+    card = featured_en[0]
+    assert card["url"] == "/assets/gallery/photos/457239447.jpg"
+    assert card["source_id"] != "bg-hero"
+    assert card["title"] == "D.E.R.F. at JamFest, 26 October 2025"
+    assert card["album_title"] == "D.E.R.F. на JamFest 2025-10-26"
+    assert german.json()[0]["title"] == "D.E.R.F. beim JamFest, 26. Oktober 2025"
+    assert french.json()[0]["title"] == "D.E.R.F. au JamFest, 26 octobre 2025"
+
+    home_featured = home_en.json()["featured_media"]
+    assert len(home_featured) == 1
+    assert home_featured[0]["url"] == card["url"]
+
+    all_english = client.get("/api/v1/media/list", params={"lang": "en"}).json()
+    not_featured = next(item for item in all_english if item["url"] == "/assets/bg-hero.jpg")
+    assert not_featured["is_featured"] is False
 
 
 def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
@@ -854,6 +890,9 @@ def test_releases_carry_public_credits(client):
     assert "Pavel Fominenko" not in russian_videos[schmerz]["caption"]
     assert "Gefilmt von Pavel Fominenko" in german_videos[schmerz]["caption"]
     assert "Filmé par Pavel Fominenko" in french_videos[schmerz]["caption"]
+    assert "Gemischt von Viktor Levchenko" in german_videos[save_your_life]["caption"]
+    assert "Mixé par Viktor Levchenko" in french_videos[save_your_life]["caption"]
+    assert "Viktor Levchenko" not in russian_videos[save_your_life]["caption"]
     assert "Pavel Fominenko" not in english_videos[hideout_money_honey]["caption"]
     untranslated = {
         item["url"]: item

@@ -18,3 +18,11 @@ export function galleryHref(item) {
   if (item.media_type === 'video' || item.media_type === 'audio') return item.url
   return mediaSrc(item.url)
 }
+
+export function galleryPageHref(item) {
+  if (!item) return '/media'
+  if (item.media_type === 'video' || item.media_type === 'audio') return galleryHref(item)
+  const albumTitle = item.album_title || item.caption || item.title || item.alt_text || ''
+  if (!albumTitle) return '/media'
+  return `/media?album=${encodeURIComponent(`album:${albumTitle}`)}`
+}

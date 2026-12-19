@@ -13,12 +13,14 @@ The pages that exist in `frontend/src/pages/` are:
 * Concerts (`/shows`)
 * Press (`/press`)
 * Media gallery (`/media`)
-* Login (`/login`)
+* Forum (`/forum`) and thread view (`/forum/[id]`)
+* Live chat (`/chat`)
+* Login and registration (`/login`)
 * Visit statistics for a signed-in administrator (`/stats`)
 
 English and Russian come from `next-i18next`. Content is stored in the database and requested with the page locale.
 
-The backend also exposes forum and chat APIs (`/api/v1/forum`, `/api/v1/ws/{room}`). This frontend has no `/forum` or `/chat` page. The live nginx answers 403 for the websocket path.
+The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/chat/messages/{room}`, and `WS /api/v1/ws/{room}`). Login uses `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/me` through `AuthContext`.
 
 ---
 
@@ -31,7 +33,8 @@ Nginx
     ├─ /            → Next.js on 127.0.0.1:3000
     ├─ /api/        → FastAPI on 127.0.0.1:8000
     ├─ /api/v1/ws/  → FastAPI websocket (same process)
-    └─ /media/      → files under MEDIA_ROOT
+    ├─ /media       → Next.js gallery (default English locale)
+    └─ /media/<file> → files under MEDIA_ROOT
             ↓
         PostgreSQL
 ```
@@ -81,9 +84,10 @@ A reverse proxy in front of this tree serves the Next.js process and sends only 
 * `location /` proxies to Next.js on port 3000
 * `location /api/` proxies to FastAPI on port 8000
 * `location /api/v1/ws/` proxies the websocket to FastAPI, with `Upgrade` and `Connection`
-* `location /media/` serves files from the `MEDIA_ROOT` directory
+* `location = /media` and `location = /media/` proxy to Next.js (English gallery; issue #25)
+* `location ^~ /media/` serves uploaded files from `MEDIA_ROOT` (paths with a filename under `/media/…`)
 
-`frontend/nginx.conf` is that layout as a `listen 80` example. It is not the live site. Do not install it on derfband.com.
+`deploy/derf-tls-media.locations.conf` is the exact-location block for the live `derf-tls` file. `frontend/nginx.conf` mirrors it as a `listen 80` example. Neither file is applied by `deploy/derfband.sh`.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 

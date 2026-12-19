@@ -160,7 +160,7 @@ function sourceRank(item) {
 }
 
 function albumTitle(item) {
-  return item?.title || item?.alt_text || ''
+  return item?.album_title || item?.title || item?.alt_text || ''
 }
 
 export function sortMedia(items = []) {

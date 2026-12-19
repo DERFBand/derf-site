@@ -48,7 +48,9 @@
     "loadMore": "Mehr laden",
     "tickets": "Tickets",
     "source": "Quelle",
-    "home": "Zur Startseite"
+    "home": "Zur Startseite",
+    "closePlayer": "Player schließen",
+    "play": "Abspielen"
   },
   "auth": {
     "title": "Konto",
@@ -62,7 +64,6 @@
     "registerFailed": "Die Registrierung ist fehlgeschlagen. Versuchen Sie einen anderen Benutzernamen.",
     "notAdmin": "Dieses Konto ist kein Administratorkonto.",
     "vkLogin": "Mit VK anmelden",
-    "vkNotConfigured": "Die Anmeldung über VK ist noch nicht eingerichtet.",
     "vkFailed": "Die Anmeldung über VK ist fehlgeschlagen."
   },
   "forum": {
@@ -80,7 +81,14 @@
     "cancel": "Abbrechen",
     "edited": "Bearbeitet",
     "editFailed": "Die Nachricht konnte nicht bearbeitet werden.",
-    "unknownAuthor": "Mitglied"
+    "unknownAuthor": "Mitglied",
+    "startedBy": "Gestartet von {{name}}",
+    "lastActivity": "Letzte Aktivität",
+    "replyCount": "{{count}} Antwort",
+    "replyCount_plural": "{{count}} Antworten",
+    "threadOpener": "Eröffnungsbeitrag",
+    "bandAccount": "Band",
+    "bandMember": "Bandmitglied"
   },
   "chat": {
     "placeholder": "Nachricht schreiben",

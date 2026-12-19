@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from typing import Iterable, List, Optional
 
@@ -31,6 +32,37 @@ MEDIA_CAPTIONS = {
     for seed in MEDIA_SEED
     if seed.get("captions")
 }
+MEDIA_TITLES = {
+    seed["url"]: seed["titles"]
+    for seed in MEDIA_SEED
+    if seed.get("titles")
+}
+
+VK_VIDEO_OWNER_ID = 211531138
+
+RELEASE_PLAYBACK_URLS = {
+    "UXd3W": "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl",
+    "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
+}
+
+SONG_RELEASE_PLAYBACK = {
+    "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
+    "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
+}
+
+
+def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
+    match = re.search(r"vk-(\d+)\.jpg", image_url or "")
+    if not match:
+        return None
+    return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
+
+
+def _song_playback_url(seed: dict) -> Optional[str]:
+    slug = seed["slug"]
+    if slug in SONG_RELEASE_PLAYBACK:
+        return SONG_RELEASE_PLAYBACK[slug]
+    return _vk_playback_from_image(seed.get("image_url"))
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -85,6 +117,19 @@ def localized_song_recording_credit(song: Song, lang: Optional[str]) -> Optional
         return song.recording_credit
     catalog_lang = normalize_catalog_lang(lang) or "en"
     return SONG_RECORDING_CREDITS[catalog_lang]
+
+
+def localized_media_title(item: MediaItem, lang: Optional[str]) -> Optional[str]:
+    """Return the title for the requested catalogue language.
+
+    When the seed row carries per-language titles, use that map. Otherwise keep
+    the stored title.
+    """
+    titles = MEDIA_TITLES.get(item.url)
+    catalog_lang = normalize_catalog_lang(lang)
+    if titles and catalog_lang in titles:
+        return titles[catalog_lang]
+    return item.title
 
 
 def _pick_translation(translations: Iterable, lang: Optional[str]):
@@ -219,6 +264,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "id": release.id,
                     "slug": release.slug,
                     "external_url": release.external_url,
+                    "playback_url": release.playback_url,
                     "cover_url": release.cover_url,
                     "release_date": release.release_date.isoformat() if release.release_date else None,
                     "sort_order": release.sort_order,
@@ -242,6 +288,7 @@ async def list_songs(lang: Optional[str] = None) -> List[dict]:
                 "author": song.author,
                 "year_label": song.year_label,
                 "source_url": song.source_url,
+                "playback_url": song.playback_url,
                 "lyrics": song.lyrics,
                 "duration": song.duration,
                 "recording_credit": localized_song_recording_credit(song, lang),
@@ -368,9 +415,10 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
                 "source_id": item.source_id,
                 "url": item.url,
                 "thumbnail_url": item.thumbnail_url,
-                "title": item.title,
-                "alt_text": item.alt_text,
+                "title": localized_media_title(item, catalog_lang),
+                "alt_text": localized_media_title(item, catalog_lang),
                 "caption": localized_media_caption(item, catalog_lang),
+                "album_title": item.title,
                 "lang": item.lang,
                 "is_featured": item.is_featured,
                 "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
@@ -1025,6 +1073,7 @@ async def seed_default_content() -> None:
                 await session.commit()
                 await session.refresh(release)
             release.external_url = seed["external_url"]
+            release.playback_url = RELEASE_PLAYBACK_URLS.get(seed["slug"])
             release.cover_url = seed["cover_url"]
             release.release_date = release_date
             release.sort_order = seed["sort_order"]
@@ -1055,6 +1104,7 @@ async def seed_default_content() -> None:
             song.author = seed.get("author")
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
+            song.playback_url = _song_playback_url(seed)
             song.lyrics = PUBLISHED_SONG_LYRICS.get(seed["slug"])
             song.duration = seed.get("duration")
             if seed.get("recording_credit"):
@@ -1193,7 +1243,7 @@ async def seed_default_content() -> None:
         for seed in MEDIA_SEED:
             item = existing_by_url.get(seed["url"])
             if item is None:
-                item = MediaItem(**{key: value for key, value in seed.items() if key != "captions"})
+                item = MediaItem(**{key: value for key, value in seed.items() if key not in {"captions", "titles"}})
                 session.add(item)
                 existing_by_url[seed["url"]] = item
                 continue

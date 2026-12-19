@@ -21,6 +21,7 @@
     "featuredMedia": "Featured media",
     "pressHighlights": "Press highlights",
     "music": "Music",
+    "songs": "Songs",
     "shows": "Shows",
     "media": "Media",
     "press": "Press",
@@ -76,6 +77,7 @@
   },
   "empty": {
     "releases": "There are no releases yet.",
+    "songs": "There are no songs yet.",
     "events": "No shows are scheduled.",
     "upcomingShows": "Nothing is scheduled.",
     "pastShows": "There are no past shows.",
@@ -128,6 +130,27 @@
     "forum": "Forum",
     "chat": "Live chat",
     "notFound": "This page could not be found."
+  },
+  "music": {
+    "language": "Language",
+    "author": "Author",
+    "year": "Year",
+    "duration": "Duration",
+    "lyrics": "VK text",
+    "liveVideo": "VK Video",
+    "playedLive": "Played live",
+    "recordingCredit": "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, and Студия звукозаписи Captain Drake.",
+    "languageSections": "{{primary}}, with {{rest}} sections in the same song",
+    "languages": {
+      "de": "German",
+      "en": "English",
+      "ru": "Russian",
+      "fr": "French"
+    },
+    "authors": {
+      "alexeyDobrov": "Alexey Dobrov",
+      "andreyFilippov": "Andrey Filippov"
+    }
   },
   "filters": {
     "all": "All",

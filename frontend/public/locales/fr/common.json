@@ -61,6 +61,7 @@
   },
   "empty": {
     "releases": "Il n'y a pas encore de sorties.",
+    "songs": "Il n'y a pas encore de chansons.",
     "events": "Aucun concert n'est prévu pour le moment.",
     "upcomingShows": "Aucun concert n'est prévu pour le moment.",
     "pastShows": "Il n'y a pas encore de concerts passés.",
@@ -111,6 +112,27 @@
     "forum": "Forum",
     "chat": "Chat en direct",
     "notFound": "Cette page est introuvable."
+  },
+  "music": {
+    "language": "Langue",
+    "author": "Auteur",
+    "year": "Année",
+    "duration": "Durée",
+    "lyrics": "Texte sur VK",
+    "liveVideo": "VK Video",
+    "playedLive": "Jouée en concert",
+    "recordingCredit": "Enregistré, mixé et masterisé avec Dasha Nikulina, Dmitry Prokopyev et Студия звукозаписи Captain Drake.",
+    "languageSections": "{{primary}}, avec des passages en {{rest}} dans la même chanson",
+    "languages": {
+      "de": "allemand",
+      "en": "anglais",
+      "ru": "russe",
+      "fr": "français"
+    },
+    "authors": {
+      "alexeyDobrov": "Alexey Dobrov",
+      "andreyFilippov": "Andrey Filippov"
+    }
   },
   "filters": {
     "all": "Tous",

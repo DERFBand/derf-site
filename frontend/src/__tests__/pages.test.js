@@ -18,6 +18,7 @@ jest.mock('../lib/contentApi', () => ({
   fetchHomeContent: jest.fn(),
   fetchMediaList: jest.fn(),
   fetchReleases: jest.fn(),
+  fetchSongs: jest.fn(),
   fetchPressItems: jest.fn(),
   fetchEvents: jest.fn(),
 }))
@@ -35,6 +36,7 @@ import {
   fetchMediaList,
   fetchPressItems,
   fetchReleases,
+  fetchSongs,
 } from '../lib/contentApi'
 
 describe('pages data loading', () => {
@@ -65,10 +67,68 @@ describe('pages data loading', () => {
   })
 
   it('loads and renders music', async () => {
-    fetchReleases.mockResolvedValueOnce([{ id: 1, slug: 'x', title: 'Album' }])
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'UXd3W',
+      title: 'Vollständig',
+      cover_url: 'https://example.com/cover.jpg',
+      release_date: '2025-08-15T00:00:00',
+      external_url: 'https://band.link/UXd3W',
+    }])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'vollstandig',
+        title: 'Vollständig',
+        language: 'de',
+        author: 'Alexey Dobrov',
+        year_label: '2014',
+        duration: '3:50',
+        recording_credit: 'studio',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+      {
+        id: 2,
+        slug: 'schmerz',
+        title: 'Schmerz',
+        language: 'de,fr,en,ru',
+        author: 'Alexey Dobrov',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+    ])
     render(<Music />)
     await waitFor(() => expect(fetchReleases).toHaveBeenCalled())
-    expect(screen.getByText('Album')).toBeInTheDocument()
+    expect(screen.getAllByText('Vollständig').length).toBeGreaterThan(0)
+    expect(screen.queryByText('UXd3W')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Vollständig' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
+    expect(screen.getByText(/music\.languages\.de/)).toBeInTheDocument()
+    expect(screen.getByText(/music\.languageSections/)).toBeInTheDocument()
+    expect(screen.getAllByText(/music\.authors\.alexeyDobrov/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/2014/)).toBeInTheDocument()
+    expect(screen.getByText(/3:50/)).toBeInTheDocument()
+    const lyricLinks = screen.getAllByRole('link', { name: 'music.lyrics' })
+    expect(lyricLinks).toHaveLength(2)
+    lyricLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://vk.com/@derfmusic-teksty-pesen-derf')
+    })
+  })
+
+  it('lists a live song that has no lyric article', async () => {
+    fetchReleases.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([{
+      id: 2,
+      slug: 'lovets',
+      title: 'Ловец',
+      is_live: true,
+      source_url: 'https://vkvideo.ru/@derfmusic/all',
+    }])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByText('Ловец')).toBeInTheDocument())
+    expect(screen.getByText('music.playedLive')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'music.liveVideo' })).toHaveAttribute(
+      'href',
+      'https://vkvideo.ru/@derfmusic/all',
+    )
   })
 
   it('loads and renders press', async () => {

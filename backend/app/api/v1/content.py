@@ -5,9 +5,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 
 from app.core.security import get_current_superuser
-from app.crud import create_release_with_translation, get_site_settings, list_events, list_media, list_press_items, list_releases, list_site_links
+from app.crud import create_release_with_translation, get_site_settings, list_events, list_media, list_press_items, list_releases, list_site_links, list_songs
 from app.models import User
-from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead
+from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead, SongRead
 from app.show_time import is_upcoming_show
 
 router = APIRouter()
@@ -20,6 +20,11 @@ def _as_model_list(items: list[dict], model):
 @router.get('/releases', response_model=list[ReleaseRead])
 async def api_get_releases(lang: Optional[str] = Query(default=None)):
     return _as_model_list(await list_releases(lang=lang), ReleaseRead)
+
+
+@router.get('/songs', response_model=list[SongRead])
+async def api_get_songs():
+    return _as_model_list(await list_songs(), SongRead)
 
 
 @router.post('/releases', response_model=ReleaseRead)

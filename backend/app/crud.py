@@ -17,6 +17,7 @@ from app.models import (
     ReleaseTranslation,
     SiteLink,
     SiteSetting,
+    Song,
     User,
 )
 from app.core.security import get_password_hash
@@ -167,6 +168,28 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                 }
             )
         return items
+
+
+async def list_songs() -> List[dict]:
+    """Return the public song catalogue in published order."""
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
+        return [
+            {
+                "id": song.id,
+                "slug": song.slug,
+                "title": song.title,
+                "language": song.language,
+                "author": song.author,
+                "year_label": song.year_label,
+                "source_url": song.source_url,
+                "duration": song.duration,
+                "recording_credit": song.recording_credit,
+                "is_live": song.is_live,
+                "sort_order": song.sort_order,
+            }
+            for song in result.all()
+        ]
 
 
 async def create_event(
@@ -432,21 +455,160 @@ def _show(
     }
 
 
+LYRICS_ARTICLE_URL = "https://vk.com/@derfmusic-teksty-pesen-derf"
+LIVE_ARCHIVE_URL = "https://vkvideo.ru/@derfmusic/all"
+STUDIO_RECORDING_CREDIT = (
+    "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
+    "and Студия звукозаписи Captain Drake"
+)
+
+
 async def seed_default_content() -> None:
+    """Insert or correct the public catalogue rows the site ships with.
+
+    A second run overwrites titles, covers, dates, and song fields that an
+    earlier seed left empty or wrong. Visitor-facing pages read those fields.
+    """
     release_seed = [
         {
             "slug": "UXd3W",
             "external_url": "https://band.link/UXd3W",
-            "title": None,
+            "title": "Vollständig",
             "description": None,
+            "cover_url": (
+                "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/74/29/ee/"
+                "7429ee4b-6311-c55c-e8b7-e87a6975f808/cover.jpg/500x500bb.jpg"
+            ),
+            "release_date": "2025-08-15T00:00:00",
             "sort_order": 0,
         },
         {
             "slug": "SJMpv",
             "external_url": "https://band.link/SJMpv",
-            "title": "D.E.R.F. -- Hideout",
+            "title": "Hideout",
             "description": None,
+            "cover_url": (
+                "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6c/fb/32/"
+                "6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg"
+            ),
+            "release_date": "2024-02-02T00:00:00",
             "sort_order": 1,
+        },
+    ]
+    song_seed = [
+        {
+            "slug": "vampir",
+            "title": "Вампир",
+            "language": "ru",
+            "author": "Alexey Dobrov",
+            "year_label": "2003",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 0,
+        },
+        {
+            "slug": "das-licht",
+            "title": "Das Licht",
+            "language": "de",
+            "author": "Alexey Dobrov",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 1,
+        },
+        {
+            "slug": "existential-misery",
+            "title": "Existential Misery",
+            "language": "en",
+            "author": "Andrey Filippov",
+            "year_label": "2022, 2025",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 2,
+        },
+        {
+            "slug": "hideout",
+            "title": "Hideout",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2015",
+            "source_url": LYRICS_ARTICLE_URL,
+            "duration": "3:51",
+            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "sort_order": 3,
+        },
+        {
+            "slug": "memory",
+            "title": "Memory",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2016",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 4,
+        },
+        {
+            "slug": "overn-over",
+            "title": "Over'n'Over",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 5,
+        },
+        {
+            "slug": "save-your-life",
+            "title": "Save Your Life",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2014",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 6,
+        },
+        {
+            "slug": "schmerz",
+            "title": "Schmerz",
+            "language": "de,fr,en,ru",
+            "author": "Alexey Dobrov",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 7,
+        },
+        {
+            "slug": "time-of-requital",
+            "title": "Time of Requital",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2004",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 8,
+        },
+        {
+            "slug": "vollstandig",
+            "title": "Vollständig",
+            "language": "de",
+            "author": "Alexey Dobrov",
+            "year_label": "2014",
+            "source_url": LYRICS_ARTICLE_URL,
+            "duration": "3:50",
+            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "sort_order": 9,
+        },
+        {
+            "slug": "you",
+            "title": "You",
+            "language": "en",
+            "author": "Alexey Dobrov",
+            "year_label": "2020",
+            "source_url": LYRICS_ARTICLE_URL,
+            "sort_order": 10,
+        },
+        {
+            "slug": "lovets",
+            "title": "Ловец",
+            "source_url": LIVE_ARCHIVE_URL,
+            "is_live": True,
+            "sort_order": 11,
+        },
+        {
+            "slug": "the-flood",
+            "title": "The Flood",
+            "source_url": LIVE_ARCHIVE_URL,
+            "is_live": True,
+            "sort_order": 12,
         },
     ]
     event_seed = [
@@ -707,17 +869,20 @@ async def seed_default_content() -> None:
 
     async with AsyncSessionLocal() as session:
         for seed in release_seed:
+            release_date = datetime.fromisoformat(seed["release_date"])
             result = await session.exec(select(Release).where(Release.slug == seed["slug"]))
             release = result.first()
             if not release:
-                release = Release(
-                    slug=seed["slug"],
-                    external_url=seed["external_url"],
-                    sort_order=seed["sort_order"],
-                )
+                release = Release(slug=seed["slug"])
                 session.add(release)
                 await session.commit()
                 await session.refresh(release)
+            release.external_url = seed["external_url"]
+            release.cover_url = seed["cover_url"]
+            release.release_date = release_date
+            release.sort_order = seed["sort_order"]
+            session.add(release)
+            await session.commit()
             for lang in CATALOG_LANGS:
                 tr_result = await session.exec(
                     select(ReleaseTranslation).where(
@@ -727,19 +892,28 @@ async def seed_default_content() -> None:
                 )
                 translation = tr_result.first()
                 if not translation:
-                    session.add(
-                        ReleaseTranslation(
-                            release_id=release.id,
-                            lang=lang,
-                            title=seed["title"],
-                            description=seed["description"],
-                        )
-                    )
-                    await session.commit()
-                elif seed["title"] and translation.title != seed["title"]:
-                    translation.title = seed["title"]
-                    session.add(translation)
-                    await session.commit()
+                    translation = ReleaseTranslation(release_id=release.id, lang=lang)
+                translation.title = seed["title"]
+                translation.description = seed["description"]
+                session.add(translation)
+            await session.commit()
+
+        for seed in song_seed:
+            result = await session.exec(select(Song).where(Song.slug == seed["slug"]))
+            song = result.first()
+            if not song:
+                song = Song(slug=seed["slug"], title=seed["title"])
+            song.title = seed["title"]
+            song.language = seed.get("language")
+            song.author = seed.get("author")
+            song.year_label = seed.get("year_label")
+            song.source_url = seed.get("source_url")
+            song.duration = seed.get("duration")
+            song.recording_credit = seed.get("recording_credit")
+            song.is_live = seed.get("is_live", False)
+            song.sort_order = seed["sort_order"]
+            session.add(song)
+            await session.commit()
 
         for raw_seed in event_seed:
             seed = _normalize_event_seed(raw_seed)

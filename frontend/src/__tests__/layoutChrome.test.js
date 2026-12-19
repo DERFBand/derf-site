@@ -8,6 +8,16 @@ function readFrontend(relativePath) {
   return fs.readFileSync(path.join(frontendRoot, relativePath), 'utf8')
 }
 
+const ROBOTS_NOINDEX = '<meta name="robots" content="noindex" />'
+
+function expectEveryHeadNoindex(source) {
+  const heads = [...source.matchAll(/<Head>([\s\S]*?)<\/Head>/g)]
+  expect(heads.length).toBeGreaterThan(0)
+  for (const [, body] of heads) {
+    expect(body).toContain(ROBOTS_NOINDEX)
+  }
+}
+
 function predictPaeth(left, up, upLeft) {
   const estimate = left + up - upLeft
   const leftDistance = Math.abs(estimate - left)
@@ -112,6 +122,34 @@ describe('layout chrome', () => {
     for (const href of routes) {
       const pageFile = path.join(frontendRoot, 'src/pages', `${href.slice(1)}.js`)
       expect(fs.existsSync(pageFile)).toBe(true)
+    }
+  })
+
+  it('marks community and operator pages as noindex', () => {
+    const noindexPages = [
+      'src/pages/404.js',
+      'src/pages/admin.js',
+      'src/pages/login.js',
+      'src/pages/stats.js',
+      'src/pages/forum.js',
+      'src/pages/forum/[id].js',
+      'src/pages/chat.js',
+    ]
+    for (const file of noindexPages) {
+      expectEveryHeadNoindex(readFrontend(file))
+    }
+  })
+
+  it('leaves public catalogue pages indexable', () => {
+    const indexablePages = [
+      'src/pages/index.js',
+      'src/pages/music.js',
+      'src/pages/shows.js',
+      'src/pages/press.js',
+      'src/pages/media.js',
+    ]
+    for (const file of indexablePages) {
+      expect(readFrontend(file)).not.toContain(ROBOTS_NOINDEX)
     }
   })
 

@@ -142,52 +142,49 @@ export default function Home() {
             </div>
           </article>
 
-          <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
-            <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
-            {nextShow?.id ? (
-              <Link href={`/shows/${nextShow.id}`} className="mt-3 block">
-                {nextShow.image_url ? (
-                  <img
-                    src={nextShow.image_url}
-                    alt={nextShow.title}
-                    className="h-40 w-full rounded-2xl object-cover"
-                  />
-                ) : null}
-                <h2 className="mt-3 text-2xl font-semibold text-white">{nextShow.title}</h2>
-                <div className="mt-3 space-y-2 text-sm text-zinc-400">
-                  <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
-                  <p>{formatDate(nextShow.start_at, locale)}</p>
-                </div>
-              </Link>
-            ) : (
-              <>
-                {nextShow?.image_url ? (
-                  <img
-                    src={nextShow.image_url}
-                    alt={nextShow.title}
-                    className="mt-3 h-40 w-full rounded-2xl object-cover"
-                  />
-                ) : null}
-                <h2 className="mt-3 text-2xl font-semibold text-white">
-                  {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : nextShow?.title || t('empty.events')}
-                </h2>
-                {nextShow ? (
+          <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
+            {nextShow?.image_url ? (
+              <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
+                <img
+                  src={nextShow.image_url}
+                  alt={nextShow.title || t('sections.nextShow')}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
+            <div className="p-6">
+              <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
+              {nextShow?.id ? (
+                <Link href={`/shows/${nextShow.id}`} className="mt-3 block">
+                  <h2 className="text-2xl font-semibold text-white">{nextShow.title}</h2>
                   <div className="mt-3 space-y-2 text-sm text-zinc-400">
                     <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
                     <p>{formatDate(nextShow.start_at, locale)}</p>
                   </div>
+                </Link>
+              ) : (
+                <>
+                  <h2 className="mt-3 text-2xl font-semibold text-white">
+                    {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : nextShow?.title || t('empty.events')}
+                  </h2>
+                  {nextShow ? (
+                    <div className="mt-3 space-y-2 text-sm text-zinc-400">
+                      <p>{[nextShow.venue, nextShow.city].filter(Boolean).join(' · ')}</p>
+                      <p>{formatDate(nextShow.start_at, locale)}</p>
+                    </div>
+                  ) : null}
+                </>
+              )}
+              <div className="mt-5 flex flex-wrap gap-3">
+                {nextShow?.ticket_url ? (
+                  <a href={nextShow.ticket_url} target="_blank" rel="noreferrer" className="inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
+                    {t('actions.tickets')}
+                  </a>
                 ) : null}
-              </>
-            )}
-            <div className="mt-5 flex flex-wrap gap-3">
-              {nextShow?.ticket_url ? (
-                <a href={nextShow.ticket_url} target="_blank" rel="noreferrer" className="inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
-                  {t('actions.tickets')}
-                </a>
-              ) : null}
-              <Link href="/shows" className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
-                {t('sections.shows')}
-              </Link>
+                <Link href="/shows" className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
+                  {t('sections.shows')}
+                </Link>
+              </div>
             </div>
           </article>
 

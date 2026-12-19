@@ -40,6 +40,59 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert any(item["is_featured"] for item in payload)
 
 
+def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
+    from pathlib import Path
+
+    public_root = Path(__file__).resolve().parents[2] / "frontend" / "public"
+    english = client.get("/api/v1/media/list", params={"lang": "en"})
+    russian = client.get("/api/v1/media/list", params={"lang": "ru"})
+    assert english.status_code == 200
+    assert russian.status_code == 200
+
+    english_items = english.json()
+    russian_items = russian.json()
+    assert russian_items
+
+    seeded_english = [item for item in english_items if item["lang"] is None]
+    seeded_russian = [item for item in russian_items if item["lang"] is None]
+    assert {item["id"] for item in seeded_english} == {item["id"] for item in seeded_russian}
+
+    photos = [item for item in seeded_russian if item["media_type"] == "photo"]
+    videos = [item for item in seeded_russian if item["media_type"] == "video"]
+    assert len(photos) >= 400
+    assert len(videos) == 85
+    assert all(item["url"] != "/assets/logo-placeholder.svg" for item in russian_items)
+    assert all("logo-placeholder" not in (item.get("thumbnail_url") or "") for item in russian_items)
+
+    cdn_markers = ("vkuserphoto.ru", "userapi.com", "okcdn.ru", "ytimg.com", "mycdn.me")
+    for item in photos:
+        assert item["url"].startswith("/assets/")
+        assert not any(marker in item["url"] for marker in cdn_markers)
+        photo_path = public_root / item["url"].lstrip("/")
+        assert photo_path.is_file(), item["url"]
+    for item in videos:
+        assert item["url"].startswith("https://vkvideo.ru/") or item["url"].startswith("https://www.youtube.com/")
+        thumb = item["thumbnail_url"]
+        assert thumb.startswith("/assets/gallery/videos/")
+        assert not any(marker in thumb for marker in cdn_markers)
+        assert (public_root / thumb.lstrip("/")).is_file(), thumb
+
+
+def test_uploaded_media_path_is_served(client):
+    from pathlib import Path
+
+    from app.core.config import settings
+
+    media_root = Path(settings.MEDIA_ROOT)
+    media_root.mkdir(parents=True, exist_ok=True)
+    sample = media_root / "gallery-check.jpg"
+    sample.write_bytes(b"\xff\xd8\xff\xd9")
+
+    response = client.get("/media/gallery-check.jpg")
+    assert response.status_code == 200
+    assert response.content.startswith(b"\xff\xd8")
+
+
 def _event_starting(events, start_at: str) -> dict:
     matches = [item for item in events if str(item["start_at"]).startswith(start_at)]
     assert len(matches) == 1

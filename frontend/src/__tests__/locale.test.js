@@ -1,4 +1,5 @@
 import {
+  absoluteLocalizedUrl,
   catalogLang,
   dateLocale,
   localizedPath,
@@ -31,6 +32,13 @@ describe('site locales', () => {
     expect(localizedPath('/ru/shows', 'de')).toBe('/de/shows')
     expect(localizedPath('/shows', 'en-GB')).toBe('/shows')
     expect(localizedPath('/fr', 'ru')).toBe('/ru')
+  })
+
+  it('builds absolute canonical URLs for each locale', () => {
+    expect(absoluteLocalizedUrl('/shows', 'ru')).toBe('https://derfband.com/ru/shows')
+    expect(absoluteLocalizedUrl('/shows', 'en-GB')).toBe('https://derfband.com/shows')
+    expect(absoluteLocalizedUrl('/en-GB/shows', 'en-GB')).toBe('https://derfband.com/shows')
+    expect(absoluteLocalizedUrl('/de/music', 'de')).toBe('https://derfband.com/de/music')
   })
 })
 

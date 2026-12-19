@@ -28,6 +28,8 @@ describe('locale switch chrome', () => {
     }
     expect(app).toContain('hrefLang="x-default"')
     expect(app).toContain('localizedPath')
+    expect(app).toContain('rel="canonical"')
+    expect(app).toContain('absoluteLocalizedUrl')
   })
 
   it('serves a translated not-found page module', () => {

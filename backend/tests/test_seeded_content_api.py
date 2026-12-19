@@ -144,7 +144,9 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
     assert by_title["Schmerz"]["language"] == "de,fr,en,ru"
     assert by_title["Vollständig"]["duration"] == "3:50"
     assert by_title["Hideout"]["duration"] == "3:51"
-    assert "Captain Drake" in by_title["Vollständig"]["recording_credit"]
+    vollstandig_credit = by_title["Vollständig"]["recording_credit"]
+    assert "Captain Drake recording studio" in vollstandig_credit
+    assert "Студия" not in vollstandig_credit
     assert by_title["Ловец"]["is_live"] is True
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
@@ -785,6 +787,34 @@ def test_seed_fills_missing_press_language_and_drops_video_archives(client):
     asyncio.run(seed_default_content())
     again = client.get("/api/v1/content/press", params={"lang": "en"}).json()
     assert len(again) == before
+
+
+def test_studio_songs_carry_public_recording_credits(client):
+    english_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "en"}).json()
+    }
+    russian_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "ru"}).json()
+    }
+    german_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "de"}).json()
+    }
+    french_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "fr"}).json()
+    }
+    assert "Captain Drake recording studio" in english_songs["hideout"]["recording_credit"]
+    assert "Студия" not in english_songs["vollstandig"]["recording_credit"]
+    assert "Даша Никулина" in russian_songs["hideout"]["recording_credit"]
+    assert "Студия звукозаписи" in russian_songs["vollstandig"]["recording_credit"]
+    assert "Dasha Nikulina" not in russian_songs["hideout"]["recording_credit"]
+    assert "Tonstudio Captain Drake" in german_songs["hideout"]["recording_credit"]
+    assert "Студия" not in german_songs["vollstandig"]["recording_credit"]
+    assert "le studio Captain Drake" in french_songs["hideout"]["recording_credit"]
+    assert "Студия" not in french_songs["vollstandig"]["recording_credit"]
 
 
 def test_releases_carry_public_credits(client):

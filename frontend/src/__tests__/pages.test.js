@@ -97,7 +97,10 @@ describe('pages data loading', () => {
         author: 'Alexey Dobrov',
         year_label: '2014',
         duration: '3:50',
-        recording_credit: 'studio',
+        recording_credit: (
+          'Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, '
+          + 'and Captain Drake recording studio.'
+        ),
         lyrics: 'Du glaubst mich vollständig,',
       },
       {
@@ -114,18 +117,18 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getAllByText('Vollständig').length).toBeGreaterThan(0))
     expect(screen.queryByText('UXd3W')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Vollständig' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
-    const releaseCredit = screen.getByText(/Captain Drake recording studio/)
+    const studioCredits = screen.getAllByText(/Captain Drake recording studio/)
+    expect(studioCredits).toHaveLength(2)
+    expect(studioCredits.every((node) => node.className.includes('text-xs'))).toBe(true)
     const releaseDate = screen.getByText(/2025/)
-    expect(releaseDate.compareDocumentPosition(releaseCredit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(releaseCredit.className).toContain('text-xs')
+    expect(releaseDate.compareDocumentPosition(studioCredits[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg')
     expect(screen.getByText(/music\.languages\.de/)).toBeInTheDocument()
     expect(screen.getByText(/music\.languageSections/)).toBeInTheDocument()
     expect(screen.getAllByText(/music\.authors\.alexeyDobrov/).length).toBeGreaterThan(0)
     expect(screen.getByText(/2014/)).toBeInTheDocument()
     expect(screen.getByText(/3:50/)).toBeInTheDocument()
-    expect(screen.getByText('music.recordingCredit')).toBeInTheDocument()
-    expect(screen.getAllByText('music.recordingCredit')).toHaveLength(1)
+    expect(screen.getAllByText(/Captain Drake recording studio/)).toHaveLength(2)
     expect(screen.getAllByText('music.lyricsTitle')).toHaveLength(2)
     expect(screen.getByText(/Du glaubst mich vollständig/)).toBeInTheDocument()
     expect(screen.getByText(/Ich habe Schmerz/)).toBeInTheDocument()

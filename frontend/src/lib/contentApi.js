@@ -12,8 +12,8 @@ export function fetchReleases(lang) {
   return api.get('/api/v1/content/releases', { params: { lang } }).then((response) => response.data || [])
 }
 
-export function fetchSongs() {
-  return api.get('/api/v1/content/songs').then((response) => response.data || [])
+export function fetchSongs(lang) {
+  return api.get('/api/v1/content/songs', { params: { lang } }).then((response) => response.data || [])
 }
 
 export function fetchPressItems(lang) {

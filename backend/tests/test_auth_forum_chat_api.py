@@ -164,6 +164,11 @@ def test_chat_rejects_an_unauthenticated_socket(client):
     with pytest.raises(WebSocketDisconnect):
         with client.websocket_connect("/api/v1/ws/live?token=not-a-token"):
             pass
+    account = register_user(client, prefix="muted")
+    deactivate_user(client, account["username"])
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(f"/api/v1/ws/live?token={account['token']}"):
+            pass
 
 
 def test_chat_messages_endpoint_returns_persisted_messages(client, user_account):

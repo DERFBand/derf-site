@@ -99,10 +99,4 @@ def user_account(client):
 def admin_account(client):
     account = register_user(client, prefix="admin")
     promote_superuser(client, account["username"])
-    login = client.post(
-        "/api/v1/auth/login",
-        json={"username": account["username"], "password": account["password"]},
-    )
-    assert login.status_code == 200
-    account["token"] = login.json()["access_token"]
     return account

@@ -9,9 +9,8 @@ from PIL import Image
 from app.core.config import settings
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
-ALLOWED_UPLOAD_SUFFIXES = frozenset({
-    ".jpg",
-    ".jpeg",
+JPEG_SUFFIXES = frozenset({".jpg", ".jpeg"})
+ALLOWED_UPLOAD_SUFFIXES = JPEG_SUFFIXES | frozenset({
     ".png",
     ".gif",
     ".webp",
@@ -32,7 +31,7 @@ def _upload_suffix(filename: str | None) -> str:
 
 
 def _matches_magic(suffix: str, header: bytes) -> bool:
-    if suffix in {".jpg", ".jpeg"}:
+    if suffix in JPEG_SUFFIXES:
         return header.startswith(b"\xff\xd8\xff")
     if suffix == ".png":
         return header.startswith(b"\x89PNG\r\n\x1a\n")
@@ -76,19 +75,24 @@ async def save_upload_file(upload_file) -> dict:
     dest = root / filename
     size = 0
     header = b""
+    magic_checked = False
     try:
         async with aiofiles.open(dest, "wb") as out:
             while chunk := await upload_file.read(64 * 1024):
-                if not header:
-                    header = chunk[:16]
-                    if not _matches_magic(suffix, header):
-                        raise UploadRejected("File contents do not match the declared type")
+                if not magic_checked:
+                    header += chunk
+                    if len(header) >= 16:
+                        if not _matches_magic(suffix, header[:16]):
+                            raise UploadRejected("File contents do not match the declared type")
+                        magic_checked = True
                 size += len(chunk)
                 if size > MAX_UPLOAD_BYTES:
                     raise UploadRejected("File is too large")
                 await out.write(chunk)
         if not header:
             raise UploadRejected("File is empty")
+        if not magic_checked and not _matches_magic(suffix, header):
+            raise UploadRejected("File contents do not match the declared type")
     except Exception:
         dest.unlink(missing_ok=True)
         raise

@@ -76,6 +76,16 @@ describe('locale dictionaries', () => {
     expect(dictionary.about.email).toBeUndefined()
   })
 
+  it.each(locales)('ships a %s translated press kind for articles and interviews', (locale) => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    expect(dictionary.press.kinds.article).toBeTruthy()
+    expect(dictionary.press.kinds.interview).toBeTruthy()
+    expect(dictionary.press.kinds.article).not.toBe('article')
+    expect(dictionary.press.kinds.interview).not.toBe('interview')
+  })
+
   it('names Maria Nazarova in English and Мария Назарова in Russian', () => {
     const read = (locale) => JSON.parse(
       fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),

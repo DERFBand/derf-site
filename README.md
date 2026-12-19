@@ -13,12 +13,14 @@ The pages that exist in `frontend/src/pages/` are:
 * Concerts (`/shows`)
 * Press (`/press`)
 * Media gallery (`/media`)
-* Login (`/login`)
+* Forum (`/forum`) and thread view (`/forum/[id]`)
+* Live chat (`/chat`)
+* Login and registration (`/login`)
 * Visit statistics for a signed-in administrator (`/stats`)
 
 English and Russian come from `next-i18next`. Content is stored in the database and requested with the page locale.
 
-The backend also exposes forum and chat APIs (`/api/v1/forum`, `/api/v1/ws/{room}`). This frontend has no `/forum` or `/chat` page. The live nginx answers 403 for the websocket path.
+The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/chat/messages/{room}`, and `WS /api/v1/ws/{room}`). Login uses `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/me` through `AuthContext`.
 
 ---
 

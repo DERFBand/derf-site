@@ -208,9 +208,33 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('img', { name: 'Press' })).toBeInTheDocument())
     expect(screen.getByRole('img', { name: 'Press' })).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
     expect(screen.getByText('Press')).toBeInTheDocument()
+    expect(screen.getByText('press.kinds.article')).toBeInTheDocument()
+    expect(screen.queryByText('article')).not.toBeInTheDocument()
     expect(screen.getByText(/VK/)).toBeInTheDocument()
+    expect(screen.getByText(/2025/)).toBeInTheDocument()
     expect(screen.getByText('Interview notes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
+  })
+
+  it('renders an interview with a translated kind, a source, and a date', async () => {
+    fetchPressItems.mockResolvedValueOnce([{
+      id: 2,
+      title: 'There is room for everyone!',
+      url: 'http://www.heavymusic.ru/article/1009/',
+      kind: 'interview',
+      source: 'HeavyMusic.ru',
+      published_at: '2024-12-12T00:00:00',
+    }])
+    render(<Press />)
+    await waitFor(() => expect(screen.getByText('There is room for everyone!')).toBeInTheDocument())
+    expect(screen.getByText('press.kinds.interview')).toBeInTheDocument()
+    expect(screen.queryByText('interview')).not.toBeInTheDocument()
+    expect(screen.getByText(/HeavyMusic\.ru/)).toBeInTheDocument()
+    expect(screen.getByText(/2024/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /There is room for everyone!/ })).toHaveAttribute(
+      'href',
+      'http://www.heavymusic.ru/article/1009/',
+    )
   })
 
   it('renders a homepage press highlight image from item.image_url', async () => {

@@ -158,7 +158,8 @@ def test_song_catalogue_lists_published_vk_metadata(client):
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
     hideout = by_title["Hideout"]
-    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert hideout["playback_url"] == "https://vkvideo.ru/video-211531138_456239189"
+    assert by_title["Vollständig"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239183"
     assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
 
     lyrics_article = "https://vk.com/@derfmusic-teksty-pesen-derf"
@@ -166,11 +167,44 @@ def test_song_catalogue_lists_published_vk_metadata(client):
     for song in songs:
         assert "lyrics" not in song
         assert song["source_url"]
-        assert song["playback_url"]
+        still = (song["image_url"] or "").rsplit("/", 1)[-1]
+        assert still.startswith("vk-") and still.endswith(".jpg")
+        video_id = still[3:-4]
+        assert song["playback_url"] == f"https://vkvideo.ru/video-211531138_{video_id}"
         if song["is_live"]:
             assert song["source_url"] == live_archive
         else:
             assert song["source_url"] == lyrics_article
+
+
+def test_reseed_restores_song_video_playback(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import Song
+
+    async def spoil_song_playback() -> None:
+        async with AsyncSessionLocal() as session:
+            hideout = (await session.exec(select(Song).where(Song.slug == "hideout"))).first()
+            hideout.playback_url = "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+            session.add(hideout)
+            vollstandig = (await session.exec(select(Song).where(Song.slug == "vollstandig"))).first()
+            vollstandig.playback_url = "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+            session.add(vollstandig)
+            await session.commit()
+
+    asyncio.run(spoil_song_playback())
+    spoiled = {item["title"]: item for item in client.get("/api/v1/content/songs").json()}
+    assert spoiled["Hideout"]["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert spoiled["Vollständig"]["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+
+    asyncio.run(seed_default_content())
+    repaired = {item["title"]: item for item in client.get("/api/v1/content/songs").json()}
+    assert repaired["Hideout"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239189"
+    assert repaired["Vollständig"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239183"
 
 
 def test_links_endpoint_returns_seeded_links(client):

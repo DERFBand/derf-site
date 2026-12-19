@@ -45,24 +45,12 @@ RELEASE_PLAYBACK_URLS = {
     "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
 }
 
-SONG_RELEASE_PLAYBACK = {
-    "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
-    "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
-}
-
 
 def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
     match = re.search(r"vk-(\d+)\.jpg", image_url or "")
     if not match:
         return None
     return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
-
-
-def _song_playback_url(seed: dict) -> Optional[str]:
-    slug = seed["slug"]
-    if slug in SONG_RELEASE_PLAYBACK:
-        return SONG_RELEASE_PLAYBACK[slug]
-    return _vk_playback_from_image(seed.get("image_url"))
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -1222,7 +1210,7 @@ async def seed_default_content() -> None:
             song.author = seed.get("author")
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
-            song.playback_url = _song_playback_url(seed)
+            song.playback_url = _vk_playback_from_image(seed.get("image_url"))
             song.duration = seed.get("duration")
             if seed.get("recording_credit"):
                 song.recording_credit = SONG_RECORDING_CREDITS["en"]

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class Token(BaseModel):
@@ -14,12 +14,12 @@ class Token(BaseModel):
 class UserCreate(BaseModel):
     username: str
     email: Optional[EmailStr] = None
-    password: str
+    password: str = Field(min_length=1)
 
 
 class UserLogin(BaseModel):
     username: str
-    password: str
+    password: str = Field(min_length=1)
 
 
 class UserRead(BaseModel):

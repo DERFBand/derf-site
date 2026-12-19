@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import pytest
+
+from tests.conftest import auth_headers
+
 
 def test_engine_uses_the_sqlite_url_set_before_import():
     from app.db.session import engine
@@ -113,9 +117,35 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch):
     assert home_ru.json()["next_event"]["title"] == freshness_ru["title"]
 
     before = len(english.json())
-    assert client.post("/api/v1/events/bulk-add").status_code == 200
+    assert client.post("/api/v1/events/bulk-add").status_code == 401
     again = client.get("/api/v1/events", params={"lang": "en"})
     assert len(again.json()) == before
+
+
+def test_user_email_unique_index_is_added_when_missing(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+    from sqlalchemy.exc import IntegrityError
+
+    from app.db.session import _ensure_user_email_unique
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-user.db'}")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE TABLE user ("
+                "id INTEGER PRIMARY KEY, username VARCHAR, email VARCHAR, "
+                "hashed_password VARCHAR, is_active BOOLEAN, is_superuser BOOLEAN)"
+            )
+        )
+        _ensure_user_email_unique(conn)
+        _ensure_user_email_unique(conn)
+        indexes = inspect(conn).get_indexes("user")
+        conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('one', 'same@example.com', 'x')"))
+        with pytest.raises(IntegrityError):
+            conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('two', 'same@example.com', 'x')"))
+        conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('three', NULL, 'x')"))
+        conn.execute(text("INSERT INTO user (username, email, hashed_password) VALUES ('four', NULL, 'x')"))
+    assert any(index["unique"] and index["column_names"] == ["email"] for index in indexes)
 
 
 def test_event_translation_city_column_is_added_when_missing(tmp_path):
@@ -138,14 +168,19 @@ def test_event_translation_city_column_is_added_when_missing(tmp_path):
     assert "city" in columns
 
 
-def test_bulk_add_events_uses_idempotent_seeding(client):
+def test_bulk_add_events_uses_idempotent_seeding(client, admin_account, user_account):
     before = client.get("/api/v1/events", params={"lang": "en"})
     assert before.status_code == 200
     before_count = len(before.json())
     assert before_count > 0
 
-    first = client.post("/api/v1/events/bulk-add")
-    second = client.post("/api/v1/events/bulk-add")
+    anonymous = client.post("/api/v1/events/bulk-add")
+    member = client.post("/api/v1/events/bulk-add", headers=auth_headers(user_account["token"]))
+    assert anonymous.status_code == 401
+    assert member.status_code == 403
+
+    first = client.post("/api/v1/events/bulk-add", headers=auth_headers(admin_account["token"]))
+    second = client.post("/api/v1/events/bulk-add", headers=auth_headers(admin_account["token"]))
     assert first.status_code == 200
     assert second.status_code == 200
 
@@ -170,7 +205,7 @@ def test_settings_endpoint_localizes_description(client):
     assert "официальный сайт" in values["site_description"]
 
 
-def test_can_create_release_and_read_back(client):
+def test_can_create_release_and_read_back(client, admin_account, user_account):
     payload = {
         "slug": "test-release",
         "external_url": "https://example.com/release",
@@ -179,7 +214,12 @@ def test_can_create_release_and_read_back(client):
         "description": "Release from test",
         "sort_order": 99,
     }
-    created = client.post("/api/v1/content/releases", json=payload)
+    anonymous = client.post("/api/v1/content/releases", json=payload)
+    member = client.post("/api/v1/content/releases", json=payload, headers=auth_headers(user_account["token"]))
+    assert anonymous.status_code == 401
+    assert member.status_code == 403
+
+    created = client.post("/api/v1/content/releases", json=payload, headers=auth_headers(admin_account["token"]))
     assert created.status_code == 200
 
     releases = client.get("/api/v1/content/releases", params={"lang": "en"})

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
 from sqlmodel import select
 
+from app.core.security import get_user_from_token
 from app.db.session import AsyncSessionLocal
 from app.models import ChatMessage
 
@@ -24,11 +25,11 @@ class ConnectionManager:
             except ValueError:
                 pass
 
-    async def broadcast(self, room: str, message: str):
+    async def broadcast(self, room: str, message: dict):
         conns = list(self.active_connections.get(room, []))
         for ws in conns:
             try:
-                await ws.send_text(message)
+                await ws.send_json(message)
             except Exception:
                 self.disconnect(room, ws)
 
@@ -36,31 +37,44 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
+def _message_payload(message: ChatMessage) -> dict:
+    return {
+        'id': message.id,
+        'room': message.room,
+        'sender_id': message.sender_id,
+        'content': message.content,
+        'sent_at': message.sent_at.isoformat() if message.sent_at else None,
+    }
+
+
+async def _room_history(room: str) -> list[dict]:
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(ChatMessage).where(ChatMessage.room == room).order_by(ChatMessage.sent_at.asc()))
+        return [_message_payload(message) for message in result.all()]
+
+
 @router.websocket('/ws/{room}')
-async def websocket_endpoint(websocket: WebSocket, room: str):
+async def websocket_endpoint(websocket: WebSocket, room: str, token: str | None = None):
+    user = await get_user_from_token(token) if token else None
+    if not user:
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
     await manager.connect(room, websocket)
+    await websocket.send_json(await _room_history(room))
     try:
         async with AsyncSessionLocal() as session:
             while True:
                 data = await websocket.receive_text()
-                session.add(ChatMessage(room=room, content=data))
+                message = ChatMessage(room=room, sender_id=user.id, content=data)
+                session.add(message)
                 await session.commit()
-                await manager.broadcast(room, data)
+                await session.refresh(message)
+                await manager.broadcast(room, _message_payload(message))
     except WebSocketDisconnect:
         manager.disconnect(room, websocket)
 
 
 @router.get('/chat/messages/{room}')
 async def get_messages(room: str):
-    async with AsyncSessionLocal() as session:
-        result = await session.exec(select(ChatMessage).where(ChatMessage.room == room).order_by(ChatMessage.sent_at.asc()))
-        return [
-            {
-                'id': message.id,
-                'room': message.room,
-                'sender_id': message.sender_id,
-                'content': message.content,
-                'sent_at': message.sent_at.isoformat() if message.sent_at else None,
-            }
-            for message in result.all()
-        ]
+    return await _room_history(room)

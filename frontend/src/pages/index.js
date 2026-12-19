@@ -18,6 +18,7 @@ import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
 import { buildPageTitle } from '../lib/pageTitle'
+import { formatReleaseDate } from '../lib/releaseDate'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
 
@@ -132,7 +133,7 @@ export default function Home() {
               <h2 className="mt-3 text-2xl font-semibold text-white">
                 {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease?.title || t('empty.releases')}
               </h2>
-              {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(latestRelease.release_date, locale)}</p> : null}
+              {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(latestRelease.release_date, locale)}</p> : null}
               {embedSrc(latestRelease?.playback_url) ? (
                 <div className="mt-5">
                   <SiteEmbed url={latestRelease.playback_url} title={latestRelease.title || t('sections.latestRelease')} />

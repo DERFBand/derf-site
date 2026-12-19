@@ -1,8 +1,9 @@
 #!/bin/bash
 # Update the DERF site that is already running on derfband.com.
 #
-# The frontend is built under /var/tmp. The live checkout, node_modules and
-# .next stay in place until that build has finished. Nginx on 127.0.0.1:8443
+# The frontend is built under /var/tmp. The live Next process, node_modules
+# and .next stay in place until that build has finished. The build runs in a
+# memory-capped scope so the VPN process stays up. Nginx on 127.0.0.1:8443
 # and the VPN on port 443 are not modified.
 #
 # Optional visit counters are copied from frontend/.env.local into the build.
@@ -20,12 +21,13 @@ API_URL=https://derfband.com
 NGINX_SITE=/etc/nginx/sites-available/derf-tls
 BUILD=/var/tmp/derf-build
 SNAP=/var/tmp/derf-snap
+MEMINFO=/proc/meminfo
+BUILD_RESERVE_KB=786432
 PHASE=idle
 ORIG=
 MERGED=0
 ENV_CREATED=0
 VENV_READY=0
-FRONTEND_STOPPED=0
 
 if [[ "${CONFIRM:-}" != "1" ]]; then
   echo "Refusing to run. Set CONFIRM=1 to update ${ROOT} and restart derf-backend and derf-frontend."
@@ -78,6 +80,58 @@ recover_interrupted() {
   fi
 }
 
+# Sparse-checkout drops the tracked files inside frontend/.next. Park the live
+# trees first so a rollback can still start the current site.
+park_runtime() {
+  rm -rf "${SNAP}"
+  mkdir -p "${SNAP}"
+  if [[ -d "${ROOT}/frontend/.next" ]]; then
+    mv "${ROOT}/frontend/.next" "${SNAP}/next"
+  fi
+  if [[ -d "${ROOT}/frontend/node_modules" ]]; then
+    mv "${ROOT}/frontend/node_modules" "${SNAP}/node_modules"
+  fi
+}
+
+read_available_memory_kb() {
+  awk '/MemAvailable:/ {print $2}' "${MEMINFO}"
+}
+
+# Keep enough free memory for the live frontend, the backend and the VPN.
+# The isolated build is killed inside its own scope before the kernel OOM
+# killer would choose a process.
+compute_build_memory_max_kb() {
+  local avail_kb="$1"
+  local budget_kb=$((avail_kb - BUILD_RESERVE_KB))
+  if [[ "${budget_kb}" -le 0 ]]; then
+    return 1
+  fi
+  printf '%s\n' "${budget_kb}"
+}
+
+run_capped() {
+  systemd-run --scope --quiet --collect \
+    -p "MemoryMax=${BUILD_MEMORY_MAX_KB}K" \
+    -p "OOMScoreAdjust=1000" \
+    -- "$@"
+}
+
+limit_build_workers() {
+  python3 - "$1" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text()
+needle = "module.exports = {"
+if needle not in text:
+    raise SystemExit(f"{path} has no Next config export")
+if "cpus:" not in text:
+    text = text.replace(needle, needle + "\n  experimental: { cpus: 1 },", 1)
+    path.write_text(text)
+PY
+}
+
 restore_source() {
   if [[ "${MERGED}" -ne 1 || -z "${ORIG}" ]]; then
     return 0
@@ -123,11 +177,6 @@ on_exit() {
   if [[ "${rc}" -ne 0 && "${PHASE}" == "swapping" ]]; then
     restore_source || true
     restore_runtime || true
-  elif [[ "${rc}" -ne 0 && "${PHASE}" == "merged" ]]; then
-    restore_source || true
-  fi
-  if [[ "${rc}" -ne 0 && "${FRONTEND_STOPPED}" -eq 1 && "${PHASE}" != "swapping" ]]; then
-    systemctl start derf-frontend || true
   fi
   exit "${rc}"
 }
@@ -173,11 +222,20 @@ fi
 
 echo "Building $(gitc rev-parse --short HEAD) -> $(gitc rev-parse --short origin/main)"
 PHASE=building
-# The public site falls back to the nginx placeholder while this build runs.
-# Stopping the frontend keeps the build from pushing the machine into the
-# OOM killer, which has previously killed the VPN process.
-systemctl stop derf-frontend
-FRONTEND_STOPPED=1
+if [[ ! -r "${MEMINFO}" ]]; then
+  echo "Cannot read available memory from ${MEMINFO}. Aborting before the build."
+  exit 1
+fi
+if ! command -v systemd-run >/dev/null; then
+  echo "systemd-run is required to cap the frontend build. Aborting before the build."
+  exit 1
+fi
+avail_mem_kb="$(read_available_memory_kb)"
+if ! BUILD_MEMORY_MAX_KB="$(compute_build_memory_max_kb "${avail_mem_kb}")"; then
+  echo "Less than $(( BUILD_RESERVE_KB / 1024 )) MB available. Aborting before the build."
+  exit 1
+fi
+# The live frontend keeps serving while this isolated build runs.
 rm -rf "${BUILD}"
 mkdir -p "${BUILD}"
 gitc archive origin/main \
@@ -197,10 +255,11 @@ if [[ -f "${ROOT}/frontend/.env.local" ]]; then
   cp "${ROOT}/frontend/.env.local" "${BUILD}/frontend/.env.local"
 fi
 write_api_url "${BUILD}/frontend/.env.local"
+limit_build_workers "${BUILD}/frontend/next.config.js"
 pushd "${BUILD}/frontend" >/dev/null
-npm ci
+run_capped npm ci
 build_frontend() {
-  NODE_OPTIONS=--max-old-space-size=768 NEXT_PUBLIC_API_URL="${API_URL}" NEXT_TELEMETRY_DISABLED=1 npm run build
+  run_capped env NODE_OPTIONS=--max-old-space-size=768 NEXT_PUBLIC_API_URL="${API_URL}" NEXT_TELEMETRY_DISABLED=1 npm run build
 }
 if ! build_frontend; then
   poly="node_modules/next/dist/build/polyfills/polyfill-nomodule.js"
@@ -213,12 +272,17 @@ if ! build_frontend; then
 fi
 popd >/dev/null
 
-# origin/main also tracks node_modules and .next. Those patterns keep the
-# files already on disk and do not materialize the committed copies.
+# The new build is ready. Stop the live frontend, park its runtime, then
+# update the checkout. Sparse-checkout would otherwise delete tracked files
+# inside the live .next tree while Next is still serving them.
+PHASE=swapping
+systemctl stop derf-frontend
+park_runtime
+
+# origin/main also tracks .next. Those patterns keep the parked trees out of
+# the checkout and do not materialize the committed copies.
 gitc sparse-checkout set --no-cone '*' '!frontend/node_modules/**' '!frontend/.next/**' '!**/__pycache__/**' '!tmp.pbm'
 ORIG="$(gitc rev-parse HEAD)"
-rm -rf "${SNAP}"
-mkdir -p "${SNAP}"
 : > "${SNAP}/added.txt"
 : > "${SNAP}/changed.txt"
 gitc diff --name-status HEAD origin/main > "${SNAP}/names.txt"
@@ -246,15 +310,9 @@ if [[ -s "${SNAP}/changed.txt" ]]; then
 fi
 gitc merge --ff-only origin/main
 MERGED=1
-PHASE=merged
 
-PHASE=swapping
-systemctl stop derf-frontend
 systemctl stop derf-backend
-
-mv "${ROOT}/frontend/.next" "${SNAP}/next"
 mv "${BUILD}/frontend/.next" "${ROOT}/frontend/.next"
-mv "${ROOT}/frontend/node_modules" "${SNAP}/node_modules"
 mv "${BUILD}/frontend/node_modules" "${ROOT}/frontend/node_modules"
 chown -R derf:derf "${ROOT}/frontend/.next" "${ROOT}/frontend/node_modules"
 

@@ -56,6 +56,34 @@ describe('locale dictionaries', () => {
     expect(read('fr').hero.body).toContain('Hard rock')
   })
 
+  it.each(locales)('ships a %s about section with the lineup and Maria Nazarova', (locale) => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    expect(dictionary.about.body).toMatch(/D\.E\.R\.F\./)
+    expect(dictionary.about.alexey).toBeTruthy()
+    expect(dictionary.about.stanislav).toBeTruthy()
+    expect(dictionary.about.andrey).toBeTruthy()
+    expect(dictionary.about.contactPerson).toBeTruthy()
+    expect(dictionary.about.email).toBeUndefined()
+  })
+
+  it('names Maria Nazarova in English and Мария Назарова in Russian', () => {
+    const read = (locale) => JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    expect(read('en-GB').about.contactPerson).toBe('Maria Nazarova')
+    expect(read('ru').about.contactPerson).toBe('Мария Назарова')
+  })
+
+  it.each(locales)('writes the %s studio credit in that language', (locale) => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    expect(dictionary.music.recordingCredit).toMatch(/Captain Drake/)
+    expect(dictionary.music.recordingCredit.includes('Студия')).toBe(locale === 'ru')
+  })
+
   it('keeps the Russian copy defects named in the language issues', () => {
     const dictionary = JSON.parse(
       fs.readFileSync(path.join(__dirname, '../../public/locales/ru/common.json'), 'utf8'),

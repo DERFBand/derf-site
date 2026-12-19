@@ -10,6 +10,7 @@ import Hero from '../components/Hero'
 import SongList from '../components/SongList'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { categoryLabel } from '../lib/catalog'
+import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
 import { heroPhotoUrl } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
@@ -111,8 +112,8 @@ export default function Home() {
           <h3 className="mt-8 text-lg font-semibold text-white">{t('about.contactTitle')}</h3>
           <p className="mt-3 text-sm leading-6 text-zinc-300">{t('about.contactPerson')}</p>
           <p className="mt-2 text-sm leading-6 text-zinc-300">
-            <a href={`mailto:${t('about.email')}`} className="text-zinc-100 underline decoration-white/20 underline-offset-4">
-              {t('about.email')}
+            <a href={`mailto:${PUBLIC_EMAIL}`} className="text-zinc-100 underline decoration-white/20 underline-offset-4">
+              {PUBLIC_EMAIL}
             </a>
           </p>
         </div>

@@ -63,6 +63,30 @@ def test_forum_thread_and_post_flow(client):
     assert len(listed.json()) == 1
     assert listed.json()[0]["content"] == "Hello forum"
 
+    threads = client.get("/api/v1/forum/threads")
+    assert threads.status_code == 200
+    assert any(item["id"] == thread_id and item["title"] == "General" for item in threads.json())
+
+    fetched = client.get(f"/api/v1/forum/threads/{thread_id}")
+    assert fetched.status_code == 200
+    assert fetched.json()["title"] == "General"
+
+
+def test_forum_empty_thread_lists_no_posts(client):
+    username = f"forum-user-{uuid4().hex[:8]}"
+    client.post(
+        "/api/v1/auth/register",
+        json={"username": username, "email": f"{username}@example.com", "password": "secret123"},
+    )
+    login = client.post("/api/v1/auth/login", json={"username": username, "password": "secret123"})
+    token = login.json()["access_token"]
+    thread = client.post("/api/v1/forum/threads", json={"title": "Empty"}, headers=_auth_headers(token))
+    thread_id = thread.json()["id"]
+
+    listed = client.get(f"/api/v1/forum/threads/{thread_id}/posts")
+    assert listed.status_code == 200
+    assert listed.json() == []
+
 
 def test_forum_returns_404_for_missing_thread(client):
     username = f"forum-user-{uuid4().hex[:8]}"
@@ -72,12 +96,18 @@ def test_forum_returns_404_for_missing_thread(client):
     )
     login = client.post("/api/v1/auth/login", json={"username": username, "password": "secret123"})
     token = login.json()["access_token"]
-    missing = client.post(
+    missing_post = client.post(
         "/api/v1/forum/threads/999999/posts",
         json={"content": "No thread"},
         headers=_auth_headers(token),
     )
-    assert missing.status_code == 404
+    assert missing_post.status_code == 404
+
+    missing_thread = client.get("/api/v1/forum/threads/999999")
+    assert missing_thread.status_code == 404
+
+    missing_posts = client.get("/api/v1/forum/threads/999999/posts")
+    assert missing_posts.status_code == 404
 
 
 def test_chat_messages_endpoint_returns_persisted_messages(client):

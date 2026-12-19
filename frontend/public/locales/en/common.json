@@ -55,7 +55,22 @@
     "guest": "Guest mode",
     "subtitle": "Use JWT from the official backend to sign in or register.",
     "failed": "Sign-in failed. Check the username and password.",
+    "registerFailed": "Registration failed. Try another username.",
     "notAdmin": "This account is not an administrator."
+  },
+  "forum": {
+    "title": "Thread title",
+    "post": "Message",
+    "reply": "Reply",
+    "back": "Back to the forum",
+    "signInToPost": "Sign in to start a thread or reply.",
+    "createFailed": "The thread could not be created.",
+    "replyFailed": "The reply could not be posted."
+  },
+  "chat": {
+    "placeholder": "Write a message",
+    "connected": "Connected to the live room.",
+    "reconnecting": "Reconnecting to the live room…"
   },
   "empty": {
     "releases": "No releases yet.",
@@ -63,7 +78,9 @@
     "media": "No media items yet.",
     "press": "No press items yet.",
     "threads": "No threads yet.",
-    "messages": "No messages yet."
+    "posts": "No posts yet.",
+    "messages": "No messages yet.",
+    "page": "This page could not be found."
   },
   "footer": {
     "rights": "All rights reserved.",

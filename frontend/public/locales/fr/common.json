@@ -48,7 +48,9 @@
     "loadMore": "Afficher plus",
     "tickets": "Billets",
     "source": "Source",
-    "home": "Retour à l'accueil"
+    "home": "Retour à l'accueil",
+    "closePlayer": "Fermer le lecteur",
+    "play": "Écouter"
   },
   "auth": {
     "title": "Compte",

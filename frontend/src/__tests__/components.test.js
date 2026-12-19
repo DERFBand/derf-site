@@ -127,12 +127,12 @@ describe('components', () => {
         }]}
       />
     )
-    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://vkvideo.ru/video-211531138_456239124')
+    expect(screen.getByRole('button')).toBeInTheDocument()
     expect(screen.getByText(/Pavel Fominenko/)).toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
-  it('opens a video as a video and uses the local thumbnail as the image', () => {
+  it('plays an embeddable video on the page when its card is chosen', () => {
     render(
       <MediaGrid
         items={[{
@@ -144,8 +144,12 @@ describe('components', () => {
         }]}
       />
     )
-    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://vkvideo.ru/video-211531138_456239191')
     expect(screen.getByRole('img')).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.getByTitle('Time of Requital')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239191&hd=2',
+    )
   })
 
   it('points an uploaded photo at the API host that stores the file', () => {

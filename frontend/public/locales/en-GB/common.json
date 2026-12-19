@@ -49,7 +49,9 @@
     "loadMore": "Load more",
     "tickets": "Tickets",
     "source": "Source",
-    "home": "Back to the homepage"
+    "home": "Back to the homepage",
+    "closePlayer": "Close player",
+    "play": "Play"
   },
   "auth": {
     "title": "Account",

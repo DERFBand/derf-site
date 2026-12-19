@@ -37,6 +37,8 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
     assert str(vollstandig["release_date"]).startswith("2025-08-15")
     assert str(hideout["release_date"]).startswith("2024-02-02")
+    assert vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
     assert releases[0]["title"] == "Vollständig"
     assert releases[0]["slug"] == "UXd3W"
 
@@ -166,9 +168,14 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
         "Vollständig": "Ich führe dich wie der Rattenfänger,",
         "You": "The Sun",
     }
+    hideout = by_title["Hideout"]
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
+
     for song in songs:
         assert "lyrics" in song
         assert song["source_url"]
+        assert song["playback_url"]
         if song["is_live"]:
             assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
             assert not song["lyrics"]

@@ -1,7 +1,5 @@
 import Head from 'next/head'
-import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
-import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
@@ -9,10 +7,15 @@ import SiteEmbed from '../components/SiteEmbed'
 import { embedSrc } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
+import { buildCatalogStaticResult, loadMusicCatalog } from '../lib/contentServer'
 import { formatSongLanguages } from '../lib/catalog'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
+import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
+
+const EMPTY_RELEASES = []
+const EMPTY_SONGS = []
 
 const AUTHOR_KEYS = {
   'Alexey Dobrov': 'music.authors.alexeyDobrov',
@@ -25,37 +28,28 @@ function authorLabel(author, t) {
   return key ? t(key) : author
 }
 
-export default function Music() {
-  const router = useRouter()
+async function fetchMusicCatalog(lang) {
+  const [releases, songs] = await Promise.all([fetchReleases(lang), fetchSongs(lang)])
+  return { releases, songs }
+}
+
+export default function Music({
+  initialReleases = EMPTY_RELEASES,
+  initialSongs = EMPTY_SONGS,
+  catalogLang: staticLang = null,
+  catalogFailed = false,
+}) {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const [releases, setReleases] = useState([])
-  const [songs, setSongs] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setFailed(false)
-    Promise.all([fetchReleases(lang), fetchSongs(lang)])
-      .then(([releaseData, songData]) => {
-        if (cancelled) return
-        setReleases(releaseData)
-        setSongs(songData)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setReleases([])
-        setSongs([])
-        setFailed(true)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [lang])
+  const { value, loading, failed } = useLocalizedCatalog({
+    staticLang,
+    initialValue: { releases: initialReleases, songs: initialSongs },
+    fetchValue: fetchMusicCatalog,
+    initiallyFailed: catalogFailed,
+  })
+  const releases = value?.releases || []
+  const songs = value?.songs || []
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
 
   const primaryRelease = releases[0] || null
 
@@ -168,9 +162,20 @@ export default function Music() {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
+  const pageLocale = locale || DEFAULT_LOCALE
+  const lang = catalogLang(pageLocale)
+  const translations = await serverSideTranslations(pageLocale, ['common'])
+  try {
+    const { releases, songs } = await loadMusicCatalog(lang)
+    return buildCatalogStaticResult(translations, lang, {
+      initialReleases: releases,
+      initialSongs: songs,
+    })
+  } catch {
+    return buildCatalogStaticResult(translations, lang, {
+      initialReleases: [],
+      initialSongs: [],
+      catalogFailed: true,
+    }, true)
   }
 }

@@ -169,4 +169,24 @@ describe('homepage layout', () => {
     await waitFor(() => expect(screen.getByRole('link', { name: 'sections.forum' })).toHaveAttribute('href', '/forum'))
     expect(screen.getByRole('link', { name: 'sections.chat' })).toHaveAttribute('href', '/chat')
   })
+
+  it('falls back to the translated media label when a featured item has no title', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([{
+      id: 9,
+      media_type: 'photo',
+      url: '/assets/gallery/photos/untitled.jpg',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByText('fallback.media')).toBeInTheDocument())
+    expect(screen.queryByText('Media')).not.toBeInTheDocument()
+  })
 })

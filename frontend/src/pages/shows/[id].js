@@ -50,7 +50,7 @@ export default function ShowDetails({ event, failed }) {
               <p className="text-sm text-zinc-500">{formatDate(event.start_at, i18n.language || lang)}</p>
               <h1 className="mt-3 font-heading text-4xl text-white md:text-5xl">{event.title}</h1>
               {event.is_cancelled ? (
-                <p className="mt-3 text-sm font-semibold uppercase tracking-[0.18em] text-red-400">{t('shows.cancelled')}</p>
+                <p className="mt-3 text-sm font-semibold text-red-400">{t('shows.cancelled')}</p>
               ) : null}
               {place ? <p className="mt-4 text-base text-zinc-300">{place}</p> : null}
               {event.description ? <p className="mt-5 max-w-3xl text-base leading-7 text-zinc-300">{event.description}</p> : null}

@@ -32,8 +32,7 @@
     "upcomingShows": "Upcoming shows",
     "pastShows": "Past shows",
     "threads": "Threads",
-    "recentMessages": "Recent messages",
-    "songs": "Songs"
+    "recentMessages": "Recent messages"
   },
   "actions": {
     "openRelease": "Open release",
@@ -117,7 +116,7 @@
   },
   "footer": {
     "rights": "All rights reserved.",
-    "copyright": "© {{year}} {{brand}} {{rights}}",
+    "copyright": "© {{year}} {{brand}} All rights reserved.",
     "social": "Official links",
     "analytics": "Page views are counted on this site.",
     "stats": "Visit summary"

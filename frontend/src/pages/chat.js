@@ -108,7 +108,7 @@ export default function Chat() {
       </Head>
 
       <section className="mx-auto max-w-3xl px-4 py-12 md:px-6">
-        <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.chat')}</div>
+        <div className="text-xs text-zinc-500">{t('sections.chat')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('pages.chat')}</h1>
         <p className="mt-3 text-sm text-zinc-500">{connected ? t('chat.connected') : t('chat.polling')}</p>
 
@@ -118,7 +118,7 @@ export default function Chat() {
             <article key={message.id} className="rounded-2xl border border-white/8 bg-black/20 p-4">
               <p className="text-sm leading-6 text-zinc-200">{message.content}</p>
               {message.sent_at ? (
-                <div className="mt-2 text-xs uppercase tracking-[0.22em] text-zinc-500">
+                <div className="mt-2 text-xs text-zinc-500">
                   {formatDate(message.sent_at, locale)}
                 </div>
               ) : null}

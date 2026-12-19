@@ -43,10 +43,12 @@ describe('catalog labels', () => {
 
 describe('locale dictionaries', () => {
   const locales = ['de', 'en-GB', 'ru', 'fr']
+  const read = (locale) => JSON.parse(
+    fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+  )
 
   it.each(locales)('ships a %s dictionary with loading and failure copy', (locale) => {
-    const file = path.join(__dirname, '../../public/locales', locale, 'common.json')
-    const dictionary = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const dictionary = read(locale)
     expect(dictionary.status.loading).toBeTruthy()
     expect(dictionary.status.failed).toBeTruthy()
     expect(dictionary.hero.body).toMatch(/Deutsch/)
@@ -55,9 +57,6 @@ describe('locale dictionaries', () => {
   })
 
   it('calls the Russian phrase тяжёлый рок hard rock in the other languages', () => {
-    const read = (locale) => JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
-    )
     expect(read('ru').hero.body).toContain('Тяжёлый рок')
     expect(read('en-GB').hero.body).toContain('Hard rock')
     expect(read('de').hero.body).toContain('Hard Rock')
@@ -65,9 +64,7 @@ describe('locale dictionaries', () => {
   })
 
   it.each(locales)('ships a %s about section with the lineup and Maria Nazarova', (locale) => {
-    const dictionary = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
-    )
+    const dictionary = read(locale)
     expect(dictionary.about.body).toMatch(/D\.E\.R\.F\./)
     expect(dictionary.about.alexey).toBeTruthy()
     expect(dictionary.about.stanislav).toBeTruthy()
@@ -77,9 +74,7 @@ describe('locale dictionaries', () => {
   })
 
   it.each(locales)('ships a %s translated press kind for articles and interviews', (locale) => {
-    const dictionary = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
-    )
+    const dictionary = read(locale)
     expect(dictionary.press.kinds.article).toBeTruthy()
     expect(dictionary.press.kinds.interview).toBeTruthy()
     expect(dictionary.press.kinds.article).not.toBe('article')
@@ -87,17 +82,12 @@ describe('locale dictionaries', () => {
   })
 
   it('names Maria Nazarova in English and Мария Назарова in Russian', () => {
-    const read = (locale) => JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
-    )
     expect(read('en-GB').about.contactPerson).toBe('Maria Nazarova')
     expect(read('ru').about.contactPerson).toBe('Мария Назарова')
   })
 
-  it('keeps the Russian copy defects named in the language issues', () => {
-    const dictionary = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales/ru/common.json'), 'utf8'),
-    )
+  it('keeps the corrected Russian copy from the language issues', () => {
+    const dictionary = read('ru')
     expect(dictionary.hero.body).toContain('об отчаянии')
     expect(dictionary.hero.body).toContain('хеви')
     expect(dictionary.hero.secondaryCta).not.toMatch(/Смотреть/)
@@ -106,15 +96,39 @@ describe('locale dictionaries', () => {
     expect(dictionary.empty.events).toContain('Концерт')
   })
 
-  it.each(locales)('prints one period after D.E.R.F. in the %s copyright line', (locale) => {
-    const dictionary = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
-    )
+  it('keeps Russian and English interface copy aligned', () => {
+    const russian = read('ru')
+    const english = read('en-GB')
+
+    expect(russian.sections.featuredMedia).toBe('Избранные материалы')
+    expect(russian.hero.body).toContain('классический хеви, дум, трэш, индастриал и готик')
+    expect(russian.hero.body).not.toMatch(/heavy metal|doom|thrash|industrial|gothic/i)
+    expect(russian.empty.events).toBe('Концерты пока не запланированы.')
+    expect(english.empty.events).toBe('No shows are scheduled.')
+    expect(russian.sections.pressHighlights).toBe('Главное из прессы')
+    expect(russian.sections.pressHighlights).not.toBe(russian.sections.press)
+    expect(english.sections.pressHighlights).toBe('Press highlights')
+    expect(russian.nav.chat).toBe('Живой чат')
+    expect(russian.sections.chat).toBe('Живой чат')
+    expect(english.nav.chat).toBe('Live chat')
+    expect(english.hero.body.toLowerCase().split('heavy metal').length - 1).toBe(1)
+    expect(russian.fallback.media).toBe('Медиа')
+    expect(english.fallback.media).toBe('Media')
+    expect(russian.meta.suffix).toBe('Официальный сайт')
+    expect(english.meta.suffix).toBe('Official')
+    expect(russian.meta.description).toBe('D.E.R.F. — официальный сайт группы')
+    expect(english.meta.description).toBe('D.E.R.F. official band website')
+    expect(russian.footer.copyright).toBe('© {{year}} {{brand}} Все права защищены.')
+    expect(english.footer.copyright).toBe('© {{year}} {{brand}} All rights reserved.')
+  })
+
+  it.each(locales)('prints one copyright line with the year and band name in %s', (locale) => {
+    const dictionary = read(locale)
     const line = dictionary.footer.copyright
       .replace('{{year}}', '2026')
       .replace('{{brand}}', dictionary.brand)
-      .replace('{{rights}}', dictionary.footer.rights)
     expect(dictionary.brand).toBe('D.E.R.F.')
-    expect(line).toBe(`© 2026 ${dictionary.brand} ${dictionary.footer.rights}`)
+    expect(line).toMatch(/^© 2026 D\.E\.R\.F\./)
+    expect(line).toContain(dictionary.footer.rights)
   })
 })

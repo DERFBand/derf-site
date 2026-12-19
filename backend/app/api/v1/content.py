@@ -23,8 +23,8 @@ async def api_get_releases(lang: Optional[str] = Query(default=None)):
 
 
 @router.get('/songs', response_model=list[SongRead])
-async def api_get_songs():
-    return _as_model_list(await list_songs(), SongRead)
+async def api_get_songs(lang: Optional[str] = Query(default=None)):
+    return _as_model_list(await list_songs(lang=lang), SongRead)
 
 
 @router.post('/releases', response_model=ReleaseRead)

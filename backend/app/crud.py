@@ -90,6 +90,35 @@ def localized_media_caption(item: MediaItem, lang: Optional[str]) -> Optional[st
     return item.caption
 
 
+STUDIO_RECORDED_SONG_SLUGS = frozenset({"hideout", "vollstandig"})
+SONG_RECORDING_CREDITS = {
+    "en": (
+        "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
+        "and Captain Drake recording studio."
+    ),
+    "ru": (
+        "Запись, сведение и мастеринг — Даша Никулина, Дмитрий Прокопьев "
+        "и Студия звукозаписи Captain Drake."
+    ),
+    "de": (
+        "Aufnahme, Mix und Mastering mit Dasha Nikulina, Dmitry Prokopyev "
+        "und dem Tonstudio Captain Drake."
+    ),
+    "fr": (
+        "Enregistré, mixé et masterisé avec Dasha Nikulina, Dmitry Prokopyev "
+        "et le studio Captain Drake."
+    ),
+}
+
+
+def localized_song_recording_credit(song: Song, lang: Optional[str]) -> Optional[str]:
+    """Return the studio recording credit for the requested catalogue language."""
+    if song.slug not in STUDIO_RECORDED_SONG_SLUGS:
+        return song.recording_credit
+    catalog_lang = normalize_catalog_lang(lang) or "en"
+    return SONG_RECORDING_CREDITS[catalog_lang]
+
+
 def localized_media_title(item: MediaItem, lang: Optional[str]) -> Optional[str]:
     """Return the title for the requested catalogue language.
 
@@ -246,7 +275,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
         return items
 
 
-async def list_songs() -> List[dict]:
+async def list_songs(lang: Optional[str] = None) -> List[dict]:
     """Return the public song catalogue in published order."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
@@ -262,7 +291,7 @@ async def list_songs() -> List[dict]:
                 "playback_url": song.playback_url,
                 "lyrics": song.lyrics,
                 "duration": song.duration,
-                "recording_credit": song.recording_credit,
+                "recording_credit": localized_song_recording_credit(song, lang),
                 "is_live": song.is_live,
                 "sort_order": song.sort_order,
                 "image_url": song.image_url,
@@ -564,10 +593,6 @@ def _show(
 
 LYRICS_ARTICLE_URL = "https://vk.com/@derfmusic-teksty-pesen-derf"
 LIVE_ARCHIVE_URL = "https://vkvideo.ru/@derfmusic/all"
-STUDIO_RECORDING_CREDIT = (
-    "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
-    "and Студия звукозаписи Captain Drake"
-)
 RELEASE_CREDITS = {
     "en": (
         "Recording, mixing, mastering, and distribution: "
@@ -659,7 +684,7 @@ async def seed_default_content() -> None:
             "year_label": "2015",
             "source_url": LYRICS_ARTICLE_URL,
             "duration": "3:51",
-            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "recording_credit": True,
             "image_url": "/assets/gallery/videos/vk-456239189.jpg",
             "sort_order": 3,
         },
@@ -719,7 +744,7 @@ async def seed_default_content() -> None:
             "year_label": "2014",
             "source_url": LYRICS_ARTICLE_URL,
             "duration": "3:50",
-            "recording_credit": STUDIO_RECORDING_CREDIT,
+            "recording_credit": True,
             "image_url": "/assets/gallery/videos/vk-456239183.jpg",
             "sort_order": 9,
         },
@@ -1082,7 +1107,10 @@ async def seed_default_content() -> None:
             song.playback_url = _song_playback_url(seed)
             song.lyrics = PUBLISHED_SONG_LYRICS.get(seed["slug"])
             song.duration = seed.get("duration")
-            song.recording_credit = seed.get("recording_credit")
+            if seed.get("recording_credit"):
+                song.recording_credit = SONG_RECORDING_CREDITS["en"]
+            else:
+                song.recording_credit = None
             song.is_live = seed.get("is_live", False)
             song.sort_order = seed["sort_order"]
             song.image_url = seed.get("image_url")

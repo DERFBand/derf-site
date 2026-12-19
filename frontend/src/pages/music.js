@@ -55,7 +55,7 @@ export default function Music() {
     let cancelled = false
     setLoading(true)
     setFailed(false)
-    Promise.all([fetchReleases(lang), fetchSongs()])
+    Promise.all([fetchReleases(lang), fetchSongs(lang)])
       .then(([releaseData, songData]) => {
         if (cancelled) return
         setReleases(releaseData)
@@ -152,7 +152,7 @@ export default function Music() {
                       </p>
                       {song.is_live ? <p className="mt-2 text-sm text-zinc-500">{t('music.playedLive')}</p> : null}
                       {song.duration ? <p className="mt-2 text-sm text-zinc-500">{t('music.duration')}: {song.duration}</p> : null}
-                      {song.recording_credit ? <p className="mt-3 text-xs leading-5 text-zinc-500">{t('music.recordingCredit')}</p> : null}
+                      {song.recording_credit ? <p className="mt-3 text-xs leading-5 text-zinc-500">{song.recording_credit}</p> : null}
                     </div>
                     {song.source_url ? (
                       <a href={song.source_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">

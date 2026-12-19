@@ -724,12 +724,21 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert january["venue"] == "Ионотека"
     december_fest = _event_starting(english, "2025-12-04T18:30:00")
     assert december_fest["venue"] == "Ионотека"
+    assert december_fest["source_url"] == "https://vkvideo.ru/video-211531138_456239147"
+
+    garage_july = _event_starting(english, "2025-07-13T19:00:00")
+    assert garage_july["venue"] == "ГаражСарай"
+    assert garage_july["source_url"] == "https://vkvideo.ru/video-211531138_456239119"
+
+    money_august = _event_starting(english, "2025-08-24T20:20:00")
+    assert money_august["venue"] == "Money Honey"
+    assert money_august["source_url"] == "https://vkvideo.ru/video-211531138_456239124"
 
     imported = {
         "2026-03-26T18:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239166"),
         "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/wall-211531138_368"),
         "2026-05-30T19:00:00": ("ГаражСарай", "https://vk.com/wall-211531138_379"),
-        "2026-08-21T17:00:00": ("Ионотека", "https://vk.com/wall-211531138_386"),
+        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/wall-211531138_386"),
         "2026-11-15T19:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239191"),
     }
     for start_at, (venue, source_url) in imported.items():

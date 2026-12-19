@@ -1,6 +1,5 @@
 import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale'
-
-const SITE_ORIGIN = 'https://derfband.com'
+import { SITE_ORIGIN } from './siteOrigin'
 
 const PUBLIC_PATHS = ['/', '/music', '/shows', '/media', '/press', '/forum', '/chat']
 

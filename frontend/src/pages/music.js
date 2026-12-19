@@ -1,4 +1,4 @@
-import Head from 'next/head'
+import PageHead from '../components/PageHead'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { useEffect, useState } from 'react'
@@ -61,9 +61,7 @@ export default function Music() {
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(t('sections.music'), siteName)}</title>
-      </Head>
+      <PageHead title={buildPageTitle(t('sections.music'), siteName)} />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

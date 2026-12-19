@@ -1,4 +1,4 @@
-import Head from 'next/head'
+import PageHead from '../../components/PageHead'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
@@ -26,12 +26,16 @@ export default function ShowDetails({ event, failed }) {
   const { siteName } = useSiteSettings()
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
   const place = event ? [event.venue, event.city].filter(Boolean).join(' · ') : ''
+  const pageTitle = buildPageTitle(event?.title || t('sections.shows'), siteName)
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(event?.title || t('sections.shows'), siteName)}</title>
-      </Head>
+      <PageHead
+        title={pageTitle}
+        description={event?.description || undefined}
+        image={event?.image_url || undefined}
+        path={event ? `/shows/${event.id}` : undefined}
+      />
 
       <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
         <Link href="/shows" className="text-sm text-zinc-400 underline decoration-white/20 underline-offset-4">

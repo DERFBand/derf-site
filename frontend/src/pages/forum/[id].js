@@ -1,4 +1,4 @@
-import Head from 'next/head'
+import PageHead from '../../components/PageHead'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
@@ -111,9 +111,7 @@ export default function ForumThread() {
   if (missing) {
     return (
       <>
-        <Head>
-          <title>{buildPageTitle('404', siteName)}</title>
-        </Head>
+        <PageHead title={buildPageTitle('404', siteName)} />
         <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
           <h1 className="font-heading text-5xl text-white md:text-6xl">404</h1>
           <p className="mt-4 text-sm text-zinc-400">{t('empty.page')}</p>
@@ -122,11 +120,15 @@ export default function ForumThread() {
     )
   }
 
+  const pageTitle = buildPageTitle(thread?.title || t('pages.forum'), siteName)
+
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(thread?.title || t('pages.forum'), siteName)}</title>
-      </Head>
+      <PageHead
+        title={pageTitle}
+        description={thread?.excerpt || undefined}
+        path={thread ? `/forum/${thread.id}` : undefined}
+      />
 
       <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
         <Link href="/forum" className="text-sm font-semibold text-zinc-300 underline decoration-white/20 underline-offset-4 hover:text-white">

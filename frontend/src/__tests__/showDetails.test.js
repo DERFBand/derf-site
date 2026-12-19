@@ -48,6 +48,10 @@ describe('show details', () => {
     return document.querySelector('title')?.textContent ?? ''
   }
 
+  function metaContent(selector) {
+    return document.querySelector(selector)?.getAttribute('content')
+  }
+
   it('shows the concert information opened from the upcoming list', () => {
     render(<ShowDetails event={concert} failed={false} />)
 
@@ -58,6 +62,8 @@ describe('show details', () => {
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
     expect(pageTitle()).toBe('Свежесть Фест — D.E.R.F.')
+    expect(metaContent('meta[property="og:title"]')).toBe('Свежесть Фест — D.E.R.F.')
+    expect(metaContent('meta[property="og:description"]')).toBe('Вход через арку на Лиговском проспекте, 53.')
   })
 
   it('keeps the list title when the concert is not in the catalogue', () => {

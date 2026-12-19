@@ -43,6 +43,7 @@ class EventTranslation(SQLModel, table=True):
     lang: str = Field(index=True)
     title: Optional[str] = None
     description: Optional[str] = None
+    city: Optional[str] = None
     event: Optional[Event] = Relationship(back_populates="translations")
 
 

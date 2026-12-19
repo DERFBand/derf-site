@@ -37,6 +37,104 @@ def test_media_endpoint_respects_lang_filter(client):
     assert len(ru_response.json()) == 0
 
 
+def _event_starting(events, start_at: str) -> dict:
+    matches = [item for item in events if str(item["start_at"]).startswith(start_at)]
+    assert len(matches) == 1
+    return matches[0]
+
+
+def test_december_2026_shows_from_the_vk_wall(client, monkeypatch):
+    from datetime import datetime
+
+    import app.api.v1.content as content_api
+
+    class FrozenDateTime(datetime):
+        @classmethod
+        def utcnow(cls):
+            return cls(2026, 12, 18, 12, 0, 0)
+
+    monkeypatch.setattr(content_api, "datetime", FrozenDateTime)
+
+    english = client.get("/api/v1/events", params={"lang": "en"})
+    russian = client.get("/api/v1/events", params={"lang": "ru"})
+    assert english.status_code == 200
+    assert russian.status_code == 200
+
+    freshness = _event_starting(english.json(), "2026-12-19T19:00:00")
+    fest = _event_starting(english.json(), "2026-12-30T18:00:00")
+    freshness_ru = _event_starting(russian.json(), "2026-12-19T19:00:00")
+    fest_ru = _event_starting(russian.json(), "2026-12-30T18:00:00")
+
+    assert freshness["title"] == "D.E.R.F. at Свежесть Фест, day 1"
+    assert freshness["venue"] == "Fish Fabrique Craft & Music Bar"
+    assert freshness["city"] == "Saint Petersburg"
+    assert freshness["ticket_url"] == "https://vk.cc/d0pF1t"
+    assert "Pushkinskaya 10Zh" in freshness["description"]
+    assert "Алексей Добров" in freshness["description"]
+    assert "Андрей Филиппов" in freshness["description"]
+    assert "Стас Назаров" in freshness["description"]
+
+    assert freshness_ru["title"] == "D.E.R.F. на «Свежесть Фест», день 1"
+    assert freshness_ru["city"] == "Санкт-Петербург"
+    assert freshness_ru["ticket_url"] == "https://vk.cc/d0pF1t"
+    assert "Пушкинская, 10Ж" in freshness_ru["description"]
+    assert "гитара, вокал, песни" in freshness_ru["description"]
+
+    assert fest["title"] == "D.E.R.F. at Underground Metal Fest XII"
+    assert fest["venue"] == "Ионотека"
+    assert fest["city"] == "Saint Petersburg"
+    assert fest["ticket_url"] is None
+    assert "синдром навязчивых грёз" in fest["description"]
+    assert "Primal Dehumanisation" in fest["description"]
+    assert "Strained to Break" in fest["description"]
+    assert "Karburator klub" in fest["description"]
+    assert "Second Try" in fest["description"]
+    assert "400 RUB" in fest["description"]
+
+    assert fest_ru["title"] == "D.E.R.F. на Underground Metal Fest XII"
+    assert fest_ru["city"] == "Санкт-Петербург"
+    assert "400 рублей" in fest_ru["description"]
+    assert "Underground Rock SPB" in fest_ru["description"]
+
+    home = client.get("/api/v1/content/home", params={"lang": "en"})
+    home_ru = client.get("/api/v1/content/home", params={"lang": "ru"})
+    assert home.status_code == 200
+    assert home_ru.status_code == 200
+    next_show = home.json()["next_event"]
+    assert next_show["title"] == freshness["title"]
+    assert next_show["venue"] == freshness["venue"]
+    assert next_show["city"] == "Saint Petersburg"
+    assert next_show["ticket_url"] == "https://vk.cc/d0pF1t"
+    assert str(next_show["start_at"]).startswith("2026-12-19T19:00:00")
+    assert home_ru.json()["next_event"]["city"] == "Санкт-Петербург"
+    assert home_ru.json()["next_event"]["title"] == freshness_ru["title"]
+
+    before = len(english.json())
+    assert client.post("/api/v1/events/bulk-add").status_code == 200
+    again = client.get("/api/v1/events", params={"lang": "en"})
+    assert len(again.json()) == before
+
+
+def test_event_translation_city_column_is_added_when_missing(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    from app.db.session import _ensure_event_translation_city
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy.db'}")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE TABLE eventtranslation ("
+                "id INTEGER PRIMARY KEY, event_id INTEGER, lang VARCHAR, "
+                "title VARCHAR, description VARCHAR)"
+            )
+        )
+        _ensure_event_translation_city(conn)
+        _ensure_event_translation_city(conn)
+        columns = {column["name"] for column in inspect(conn).get_columns("eventtranslation")}
+    assert "city" in columns
+
+
 def test_bulk_add_events_uses_idempotent_seeding(client):
     before = client.get("/api/v1/events", params={"lang": "en"})
     assert before.status_code == 200

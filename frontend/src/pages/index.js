@@ -93,9 +93,16 @@ export default function Home() {
                 <p>{formatDate(nextShow.start_at, locale)}</p>
               </div>
             ) : null}
-            <Link href="/shows" className="mt-5 inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
-              {t('sections.shows')}
-            </Link>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {nextShow?.ticket_url ? (
+                <a href={nextShow.ticket_url} target="_blank" rel="noreferrer" className="inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
+                  {t('actions.tickets')}
+                </a>
+              ) : null}
+              <Link href="/shows" className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
+                {t('sections.shows')}
+              </Link>
+            </div>
           </article>
 
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">

@@ -95,4 +95,16 @@ describe('locale dictionaries', () => {
     expect(dictionary.sections.latestRelease).toBe('Новый релиз')
     expect(dictionary.empty.events).toContain('Концерт')
   })
+
+  it.each(locales)('prints one period after D.E.R.F. in the %s copyright line', (locale) => {
+    const dictionary = JSON.parse(
+      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
+    )
+    const line = dictionary.footer.copyright
+      .replace('{{year}}', '2026')
+      .replace('{{brand}}', dictionary.brand)
+      .replace('{{rights}}', dictionary.footer.rights)
+    expect(dictionary.brand).toBe('D.E.R.F.')
+    expect(line).toBe(`© 2026 ${dictionary.brand} ${dictionary.footer.rights}`)
+  })
 })

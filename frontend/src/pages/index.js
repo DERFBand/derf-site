@@ -13,6 +13,7 @@ import { categoryLabel } from '../lib/catalog'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
 import { heroPhotoUrl } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
+import { galleryHref, galleryImageSrc } from '../lib/mediaUrl'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
@@ -161,8 +162,8 @@ export default function Home() {
             <div className="text-xs text-zinc-500">{t('sections.featuredMedia')}</div>
             <div className="mt-3 space-y-4">
               {featuredMedia.slice(0, 3).map((item) => (
-                <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]">
-                  <img src={item.thumbnail_url || item.url} alt={item.title || item.alt_text || t('fallback.media')} className="h-20 w-20 rounded-xl object-cover" />
+                <a key={item.id} href={galleryHref(item)} target="_blank" rel="noreferrer" className="group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]">
+                  <img src={galleryImageSrc(item) || undefined} alt={item.title || item.alt_text || t('fallback.media')} className="h-20 w-20 rounded-xl object-cover" />
                   <div>
                     <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
                     <div className="mt-1 text-sm font-semibold text-white">{item.title || item.alt_text || item.caption || t('fallback.media')}</div>

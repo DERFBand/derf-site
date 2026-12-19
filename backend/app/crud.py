@@ -21,6 +21,7 @@ from app.models import (
     User,
 )
 from app.core.security import get_password_hash
+from app.media_seed import MEDIA_SEED
 
 
 CATALOG_LANGS = ("de", "en", "ru", "fr")
@@ -874,19 +875,6 @@ async def seed_default_content() -> None:
         "https://www.youtube.com/@D_E_R_F",
         "https://vkvideo.ru/@derfmusic/all",
     }
-    media_seed = [
-        {
-            "media_type": "photo",
-            "source": "local",
-            "url": "/assets/bg-hero.jpg",
-            "thumbnail_url": "/assets/bg-hero.jpg",
-            "title": "D.E.R.F. at Jamfest",
-            "alt_text": "D.E.R.F. performing at Jamfest",
-            "caption": "Jamfest",
-            "lang": None,
-            "is_featured": True,
-        },
-    ]
     site_link_seed = [
         {"key": "vk", "label": "VK", "url": "https://vk.com/derfmusic", "sort_order": 0},
         {"key": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@D_E_R_F", "sort_order": 1},
@@ -1070,17 +1058,26 @@ async def seed_default_content() -> None:
             await session.delete(placeholder)
         await session.commit()
 
-        for seed in media_seed:
-            result = await session.exec(select(MediaItem).where(MediaItem.url == seed["url"]))
-            item = result.first()
-            if not item:
-                session.add(MediaItem(**seed))
-                await session.commit()
-            elif not item.is_featured:
-                item.is_featured = True
-                item.lang = seed["lang"]
+        existing_media = (await session.exec(select(MediaItem))).all()
+        existing_by_url = {item.url: item for item in existing_media}
+        for seed in MEDIA_SEED:
+            item = existing_by_url.get(seed["url"])
+            if item is None:
+                item = MediaItem(**seed)
                 session.add(item)
-                await session.commit()
+                existing_by_url[seed["url"]] = item
+                continue
+            item.media_type = seed["media_type"]
+            item.source = seed["source"]
+            item.source_id = seed.get("source_id")
+            item.thumbnail_url = seed.get("thumbnail_url")
+            item.title = seed["title"]
+            item.alt_text = seed["alt_text"]
+            item.caption = seed["caption"]
+            item.lang = seed["lang"]
+            item.is_featured = seed["is_featured"]
+            session.add(item)
+        await session.commit()
 
         for seed in site_link_seed:
             result = await session.exec(select(SiteLink).where(SiteLink.key == seed["key"]))

@@ -1,3 +1,5 @@
+import { mediaSrc } from './mediaUrl'
+
 export const HERO_PHOTO_URL = '/assets/bg-hero.jpg'
 
 const PLACEHOLDER_URL = '/assets/logo-placeholder.svg'
@@ -10,5 +12,5 @@ export function heroPhotoUrl(items = []) {
   const photo = items.find((item) => item.media_type === 'photo' && !isPlaceholder(item))
   const url = photo?.thumbnail_url || photo?.url
   if (!url || url === PLACEHOLDER_URL) return HERO_PHOTO_URL
-  return url
+  return mediaSrc(url)
 }

@@ -91,6 +91,38 @@ describe('components', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
+  it('opens a video as a video and uses the local thumbnail as the image', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 4,
+          media_type: 'video',
+          url: 'https://vkvideo.ru/video-211531138_456239191',
+          thumbnail_url: '/assets/gallery/videos/vk-456239191.jpg',
+          title: 'Time of Requital',
+        }]}
+      />
+    )
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://vkvideo.ru/video-211531138_456239191')
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
+  })
+
+  it('points an uploaded photo at the API host that stores the file', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 3,
+          media_type: 'photo',
+          url: '/media/uploaded.jpg',
+          thumbnail_url: '/media/uploaded-thumb.jpg',
+          title: 'Uploaded',
+        }]}
+      />
+    )
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'http://localhost:8000/media/uploaded.jpg')
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'http://localhost:8000/media/uploaded-thumb.jpg')
+  })
+
   it('renders Hero primary sections', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} />)
     expect(screen.getByRole('heading', { name: 'brand' })).toBeInTheDocument()

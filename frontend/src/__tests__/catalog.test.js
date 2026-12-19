@@ -73,6 +73,12 @@ describe('locale dictionaries', () => {
     ru: /сводк/i,
     fr: /visite/i,
   }
+  const heroPhotoAlts = {
+    de: 'D.E.R.F. mit Bass, Gitarre und Schlagzeugstöcken vor einem Steinbogen',
+    'en-GB': 'D.E.R.F. with bass, guitar and drumsticks in front of a stone arch',
+    ru: 'D.E.R.F. с бас-гитарой, гитарой и барабанными палочками у каменной арки',
+    fr: 'D.E.R.F. avec basse, guitare et baguettes devant une arche en pierre',
+  }
   const read = (locale) => JSON.parse(
     fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
   )
@@ -215,5 +221,11 @@ describe('locale dictionaries', () => {
     expect(dictionary.stats.loginRequired).toMatch(visitSummary[locale])
     expect(dictionary.chat.signInToPost).toBeTruthy()
     expect(dictionary.chat.signInToPost).not.toMatch(visitSummary[locale])
+  })
+
+  it.each(locales)('names the band and the hero photograph in the %s alt', (locale) => {
+    const alt = read(locale).hero.photoAlt
+    expect(alt).toBe(heroPhotoAlts[locale])
+    expect(alt).not.toBe('D.E.R.F.')
   })
 })

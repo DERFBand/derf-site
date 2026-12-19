@@ -62,6 +62,8 @@
   "empty": {
     "releases": "Es gibt noch keine Veröffentlichungen.",
     "events": "Zurzeit sind keine Konzerte geplant.",
+    "upcomingShows": "Zurzeit sind keine Konzerte geplant.",
+    "pastShows": "Es gibt noch keine vergangenen Konzerte.",
     "media": "Es gibt noch keine Medien.",
     "press": "Es gibt noch keine Pressetexte.",
     "threads": "Es gibt noch keine Themen.",
@@ -139,5 +141,8 @@
       "ru": "Русский",
       "fr": "Français"
     }
+  },
+  "shows": {
+    "cancelled": "Abgesagt"
   }
 }

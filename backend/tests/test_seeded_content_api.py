@@ -49,14 +49,12 @@ def _event_starting(events, start_at: str) -> dict:
 def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers):
     from datetime import datetime
 
-    import app.api.v1.content as content_api
+    from app.show_time import SHOW_TIMEZONE
 
-    class FrozenDateTime(datetime):
-        @classmethod
-        def utcnow(cls):
-            return cls(2026, 12, 18, 12, 0, 0)
-
-    monkeypatch.setattr(content_api, "datetime", FrozenDateTime)
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 18, 12, 0, tzinfo=SHOW_TIMEZONE),
+    )
 
     english = client.get("/api/v1/events", params={"lang": "en"})
     russian = client.get("/api/v1/events", params={"lang": "ru"})
@@ -285,3 +283,171 @@ def test_catalog_writes_require_an_administrator(client, user_headers, admin_hea
     created = client.post("/api/v1/content/releases", json=release, headers=admin_headers)
     assert created.status_code == 200
     assert created.json()["slug"] == "closed-release"
+
+
+def _sqlite_path() -> str:
+    from app.core.config import settings
+
+    return str(settings.DATABASE_URL).split("///", 1)[1]
+
+
+def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
+    english = client.get("/api/v1/events", params={"lang": "en"}).json()
+    russian = client.get("/api/v1/events", params={"lang": "ru"}).json()
+
+    premiere = _event_starting(english, "2024-02-01T19:00:00")
+    premiere_ru = _event_starting(russian, "2024-02-01T19:00:00")
+    assert premiere["venue"] == "ГаражСарай"
+    assert premiere["source_url"] == "https://vk.com/event224271480"
+    assert premiere_ru["city"] == "Санкт-Петербург"
+    assert premiere_ru["title"] == "Сольный концерт D.E.R.F. в «ГаражСарае»"
+
+    may_show = _event_starting(english, "2024-05-25T19:00:00")
+    assert may_show["venue"] == "ГаражСарай"
+
+    fish = _event_starting(english, "2024-11-17T19:00:00")
+    assert fish["venue"] == "Fish Fabrique Nouvelle"
+
+    venues = {item["venue"] for item in english}
+    assert "MoneyHoney" not in venues
+    assert "Saint Petersburg" not in venues
+    assert "Ionoteka" not in venues
+    assert "Fish Fabrique" not in venues
+
+    january = _event_starting(english, "2026-01-03T18:00:00")
+    assert january["venue"] == "Ионотека"
+    december_fest = _event_starting(english, "2025-12-04T18:30:00")
+    assert december_fest["venue"] == "Ионотека"
+
+    imported = {
+        "2026-03-26T18:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239166"),
+        "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/wall-211531138_368"),
+        "2026-05-30T19:00:00": ("ГаражСарай", "https://vk.com/wall-211531138_379"),
+        "2026-08-21T17:00:00": ("Ионотека", "https://vk.com/wall-211531138_386"),
+        "2026-11-15T19:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239191"),
+    }
+    for start_at, (venue, source_url) in imported.items():
+        event = _event_starting(english, start_at)
+        event_ru = _event_starting(russian, start_at)
+        assert event["venue"] == venue
+        assert event["source_url"] == source_url
+        assert event_ru["city"] == "Санкт-Петербург"
+        assert event_ru["title"]
+
+    starts = [item["start_at"] for item in english]
+    assert not any(str(start).startswith("2020-10-27") for start in starts)
+    assert not any(str(start).startswith("2026-06-21") for start in starts)
+    assert _event_starting(english, "2026-12-19T19:00:00")["ticket_url"] == "https://vk.cc/d0pF1t"
+    assert _event_starting(english, "2026-12-30T18:00:00")["venue"] == "Ионотека"
+
+
+def test_reseed_updates_the_existing_concert_instead_of_inserting_a_duplicate(client, admin_headers):
+    import sqlite3
+
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "UPDATE event SET title = ?, venue = ?, city = ? WHERE start_at LIKE ?",
+            ("Concert by D.E.R.F.", "Saint Petersburg", "Saint Petersburg", "2024-02-01%"),
+        )
+        connection.execute(
+            "UPDATE eventtranslation SET title = ?, city = ? WHERE event_id = ("
+            "SELECT id FROM event WHERE start_at LIKE ?) AND lang = ?",
+            ("Concert by D.E.R.F.", None, "2024-02-01%", "en"),
+        )
+        connection.commit()
+        before = connection.execute("SELECT COUNT(*) FROM event").fetchone()[0]
+    finally:
+        connection.close()
+
+    stale = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2024-02-01T19:00:00")
+    assert stale["venue"] == "Saint Petersburg"
+
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+    events = client.get("/api/v1/events", params={"lang": "en"}).json()
+    restored = _event_starting(events, "2024-02-01T19:00:00")
+    assert restored["venue"] == "ГаражСарай"
+    assert restored["title"] == "Concert by D.E.R.F. at ГаражСарай"
+    assert len(events) == before
+
+
+def test_reseed_removes_a_same_day_duplicate_concert(client, admin_headers):
+    import sqlite3
+
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "INSERT INTO event (title, venue, city, start_at, is_cancelled) VALUES (?, ?, ?, ?, 0)",
+            ("Duplicate premiere", "Saint Petersburg", "Saint Petersburg", "2024-02-01 19:00:00"),
+        )
+        connection.commit()
+        duplicated = connection.execute(
+            "SELECT COUNT(*) FROM event WHERE start_at LIKE ?",
+            ("2024-02-01%",),
+        ).fetchone()[0]
+    finally:
+        connection.close()
+    assert duplicated == 2
+
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+    events = client.get("/api/v1/events", params={"lang": "en"}).json()
+    matches = [item for item in events if str(item["start_at"]).startswith("2024-02-01")]
+    assert len(matches) == 1
+    assert matches[0]["venue"] == "ГаражСарай"
+
+
+def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+    assert next_show["title"] == "D.E.R.F. at Underground Metal Fest XII"
+    assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+
+
+def test_cancelled_show_is_not_the_next_show(client, monkeypatch, admin_headers):
+    import sqlite3
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 18, 12, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "UPDATE event SET is_cancelled = 1 WHERE start_at LIKE ?",
+            ("2026-12-19%",),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    try:
+        cancelled = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-19T19:00:00")
+        assert cancelled["is_cancelled"] is True
+        next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+        assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+        assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+        still_cancelled = _event_starting(
+            client.get("/api/v1/events", params={"lang": "en"}).json(),
+            "2026-12-19T19:00:00",
+        )
+        assert still_cancelled["is_cancelled"] is True
+    finally:
+        connection = sqlite3.connect(_sqlite_path())
+        try:
+            connection.execute(
+                "UPDATE event SET is_cancelled = 0 WHERE start_at LIKE ?",
+                ("2026-12-19%",),
+            )
+            connection.commit()
+        finally:
+            connection.close()

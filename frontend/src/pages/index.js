@@ -14,16 +14,17 @@ import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
 import { heroPhotoUrl } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { formatShowDate } from '../lib/showTime'
 
 function formatDate(value, locale) {
   if (!value) return ''
-  return new Intl.DateTimeFormat(dateLocale(locale), {
+  return formatShowDate(value, dateLocale(locale), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(value))
+  })
 }
 
 export default function Home() {

@@ -10,6 +10,7 @@ import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchEvents } from '../lib/contentApi'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { isUpcomingShow } from '../lib/showTime'
 
 export default function Shows() {
   const router = useRouter()
@@ -46,7 +47,7 @@ export default function Shows() {
     const upcomingItems = []
     const pastItems = []
     for (const event of events) {
-      if (event.start_at && new Date(event.start_at) >= now) upcomingItems.push(event)
+      if (isUpcomingShow(event.start_at, now)) upcomingItems.push(event)
       else pastItems.push(event)
     }
     return { upcoming: upcomingItems, past: pastItems }
@@ -75,7 +76,7 @@ export default function Shows() {
                 empty={!upcoming.length}
                 loadingLabel={t('status.loading')}
                 failedLabel={t('status.failed')}
-                emptyLabel={t('empty.events')}
+                emptyLabel={t('empty.upcomingShows')}
               />
             </div>
           </div>
@@ -86,6 +87,14 @@ export default function Shows() {
               {past.map((event) => (
                 <EventCard key={event.id} event={event} locale={i18n.language || lang} />
               ))}
+              <CatalogStatus
+                loading={loading}
+                failed={failed}
+                empty={!past.length}
+                loadingLabel={t('status.loading')}
+                failedLabel={t('status.failed')}
+                emptyLabel={t('empty.pastShows')}
+              />
             </div>
           </div>
         </div>

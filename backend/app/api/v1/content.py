@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -9,6 +8,7 @@ from app.core.security import get_current_superuser
 from app.crud import create_release_with_translation, get_site_settings, list_events, list_media, list_press_items, list_releases, list_site_links
 from app.models import User
 from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead
+from app.show_time import is_upcoming_show
 
 router = APIRouter()
 
@@ -74,16 +74,8 @@ async def home_content(lang: Optional[str] = Query(default=None)):
     site_links = await list_site_links()
     latest_release = ReleaseRead(**releases[0]) if releases else None
     next_event = None
-    now = datetime.utcnow()
     for event in events:
-        start_at = event.get('start_at')
-        if not start_at:
-            continue
-        try:
-            event_dt = datetime.fromisoformat(start_at)
-        except ValueError:
-            continue
-        if event_dt >= now and not event.get('is_cancelled'):
+        if is_upcoming_show(event.get('start_at')) and not event.get('is_cancelled'):
             next_event = EventRead(**event)
             break
     return HomeContent(

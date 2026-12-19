@@ -1,16 +1,16 @@
 import { useTranslation } from 'next-i18next'
 
 import { dateLocale } from '../lib/locale'
+import { formatShowDate } from '../lib/showTime'
 
 function formatDate(value, locale) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat(dateLocale(locale), {
+  return formatShowDate(value, dateLocale(locale), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(value))
+  })
 }
 
 export default function EventCard({ event, locale = 'en-GB' }) {
@@ -24,6 +24,7 @@ export default function EventCard({ event, locale = 'en-GB' }) {
         <div className="space-y-2">
           <div className="text-xs text-zinc-500">{eventDate}</div>
           <h3 className="text-xl font-semibold text-white">{event.title}</h3>
+          {event.is_cancelled ? <p className="text-sm font-semibold uppercase tracking-[0.18em] text-red-400">{t('shows.cancelled')}</p> : null}
           <p className="text-sm text-zinc-400">{place}</p>
           {event.description ? <p className="max-w-3xl text-sm leading-6 text-zinc-500">{event.description}</p> : null}
         </div>

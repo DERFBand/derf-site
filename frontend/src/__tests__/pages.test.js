@@ -85,6 +85,22 @@ describe('pages data loading', () => {
     expect(screen.getByText('Show')).toBeInTheDocument()
   })
 
+  it('says nothing is scheduled when every show is already past', async () => {
+    fetchEvents.mockResolvedValueOnce([{ id: 1, title: 'Old show', start_at: '2020-01-01T10:00:00' }])
+    render(<Shows />)
+    await waitFor(() => expect(screen.getByText('Old show')).toBeInTheDocument())
+    expect(screen.getByText('empty.upcomingShows')).toBeInTheDocument()
+    expect(screen.queryByText('empty.events')).not.toBeInTheDocument()
+    expect(screen.queryByText('empty.pastShows')).not.toBeInTheDocument()
+  })
+
+  it('says there are no past shows when every concert is still upcoming', async () => {
+    fetchEvents.mockResolvedValueOnce([{ id: 1, title: 'Next show', start_at: '2030-01-01T10:00:00' }])
+    render(<Shows />)
+    await waitFor(() => expect(screen.getByText('Next show')).toBeInTheDocument())
+    expect(screen.getByText('empty.pastShows')).toBeInTheDocument()
+  })
+
   it('loads and renders media', async () => {
     fetchMediaList.mockResolvedValueOnce([{ id: 1, media_type: 'photo' }])
     render(<Media />)

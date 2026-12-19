@@ -77,6 +77,8 @@
   "empty": {
     "releases": "There are no releases yet.",
     "events": "No shows are scheduled.",
+    "upcomingShows": "Nothing is scheduled.",
+    "pastShows": "There are no past shows.",
     "media": "There is no media yet.",
     "press": "There is no press yet.",
     "threads": "No threads yet.",
@@ -156,5 +158,8 @@
       "ru": "Русский",
       "fr": "Français"
     }
+  },
+  "shows": {
+    "cancelled": "Cancelled"
   }
 }

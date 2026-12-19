@@ -7,19 +7,25 @@ const VK_VIDEO_PATTERN = /(?:vkvideo\.ru|vk\.com)\/video(-?\d+)_(\d+)/i
 
 const SPOTIFY_EMBED_PATTERN = /open\.spotify\.com\/embed\//i
 
-function youtubeEmbedSrc(url) {
+const SITE_AUDIO_PATTERN = /^\/assets\/audio\/[A-Za-z0-9._-]+\.(mp3|ogg|wav|m4a)$/i
+
+function youtubeEmbedSrc(url, autoPlay) {
   for (const pattern of YOUTUBE_PATTERNS) {
     const match = url.match(pattern)
-    if (match) return `https://www.youtube.com/embed/${match[1]}`
+    if (match) {
+      const src = `https://www.youtube.com/embed/${match[1]}`
+      return autoPlay ? `${src}?autoplay=1` : src
+    }
   }
   return null
 }
 
-function vkEmbedSrc(url) {
+function vkEmbedSrc(url, autoPlay) {
   const match = url.match(VK_VIDEO_PATTERN)
   if (!match) return null
   const owner = match[1].startsWith('-') ? match[1] : `-${match[1]}`
-  return `https://vk.com/video_ext.php?oid=${owner}&id=${match[2]}&hd=2`
+  const src = `https://vk.com/video_ext.php?oid=${owner}&id=${match[2]}&hd=2`
+  return autoPlay ? `${src}&autoplay=1` : src
 }
 
 function spotifyEmbedSrc(url) {
@@ -30,13 +36,24 @@ function spotifyEmbedSrc(url) {
   return `https://open.spotify.com/embed/${match[1]}/${match[2]}`
 }
 
+/** Return a site-hosted audio path, or null when the URL is not a local audio file. */
+export function siteAudioSrc(url) {
+  if (!url || !SITE_AUDIO_PATTERN.test(url)) return null
+  return url
+}
+
 /** Return an iframe `src` for on-site playback, or null when the URL is not embeddable. */
-export function embedSrc(url) {
+export function embedSrc(url, { autoPlay = false } = {}) {
   if (!url) return null
-  return youtubeEmbedSrc(url) || vkEmbedSrc(url) || spotifyEmbedSrc(url)
+  return youtubeEmbedSrc(url, autoPlay) || vkEmbedSrc(url, autoPlay) || spotifyEmbedSrc(url)
+}
+
+/** Return whether the URL can be played on this site. */
+export function canPlayOnSite(url) {
+  return Boolean(siteAudioSrc(url) || embedSrc(url))
 }
 
 export function embedLayout(url) {
-  if (url && spotifyEmbedSrc(url)) return 'audio'
+  if (siteAudioSrc(url) || (url && spotifyEmbedSrc(url))) return 'audio'
   return 'video'
 }

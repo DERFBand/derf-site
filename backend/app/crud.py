@@ -41,8 +41,8 @@ MEDIA_TITLES = {
 VK_VIDEO_OWNER_ID = 211531138
 
 RELEASE_PLAYBACK_URLS = {
-    "UXd3W": "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl",
-    "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
+    "UXd3W": "https://www.youtube.com/watch?v=TTzgTo5lWBg",
+    "SJMpv": "/assets/audio/hideout.mp3",
 }
 
 SONG_RELEASE_PLAYBACK = {

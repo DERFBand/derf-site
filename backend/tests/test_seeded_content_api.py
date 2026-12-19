@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 
@@ -16,6 +18,7 @@ def test_home_content_includes_seeded_db_data(client):
 
     assert data["latest_release"] is not None
     assert data["latest_release"]["title"] == "Vollständig"
+    assert data["latest_release"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     assert len(data["press_items"]) > 0
     assert len(data["site_links"]) > 0
 
@@ -39,8 +42,11 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
     assert str(vollstandig["release_date"]).startswith("2025-08-15")
     assert str(hideout["release_date"]).startswith("2024-02-02")
-    assert vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
-    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert vollstandig["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
+    assert hideout["playback_url"] == "/assets/audio/hideout.mp3"
+    hideout_audio = Path(__file__).resolve().parents[2] / "frontend" / "public" / "assets" / "audio" / "hideout.mp3"
+    assert hideout_audio.is_file()
+    assert hideout_audio.stat().st_size > 5_000_000
     assert releases[0]["title"] == "Vollständig"
     assert releases[0]["slug"] == "UXd3W"
 
@@ -67,6 +73,7 @@ def test_reseed_corrects_an_existing_release_row(client):
             release = result.first()
             release.cover_url = None
             release.release_date = None
+            release.playback_url = "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
             session.add(release)
             tr_result = await session.exec(
                 select(ReleaseTranslation).where(
@@ -102,6 +109,7 @@ def test_reseed_corrects_an_existing_release_row(client):
     asyncio.run(spoil_seeded_release())
     spoiled = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
     assert _release_by_slug(spoiled, "UXd3W")["title"] is None
+    assert _release_by_slug(spoiled, "UXd3W")["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
     assert _release_by_slug(spoiled, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
     spoiled_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
     assert _release_by_slug(spoiled_ru, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
@@ -112,6 +120,7 @@ def test_reseed_corrects_an_existing_release_row(client):
     repaired_hideout = _release_by_slug(repaired_rows, "SJMpv")
     assert repaired["title"] == "Vollständig"
     assert repaired["cover_url"]
+    assert repaired["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     assert str(repaired["release_date"]).startswith("2025-08-15")
     assert repaired_hideout["title"] == "Hideout"
     repaired_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
@@ -158,7 +167,8 @@ def test_song_catalogue_lists_published_vk_metadata(client):
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
     hideout = by_title["Hideout"]
-    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert hideout["playback_url"] == "/assets/audio/hideout.mp3"
+    assert by_title["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
 
     lyrics_article = "https://vk.com/@derfmusic-teksty-pesen-derf"

@@ -4,7 +4,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import SiteEmbed from '../components/SiteEmbed'
-import { embedSrc } from '../lib/embedUrl'
+import { canPlayOnSite } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
 import { buildCatalogStaticResult, loadMusicCatalog } from '../lib/contentServer'
@@ -79,7 +79,7 @@ export default function Music({
               <div className="p-5">
                 <h2 className="text-2xl font-semibold text-white">{release.title}</h2>
                 {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(release.release_date, i18n.language || lang)}</p> : null}
-                {embedSrc(release.playback_url) ? (
+                {canPlayOnSite(release.playback_url) ? (
                   <div className="mt-5">
                     <SiteEmbed url={release.playback_url} title={release.title || t('sections.music')} />
                   </div>
@@ -136,7 +136,7 @@ export default function Music({
                       </a>
                     ) : null}
                   </div>
-                  {embedSrc(song.playback_url) ? (
+                  {canPlayOnSite(song.playback_url) ? (
                     <div className="mt-5">
                       <SiteEmbed url={song.playback_url} title={song.title} />
                     </div>

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 
 import { HERO_PHOTO_URL } from '../lib/heroPhoto'
+import { formatShowDate } from '../lib/showTime'
 
 function formatReleaseDate(value, locale) {
   if (!value) return null
@@ -10,16 +11,14 @@ function formatReleaseDate(value, locale) {
 }
 
 function formatEventDate(value, locale) {
-  if (!value) return null
-  const date = new Date(value)
-  return new Intl.DateTimeFormat(locale, {
+  return formatShowDate(value, locale, {
     weekday: 'short',
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(date)
+  }) || null
 }
 
 export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_PHOTO_URL }) {

@@ -39,6 +39,22 @@ describe('components', () => {
     expect(screen.getByText('Show')).toBeInTheDocument()
     expect(screen.getByText('actions.tickets')).toBeInTheDocument()
     expect(screen.getByText('actions.source')).toBeInTheDocument()
+    expect(screen.queryByText('shows.cancelled')).not.toBeInTheDocument()
+  })
+
+  it('marks a cancelled concert on the event card', () => {
+    render(
+      <EventCard
+        event={{
+          title: 'Show',
+          venue: 'Club',
+          city: 'City',
+          start_at: '2030-01-01T10:00:00',
+          is_cancelled: true,
+        }}
+      />
+    )
+    expect(screen.getByText('shows.cancelled')).toBeInTheDocument()
   })
 
   it('renders MediaGrid list and null on empty', () => {

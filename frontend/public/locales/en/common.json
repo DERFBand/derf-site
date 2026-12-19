@@ -60,6 +60,8 @@
   "empty": {
     "releases": "No releases yet.",
     "events": "No events found.",
+    "upcomingShows": "Nothing is scheduled.",
+    "pastShows": "No past shows.",
     "media": "No media items yet.",
     "press": "No press items yet.",
     "threads": "No threads yet.",
@@ -104,5 +106,8 @@
     "photos": "Photos",
     "videos": "Videos",
     "audio": "Audio"
+  },
+  "shows": {
+    "cancelled": "Cancelled"
   }
 }

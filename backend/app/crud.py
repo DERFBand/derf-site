@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Iterable, List, Optional
 
 from sqlalchemy.orm import selectinload
@@ -331,22 +331,48 @@ async def list_press_items(lang: Optional[str] = None) -> List[dict]:
         return items
 
 
-def _normalize_event_seed(seed) -> dict:
-    """Return one event seed as a record with per-language translations.
+def _event_day_bounds(start_at: datetime) -> tuple[datetime, datetime]:
+    """Return the naive midnight range that contains one concert day."""
+    day_start = datetime(start_at.year, start_at.month, start_at.day)
+    return day_start, day_start + timedelta(days=1)
 
-    Historical rows stay (title, venue, city, start_at) tuples. Newer rows are
-    dicts so they can carry a ticket link and a city in each language.
-    """
-    if isinstance(seed, dict):
-        translations = seed.get("translations") or {"en": {"title": seed["title"]}}
-        return {**seed, "translations": translations}
-    title, venue, city, start_at = seed
+
+def _normalize_event_seed(seed: dict) -> dict:
+    """Return one event seed as a record with per-language translations."""
+    translations = seed.get("translations") or {"en": {"title": seed["title"]}}
+    return {**seed, "translations": translations}
+
+
+def _show(
+    title_en: str,
+    title_ru: str,
+    venue: str,
+    start_at: str,
+    source_url: Optional[str] = None,
+    ticket_url: Optional[str] = None,
+    description_en: Optional[str] = None,
+    description_ru: Optional[str] = None,
+) -> dict:
+    """Build one concert seed with English and Russian titles and city names."""
     return {
-        "title": title,
+        "title": title_en,
         "venue": venue,
-        "city": city,
+        "city": "Saint Petersburg",
         "start_at": start_at,
-        "translations": {"en": {"title": title}},
+        "ticket_url": ticket_url,
+        "source_url": source_url,
+        "translations": {
+            "en": {
+                "title": title_en,
+                "city": "Saint Petersburg",
+                "description": description_en,
+            },
+            "ru": {
+                "title": title_ru,
+                "city": "Санкт-Петербург",
+                "description": description_ru,
+            },
+        },
     }
 
 
@@ -370,78 +396,165 @@ async def seed_default_content() -> None:
         },
     ]
     event_seed = [
-        ("D.E.R.F. in Money Honey: Jam Fest", "Money Honey", "Saint Petersburg", "2026-01-25T20:00:00"),
-        ("D.E.R.F. at Underground Rock Spb", "Underground Rock SPB", "Saint Petersburg", "2026-01-03T18:00:00"),
-        ("D.E.R.F. at Underground Metal Fest IV", "Underground Metal Fest IV", "Saint Petersburg", "2025-12-04T18:30:00"),
-        ("D.E.R.F. in MoneyHoney: JamFest", "MoneyHoney", "Saint Petersburg", "2025-10-26T20:20:00"),
-        ("D.E.R.F. in Ionoteka: Underground Metal", "Ionoteka", "Saint Petersburg", "2025-10-01T18:00:00"),
-        ("D.E.R.F. in Money Honey", "Money Honey", "Saint Petersburg", "2025-08-24T20:20:00"),
-        ("Concert by D.E.R.F. at GarazhSaray", "GarazhSaray", "Saint Petersburg", "2025-07-13T19:00:00"),
-        ("D.E.R.F. in Money Honey", "Money Honey", "Saint Petersburg", "2024-12-15T19:30:00"),
-        ("Concert by D.E.R.F. at Fish Fabrique", "Fish Fabrique", "Saint Petersburg", "2024-11-17T19:00:00"),
-        ("D.E.R.F. at JamFest in Money Honey", "Money Honey", "Saint Petersburg", "2024-10-27T19:00:00"),
-        ("Concert by D.E.R.F. in Saint Petersburg", "Saint Petersburg", "Saint Petersburg", "2024-05-25T19:00:00"),
-        ("Concert by D.E.R.F.", "Saint Petersburg", "Saint Petersburg", "2024-02-01T19:00:00"),
-        {
-            "title": "D.E.R.F. at Свежесть Фест, day 1",
-            "venue": "Fish Fabrique Craft & Music Bar",
-            "city": "Saint Petersburg",
-            "start_at": "2026-12-19T19:00:00",
-            "ticket_url": "https://vk.cc/d0pF1t",
-            "translations": {
-                "en": {
-                    "title": "D.E.R.F. at Свежесть Фест, day 1",
-                    "city": "Saint Petersburg",
-                    "description": (
-                        "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, "
-                        "Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. "
-                        "Line-up: Алексей Добров — guitar, vocals, songs; "
-                        "Андрей Филиппов — bass, vocals, songs; "
-                        "Стас Назаров — drums, backing vocals."
-                    ),
-                },
-                "ru": {
-                    "title": "D.E.R.F. на «Свежесть Фест», день 1",
-                    "city": "Санкт-Петербург",
-                    "description": (
-                        "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» "
-                        "в Fish Fabrique Craft & Music Bar, Пушкинская, 10Ж. "
-                        "Вход — через арку на Лиговском проспекте, 53. "
-                        "Состав: Алексей Добров — гитара, вокал, песни; "
-                        "Андрей Филиппов — бас, вокал, песни; "
-                        "Стас Назаров — ударные, бэк-вокал."
-                    ),
-                },
-            },
-        },
-        {
-            "title": "D.E.R.F. at Underground Metal Fest XII",
-            "venue": "Ионотека",
-            "city": "Saint Petersburg",
-            "start_at": "2026-12-30T18:00:00",
-            "translations": {
-                "en": {
-                    "title": "D.E.R.F. at Underground Metal Fest XII",
-                    "city": "Saint Petersburg",
-                    "description": (
-                        "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
-                        "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                        "Karburator klub and Second Try. "
-                        "Entry is 400 RUB for people subscribed to Underground Rock SPB."
-                    ),
-                },
-                "ru": {
-                    "title": "D.E.R.F. на Underground Metal Fest XII",
-                    "city": "Санкт-Петербург",
-                    "description": (
-                        "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке» "
-                        "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
-                        "Strained to Break, Karburator klub и Second Try. "
-                        "Вход — 400 рублей для подписчиков Underground Rock SPB."
-                    ),
-                },
-            },
-        },
+        _show(
+            "Concert by D.E.R.F. at ГаражСарай",
+            "Сольный концерт D.E.R.F. в «ГаражСарае»",
+            "ГаражСарай",
+            "2024-02-01T19:00:00",
+            source_url="https://vk.com/event224271480",
+        ),
+        _show(
+            "Concert by D.E.R.F. at ГаражСарай",
+            "Концерт D.E.R.F. в «ГаражСарае»",
+            "ГаражСарай",
+            "2024-05-25T19:00:00",
+            source_url="http://www.heavymusic.ru/article/1009/",
+        ),
+        _show(
+            "D.E.R.F. at JamFest in Money Honey",
+            "D.E.R.F. на JamFest в Money Honey",
+            "Money Honey",
+            "2024-10-27T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239075",
+        ),
+        _show(
+            "Concert by D.E.R.F. at Fish Fabrique Nouvelle",
+            "Сольный концерт D.E.R.F. в Fish Fabrique Nouvelle",
+            "Fish Fabrique Nouvelle",
+            "2024-11-17T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239098",
+        ),
+        _show(
+            "D.E.R.F. in Money Honey",
+            "D.E.R.F. в Money Honey",
+            "Money Honey",
+            "2024-12-15T19:30:00",
+            source_url="http://www.heavymusic.ru/article/1009/",
+        ),
+        _show(
+            "Concert by D.E.R.F. at ГаражСарай",
+            "Концерт D.E.R.F. в «ГаражСарае»",
+            "ГаражСарай",
+            "2025-07-13T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239119",
+        ),
+        _show(
+            "D.E.R.F. in Money Honey",
+            "D.E.R.F. в Money Honey",
+            "Money Honey",
+            "2025-08-24T20:20:00",
+            source_url="https://vkvideo.ru/video-211531138_456239124",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest 3.0",
+            "D.E.R.F. на Underground Metal Fest 3.0",
+            "Ионотека",
+            "2025-10-01T18:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239128",
+        ),
+        _show(
+            "D.E.R.F. at Jam Fest in Money Honey",
+            "D.E.R.F. на Jam Fest в Money Honey",
+            "Money Honey",
+            "2025-10-26T20:20:00",
+            source_url="https://vkvideo.ru/video-211531138_456239142",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest IV",
+            "D.E.R.F. на Underground Metal Fest IV",
+            "Ионотека",
+            "2025-12-04T18:30:00",
+            source_url="https://vkvideo.ru/video-211531138_456239147",
+        ),
+        _show(
+            "D.E.R.F. at Underground Rock SPB Fest",
+            "D.E.R.F. на Underground Rock SPB Fest",
+            "Ионотека",
+            "2026-01-03T18:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239154",
+        ),
+        _show(
+            "D.E.R.F. at Jam Fest in Money Honey",
+            "D.E.R.F. на Jam Fest в Money Honey",
+            "Money Honey",
+            "2026-01-25T20:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239158",
+        ),
+        _show(
+            "D.E.R.F. at Underground Rock SPB Fest 3",
+            "D.E.R.F. на Underground Rock SPB Fest 3",
+            "Ионотека",
+            "2026-03-26T18:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239166",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest VI",
+            "D.E.R.F. на Underground Metal Fest VI",
+            "Ионотека",
+            "2026-05-01T18:00:00",
+            source_url="https://vk.com/wall-211531138_368",
+        ),
+        _show(
+            "D.E.R.F. at Wolfram Fest",
+            "D.E.R.F. на Wolfram Fest",
+            "ГаражСарай",
+            "2026-05-30T19:00:00",
+            source_url="https://vk.com/wall-211531138_379",
+        ),
+        _show(
+            "D.E.R.F. at Страсть Фест",
+            "D.E.R.F. на Страсть Фест",
+            "Ионотека",
+            "2026-08-21T17:00:00",
+            source_url="https://vk.com/wall-211531138_386",
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest XI",
+            "D.E.R.F. на Underground Metal Fest XI",
+            "Ионотека",
+            "2026-11-15T19:00:00",
+            source_url="https://vkvideo.ru/video-211531138_456239191",
+        ),
+        _show(
+            "D.E.R.F. at Свежесть Фест, day 1",
+            "D.E.R.F. на «Свежесть Фест», день 1",
+            "Fish Fabrique Craft & Music Bar",
+            "2026-12-19T19:00:00",
+            ticket_url="https://vk.cc/d0pF1t",
+            description_en=(
+                "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, "
+                "Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. "
+                "Line-up: Алексей Добров — guitar, vocals, songs; "
+                "Андрей Филиппов — bass, vocals, songs; "
+                "Стас Назаров — drums, backing vocals."
+            ),
+            description_ru=(
+                "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» "
+                "в Fish Fabrique Craft & Music Bar, Пушкинская, 10Ж. "
+                "Вход — через арку на Лиговском проспекте, 53. "
+                "Состав: Алексей Добров — гитара, вокал, песни; "
+                "Андрей Филиппов — бас, вокал, песни; "
+                "Стас Назаров — ударные, бэк-вокал."
+            ),
+        ),
+        _show(
+            "D.E.R.F. at Underground Metal Fest XII",
+            "D.E.R.F. на Underground Metal Fest XII",
+            "Ионотека",
+            "2026-12-30T18:00:00",
+            description_en=(
+                "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
+                "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
+                "Karburator klub and Second Try. "
+                "Entry is 400 RUB for people subscribed to Underground Rock SPB."
+            ),
+            description_ru=(
+                "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке» "
+                "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
+                "Strained to Break, Karburator klub и Second Try. "
+                "Вход — 400 рублей для подписчиков Underground Rock SPB."
+            ),
+        ),
     ]
     press_seed = [
         ("https://vk.com/@derfmusic-teksty-pesen-derf", "Тексты песен D.E.R.F.", "article", "VK"),
@@ -508,8 +621,23 @@ async def seed_default_content() -> None:
         for raw_seed in event_seed:
             seed = _normalize_event_seed(raw_seed)
             start_at = datetime.fromisoformat(seed["start_at"])
-            result = await session.exec(select(Event).where(Event.title == seed["title"], Event.start_at == start_at))
-            event = result.first()
+            day_start, day_end = _event_day_bounds(start_at)
+            result = await session.exec(
+                select(Event)
+                .where(Event.start_at >= day_start, Event.start_at < day_end)
+                .order_by(Event.id.asc())
+            )
+            same_day = list(result.all())
+            event = same_day[0] if same_day else None
+            for duplicate in same_day[1:]:
+                translation_rows = await session.exec(
+                    select(EventTranslation).where(EventTranslation.event_id == duplicate.id)
+                )
+                for translation in translation_rows.all():
+                    await session.delete(translation)
+                await session.delete(duplicate)
+            if same_day[1:]:
+                await session.commit()
             if not event:
                 event = Event(
                     title=seed["title"],
@@ -522,6 +650,15 @@ async def seed_default_content() -> None:
                 session.add(event)
                 await session.commit()
                 await session.refresh(event)
+            else:
+                event.title = seed["title"]
+                event.venue = seed["venue"]
+                event.city = seed["city"]
+                event.start_at = start_at
+                event.ticket_url = seed.get("ticket_url")
+                event.source_url = seed.get("source_url")
+                session.add(event)
+                await session.commit()
             for lang, fields in seed["translations"].items():
                 tr_result = await session.exec(
                     select(EventTranslation).where(
@@ -529,17 +666,13 @@ async def seed_default_content() -> None:
                         EventTranslation.lang == lang,
                     )
                 )
-                if tr_result.first():
-                    continue
-                session.add(
-                    EventTranslation(
-                        event_id=event.id,
-                        lang=lang,
-                        title=fields.get("title") or seed["title"],
-                        description=fields.get("description"),
-                        city=fields.get("city"),
-                    )
-                )
+                translation = tr_result.first()
+                if not translation:
+                    translation = EventTranslation(event_id=event.id, lang=lang)
+                translation.title = fields.get("title") or seed["title"]
+                translation.description = fields.get("description")
+                translation.city = fields.get("city")
+                session.add(translation)
                 await session.commit()
 
         for url, title, kind, source in press_seed:

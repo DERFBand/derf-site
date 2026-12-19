@@ -10,16 +10,16 @@ import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
 import { heroPhotoUrl } from '../lib/heroPhoto'
 import { buildPageTitle } from '../lib/pageTitle'
+import { formatShowDate } from '../lib/showTime'
 
 function formatDate(value, locale) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat(locale, {
+  return formatShowDate(value, locale, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(value))
+  })
 }
 
 export default function Home() {

@@ -8,6 +8,7 @@ import EventCard from '../components/EventCard'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchEvents } from '../lib/contentApi'
 import { buildPageTitle } from '../lib/pageTitle'
+import { isUpcomingShow } from '../lib/showTime'
 
 export default function Shows() {
   const router = useRouter()
@@ -28,7 +29,7 @@ export default function Shows() {
     const upcomingItems = []
     const pastItems = []
     for (const event of events) {
-      if (event.start_at && new Date(event.start_at) >= now) upcomingItems.push(event)
+      if (isUpcomingShow(event.start_at, now)) upcomingItems.push(event)
       else pastItems.push(event)
     }
     return { upcoming: upcomingItems, past: pastItems }
@@ -51,7 +52,7 @@ export default function Shows() {
               {upcoming.map((event) => (
                 <EventCard key={event.id} event={event} locale={i18n.language || lang} />
               ))}
-              {!upcoming.length ? <p className="text-sm text-zinc-400">{t('empty.events')}</p> : null}
+              {!upcoming.length ? <p className="text-sm text-zinc-400">{t('empty.upcomingShows')}</p> : null}
             </div>
           </div>
 
@@ -61,6 +62,7 @@ export default function Shows() {
               {past.map((event) => (
                 <EventCard key={event.id} event={event} locale={i18n.language || lang} />
               ))}
+              {!past.length ? <p className="text-sm text-zinc-400">{t('empty.pastShows')}</p> : null}
             </div>
           </div>
         </div>

@@ -4,9 +4,11 @@ import { useTranslation } from 'next-i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import CatalogStatus from '../components/CatalogStatus'
 import EventCard from '../components/EventCard'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchEvents } from '../lib/contentApi'
+import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 export default function Shows() {
@@ -14,13 +16,29 @@ export default function Shows() {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const [events, setEvents] = useState([])
-  const lang = router.locale || 'en'
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
 
   useEffect(() => {
     if (!router.isReady) return
+    let cancelled = false
+    setLoading(true)
+    setFailed(false)
     fetchEvents(lang)
-      .then((data) => setEvents(data))
-      .catch((error) => console.error(error))
+      .then((data) => {
+        if (!cancelled) setEvents(data)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEvents([])
+          setFailed(true)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => { cancelled = true }
   }, [lang, router.isReady])
 
   const { upcoming, past } = useMemo(() => {
@@ -41,7 +59,7 @@ export default function Shows() {
       </Head>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
-        <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.shows')}</div>
+        <div className="text-xs text-zinc-500">{t('brand')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('sections.shows')}</h1>
 
         <div className="mt-10 space-y-10">
@@ -51,7 +69,14 @@ export default function Shows() {
               {upcoming.map((event) => (
                 <EventCard key={event.id} event={event} locale={i18n.language || lang} />
               ))}
-              {!upcoming.length ? <p className="text-sm text-zinc-400">{t('empty.events')}</p> : null}
+              <CatalogStatus
+                loading={loading}
+                failed={failed}
+                empty={!upcoming.length}
+                loadingLabel={t('status.loading')}
+                failedLabel={t('status.failed')}
+                emptyLabel={t('empty.events')}
+              />
             </div>
           </div>
 
@@ -72,7 +97,7 @@ export default function Shows() {
 export async function getStaticProps({ locale }) {
   return {
     props: {
-      ...(await serverSideTranslations(locale || 'en', ['common'])),
+      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }
 }

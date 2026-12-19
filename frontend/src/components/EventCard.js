@@ -1,8 +1,10 @@
 import { useTranslation } from 'next-i18next'
 
+import { dateLocale } from '../lib/locale'
+
 function formatDate(value, locale) {
   if (!value) return ''
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(dateLocale(locale), {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -11,7 +13,7 @@ function formatDate(value, locale) {
   }).format(new Date(value))
 }
 
-export default function EventCard({ event, locale = 'en' }) {
+export default function EventCard({ event, locale = 'en-GB' }) {
   const { t } = useTranslation('common')
   const eventDate = formatDate(event.start_at, locale)
   const place = [event.venue, event.city].filter(Boolean).join(' · ')
@@ -20,7 +22,7 @@ export default function EventCard({ event, locale = 'en' }) {
     <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 shadow-lg shadow-black/20 transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="space-y-2">
-          <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{eventDate}</div>
+          <div className="text-xs text-zinc-500">{eventDate}</div>
           <h3 className="text-xl font-semibold text-white">{event.title}</h3>
           <p className="text-sm text-zinc-400">{place}</p>
           {event.description ? <p className="max-w-3xl text-sm leading-6 text-zinc-500">{event.description}</p> : null}

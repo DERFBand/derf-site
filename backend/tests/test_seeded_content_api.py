@@ -195,6 +195,51 @@ def test_settings_endpoint_localizes_description(client):
     assert response.status_code == 200
     values = response.json()["values"]
     assert "официальный сайт" in values["site_description"]
+    assert values["site_title_suffix"] == "Официальный сайт"
+
+
+def test_catalog_follows_the_requested_language(client):
+    german_events = client.get("/api/v1/events", params={"lang": "de"}).json()
+    french_events = client.get("/api/v1/events", params={"lang": "fr"}).json()
+    english_events = client.get("/api/v1/events", params={"lang": "en-GB"}).json()
+    freshness_de = _event_starting(german_events, "2026-12-19T19:00:00")
+    freshness_fr = _event_starting(french_events, "2026-12-19T19:00:00")
+    freshness_en = _event_starting(english_events, "2026-12-19T19:00:00")
+
+    assert freshness_de["city"] == "Sankt Petersburg"
+    assert freshness_de["title"] == "D.E.R.F. beim Свежесть Фест, Tag 1"
+    assert freshness_fr["city"] == "Saint-Pétersbourg"
+    assert freshness_en["city"] == "Saint Petersburg"
+    assert freshness_en["title"] == "D.E.R.F. at Свежесть Фест, day 1"
+
+    russian_press = client.get("/api/v1/content/press", params={"lang": "ru"}).json()
+    english_press = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    russian_titles = {item["title"] for item in russian_press}
+    english_titles = {item["title"] for item in english_press}
+    assert "Тексты песен D.E.R.F." in russian_titles
+    assert "D.E.R.F. song lyrics" in english_titles
+    assert "Тексты песен D.E.R.F." not in english_titles
+
+    hideout_de = next(
+        item for item in client.get("/api/v1/content/releases", params={"lang": "de"}).json()
+        if item["slug"] == "SJMpv"
+    )
+    hideout_fr = next(
+        item for item in client.get("/api/v1/content/releases", params={"lang": "fr"}).json()
+        if item["slug"] == "SJMpv"
+    )
+    assert hideout_de["title"] == "D.E.R.F. -- Hideout"
+    assert hideout_fr["title"] == "D.E.R.F. -- Hideout"
+
+    german_settings = client.get("/api/v1/content/settings", params={"lang": "de"}).json()["values"]
+    french_settings = client.get("/api/v1/content/settings", params={"lang": "fr"}).json()["values"]
+    assert german_settings["site_title_suffix"] == "Offizielle Website"
+    assert french_settings["site_title_suffix"] == "Site officiel"
+
+    german_media = client.get("/api/v1/media/list", params={"lang": "de"}).json()
+    french_media = client.get("/api/v1/media/list", params={"lang": "en-GB"}).json()
+    assert any(item["url"] == "/assets/bg-hero.jpg" for item in german_media)
+    assert any(item["url"] == "/assets/bg-hero.jpg" for item in french_media)
 
 
 def test_can_create_release_and_read_back(client, admin_headers):

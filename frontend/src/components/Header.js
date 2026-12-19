@@ -4,6 +4,7 @@ import { useTranslation } from 'next-i18next'
 import { useMemo, useState } from 'react'
 
 import { useAuth } from '../context/AuthContext'
+import LocaleLinks from './LocaleLinks'
 
 export default function Header() {
   const router = useRouter()
@@ -23,9 +24,6 @@ export default function Header() {
     [t],
   )
 
-  const currentLocale = router.locale || 'en'
-  const nextLocale = currentLocale === 'ru' ? 'en' : 'ru'
-
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#090909]/88 backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 md:px-6">
@@ -44,13 +42,7 @@ export default function Header() {
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => router.push(router.pathname, router.asPath, { locale: nextLocale })}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-zinc-200 transition hover:border-red-500/40 hover:bg-red-500/10"
-            >
-              {currentLocale === 'ru' ? t('locale.english') : t('locale.russian')}
-            </button>
+            <LocaleLinks />
 
             {!loading && user ? (
               <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-200">

@@ -1,5 +1,9 @@
 jest.mock('next/router', () => ({
-  useRouter: () => ({ locale: 'en', isReady: true }),
+  useRouter: () => ({ locale: 'ru', isReady: true }),
+}))
+
+jest.mock('next-i18next', () => ({
+  useTranslation: () => ({ t: (key) => key }),
 }))
 
 jest.mock('../lib/contentApi', () => ({

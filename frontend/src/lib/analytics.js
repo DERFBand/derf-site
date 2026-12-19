@@ -20,7 +20,7 @@ export function externalCounterIds() {
 export function normalizeTrackedPath(url) {
   let path = String(url || '/').split('?')[0].split('#')[0] || '/'
   if (!path.startsWith('/')) path = `/${path}`
-  path = path.replace(/^\/(en|ru)(?=\/|$)/, '')
+  path = path.replace(/^\/(en-GB|en|de|ru|fr)(?=\/|$)/, '')
   return path || '/'
 }
 
@@ -36,7 +36,7 @@ export function currentVisitorId() {
 export function pageViewUrl({ path, lang, referrer, visitorId }) {
   const params = new URLSearchParams({
     path: normalizeTrackedPath(path),
-    lang: lang || 'en',
+    lang: lang || 'en-GB',
     vid: visitorId,
   })
   if (referrer) params.set('ref', referrer)

@@ -1,5 +1,5 @@
 jest.mock('next/router', () => ({
-  useRouter: () => ({ locale: 'en', isReady: true }),
+  useRouter: () => ({ locale: 'en-GB', isReady: true }),
 }))
 
 jest.mock('next-i18next', () => ({
@@ -90,5 +90,19 @@ describe('pages data loading', () => {
     render(<Media />)
     await waitFor(() => expect(fetchMediaList).toHaveBeenCalled())
     expect(screen.getByText('media:1')).toBeInTheDocument()
+  })
+
+  it('does not call a loading catalog empty', () => {
+    fetchReleases.mockReturnValueOnce(new Promise(() => {}))
+    render(<Music />)
+    expect(screen.getByText('status.loading')).toBeInTheDocument()
+    expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
+  })
+
+  it('says the catalog could not be loaded', async () => {
+    fetchPressItems.mockRejectedValueOnce(new Error('offline'))
+    render(<Press />)
+    await waitFor(() => expect(screen.getByText('status.failed')).toBeInTheDocument())
+    expect(screen.queryByText('empty.press')).not.toBeInTheDocument()
   })
 })

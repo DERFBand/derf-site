@@ -324,6 +324,56 @@ def test_media_album_names_follow_the_requested_language(client, lang, catalog_l
         assert "Community wall photos" not in titles
 
 
+JULY_2025_GARAGE_PHOTO_URLS = {
+    "/assets/gallery/photos/457239293.jpg",
+    "/assets/gallery/photos/457239294.jpg",
+    "/assets/gallery/photos/457239295.jpg",
+    "/assets/gallery/photos/457239296.jpg",
+}
+
+
+@pytest.mark.parametrize("lang", ["en", "en-GB", "ru", "de", "fr"])
+def test_july_2025_garage_album_uses_the_club_spelling(client, lang):
+    response = client.get("/api/v1/media/list", params={"lang": lang})
+    assert response.status_code == 200
+    photos = [item for item in response.json() if item["url"] in JULY_2025_GARAGE_PHOTO_URLS]
+    assert len(photos) == 4
+    for item in photos:
+        assert item["title"] == "2025-07-13 ГаражСарай"
+        assert item["album_title"] == "2025-07-13 ГаражСарай"
+        assert item["caption"] == "2025-07-13 ГаражСарай"
+        assert item["alt_text"] == "2025-07-13 ГаражСарай"
+    titles = {item["title"] for item in response.json()}
+    album_titles = {item.get("album_title") for item in response.json()}
+    assert "2025-07-13 GarageSaraille" not in titles
+    assert "2025-07-13 GarageSaraille" not in album_titles
+
+
+def test_july_2025_garage_album_keeps_translated_rows(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.db.session import AsyncSessionLocal
+    from app.models import MediaItem, MediaItemTranslation
+
+    async def load_album_rows() -> tuple[str | None, dict[str, str]]:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(
+                select(MediaItem).where(MediaItem.url == "/assets/gallery/photos/457239293.jpg")
+            )
+            item = result.first()
+            translation_result = await session.exec(
+                select(MediaItemTranslation).where(MediaItemTranslation.media_item_id == item.id)
+            )
+            titles = {row.lang: row.title for row in translation_result.all()}
+            return item.album_key, titles
+
+    album_key, titles = asyncio.run(load_album_rows())
+    assert album_key == "garagesarai_2025_07_13"
+    assert titles == {lang: "2025-07-13 ГаражСарай" for lang in PHOTO_CATALOG_LANGS}
+
+
 def test_reseed_restores_translated_album_names(client):
     import asyncio
 

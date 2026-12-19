@@ -45,11 +45,11 @@ PHOTO_ALBUM_TRANSLATIONS: dict[str, dict[str, str]] = {
         "de": "Underground Metal Fest III (2025-10-01)",
         "fr": "Underground Metal Fest III (2025-10-01)",
     },
-    "garagesaraille_2025_07_13": {
-        "en": "2025-07-13 GarageSaraille",
-        "ru": "2025-07-13 GarageSaraille",
-        "de": "2025-07-13 GarageSaraille",
-        "fr": "2025-07-13 GarageSaraille",
+    "garagesarai_2025_07_13": {
+        "en": "2025-07-13 ГаражСарай",
+        "ru": "2025-07-13 ГаражСарай",
+        "de": "2025-07-13 ГаражСарай",
+        "fr": "2025-07-13 ГаражСарай",
     },
     "posters": {
         "en": "Posters",
@@ -92,7 +92,7 @@ LEGACY_PHOTO_ALBUM_TITLE_TO_KEY: dict[str, str] = {
     "Money Honey Concert Hall 2024-10-27": "money_honey_2024_10_27",
     "Money Honey Concert Hall 2024-12-15": "money_honey_2024_12_15",
     "Underground Metal Fest III (2025-10-01)": "umf_iii_2025",
-    "2025-07-13 GarageSaraille": "garagesaraille_2025_07_13",
+    "2025-07-13 ГаражСарай": "garagesarai_2025_07_13",
     "Афиши": "posters",
     "Концерт ГаражСарай 25.05.2024": "garagesarai_2024_05_25",
     "Концерт ГаражСарай 01.02.2024": "garagesarai_2024_02_01",

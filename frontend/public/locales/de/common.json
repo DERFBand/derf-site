@@ -80,7 +80,14 @@
     "cancel": "Abbrechen",
     "edited": "Bearbeitet",
     "editFailed": "Die Nachricht konnte nicht bearbeitet werden.",
-    "unknownAuthor": "Mitglied"
+    "unknownAuthor": "Mitglied",
+    "startedBy": "Gestartet von {{name}}",
+    "lastActivity": "Letzte Aktivität",
+    "replyCount": "{{count}} Antwort",
+    "replyCount_plural": "{{count}} Antworten",
+    "threadOpener": "Eröffnungsbeitrag",
+    "bandAccount": "Band",
+    "bandMember": "Bandmitglied"
   },
   "chat": {
     "placeholder": "Nachricht schreiben",

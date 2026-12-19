@@ -132,10 +132,21 @@ describe('community pages', () => {
   })
 
   it('lists forum threads', async () => {
-    fetchThreads.mockResolvedValueOnce([{ id: 7, title: 'General', created_at: '2026-01-01T10:00:00' }])
+    fetchThreads.mockResolvedValueOnce([{
+      id: 7,
+      title: 'General',
+      created_at: '2026-01-01T10:00:00',
+      starter_author_name: 'D.E.R.F.',
+      starter_vk_user_id: -211531138,
+      reply_count: 2,
+      last_activity_at: '2026-01-03T10:00:00',
+      excerpt: 'How we record metal at home.',
+    }])
     render(<Forum />)
     await waitFor(() => expect(screen.getByText('General')).toBeInTheDocument())
     expect(screen.getByRole('link', { name: /General/ })).toHaveAttribute('href', '/forum/7')
+    expect(screen.getByText('How we record metal at home.')).toBeInTheDocument()
+    expect(screen.getByText('forum.startedBy')).toBeInTheDocument()
   })
 
   it('creates a thread when signed in', async () => {
@@ -155,12 +166,15 @@ describe('community pages', () => {
       id: 1,
       content: 'Hello forum',
       author_name: 'D.E.R.F.',
+      vk_user_id: -211531138,
       created_at: '2026-01-01T10:00:00',
     }])
     render(<ForumThread />)
     await waitFor(() => expect(screen.getByText('Hello forum')).toBeInTheDocument())
     expect(screen.getByText('General')).toBeInTheDocument()
     expect(screen.getByText('D.E.R.F.')).toBeInTheDocument()
+    expect(screen.getByText('forum.threadOpener')).toBeInTheDocument()
+    expect(screen.getByText('forum.bandAccount')).toBeInTheDocument()
   })
 
   it('lets the signed-in author edit a post', async () => {

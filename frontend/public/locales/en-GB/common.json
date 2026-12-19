@@ -81,7 +81,14 @@
     "cancel": "Cancel",
     "edited": "Edited",
     "editFailed": "The message could not be edited.",
-    "unknownAuthor": "Member"
+    "unknownAuthor": "Member",
+    "startedBy": "Started by {{name}}",
+    "lastActivity": "Last activity",
+    "replyCount": "{{count}} reply",
+    "replyCount_plural": "{{count}} replies",
+    "threadOpener": "Opening post",
+    "bandAccount": "Band",
+    "bandMember": "Band member"
   },
   "chat": {
     "placeholder": "Write a message",

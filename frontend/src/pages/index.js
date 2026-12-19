@@ -1,4 +1,3 @@
-import Head from 'next/head'
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 import { useState } from 'react'
@@ -6,6 +5,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
+import PageHead from '../components/PageHead'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
@@ -79,9 +79,7 @@ export default function Home({
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(t('brand'), siteName)}</title>
-      </Head>
+      <PageHead title={buildPageTitle(t('brand'), siteName)} image={heroBackground} />
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
 

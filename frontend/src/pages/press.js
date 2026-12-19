@@ -1,4 +1,4 @@
-import Head from 'next/head'
+import PageHead from '../components/PageHead'
 import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
@@ -31,9 +31,7 @@ export default function Press({
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(t('sections.press'), siteName)}</title>
-      </Head>
+      <PageHead title={buildPageTitle(t('sections.press'), siteName)} />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('brand')}</div>

@@ -68,7 +68,9 @@ describe('homepage layout', () => {
         city: 'Town',
         start_at: '2026-12-19T19:00:00',
         ticket_url: 'https://vk.cc/d0pF1t',
+        source_url: 'https://vk.com/wall-211531138_1',
         image_url: '/assets/gallery/videos/vk-456239191.jpg',
+        description: 'Doors open at 19:00.',
       },
       press_items: [],
       featured_media: [],
@@ -86,6 +88,8 @@ describe('homepage layout', () => {
     const heading = screen.getByRole('heading', { name: 'Jamfest' })
     expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
+    expect(screen.getByRole('link', { name: 'actions.source' })).toHaveAttribute('href', 'https://vk.com/wall-211531138_1')
+    expect(screen.getByText('Doors open at 19:00.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Jamfest/ })).toHaveAttribute('href', '/shows/2')
   })
 

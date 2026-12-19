@@ -234,6 +234,7 @@ describe('components', () => {
           venue: 'Ионотека',
           city: 'Moscow',
           start_at: '2026-12-30T19:00:00',
+          description: 'Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB.',
         }}
       />,
     )
@@ -242,6 +243,7 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'Underground Metal Fest XII' })).toHaveAttribute('href', '/shows/7')
     expect(screen.getByText('Ионотека · Moscow')).toBeInTheDocument()
     expect(screen.getByText('30 December 2026 at 19:00')).toBeInTheDocument()
+    expect(screen.getByText('Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB.')).toBeInTheDocument()
   })
 
   it('keeps a shows link without inventing a concert when no next event is set', () => {

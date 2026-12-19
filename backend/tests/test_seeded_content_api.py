@@ -426,13 +426,19 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
 
     english = client.get("/api/v1/events", params={"lang": "en"})
     russian = client.get("/api/v1/events", params={"lang": "ru"})
+    german = client.get("/api/v1/events", params={"lang": "de"})
+    french = client.get("/api/v1/events", params={"lang": "fr"})
     assert english.status_code == 200
     assert russian.status_code == 200
+    assert german.status_code == 200
+    assert french.status_code == 200
 
     freshness = _event_starting(english.json(), "2026-12-19T19:00:00")
     fest = _event_starting(english.json(), "2026-12-30T18:00:00")
     freshness_ru = _event_starting(russian.json(), "2026-12-19T19:00:00")
     fest_ru = _event_starting(russian.json(), "2026-12-30T18:00:00")
+    fest_de = _event_starting(german.json(), "2026-12-30T18:00:00")
+    fest_fr = _event_starting(french.json(), "2026-12-30T18:00:00")
 
     assert freshness["title"] == "D.E.R.F. at Свежесть Фест, day 1"
     assert freshness["venue"] == "Fish Fabrique Craft & Music Bar"
@@ -449,21 +455,51 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert "Пушкинская, 10Ж" in freshness_ru["description"]
     assert "гитара, вокал, песни" in freshness_ru["description"]
 
+    fest_event_url = "https://vk.com/undergroundmetalfest12"
+    fest_source_url = "https://vk.com/wall-211531138_433"
+
     assert fest["title"] == "D.E.R.F. at Underground Metal Fest XII"
     assert fest["venue"] == "Ионотека"
     assert fest["city"] == "Saint Petersburg"
-    assert fest["ticket_url"] is None
+    assert fest["ticket_url"] == fest_event_url
+    assert fest["source_url"] == fest_source_url
+    assert "Ligovsky 50, building 16" in fest["description"]
     assert "синдром навязчивых грёз" in fest["description"]
     assert "Primal Dehumanisation" in fest["description"]
     assert "Strained to Break" in fest["description"]
     assert "Karburator klub" in fest["description"]
     assert "Second Try" in fest["description"]
+    assert "500 RUB" in fest["description"]
     assert "400 RUB" in fest["description"]
 
     assert fest_ru["title"] == "D.E.R.F. на Underground Metal Fest XII"
     assert fest_ru["city"] == "Санкт-Петербург"
+    assert fest_ru["ticket_url"] == fest_event_url
+    assert fest_ru["source_url"] == fest_source_url
+    assert "Лиговский 50, корпус 16" in fest_ru["description"]
+    assert "500 рублей" in fest_ru["description"]
     assert "400 рублей" in fest_ru["description"]
     assert "Underground Rock SPB" in fest_ru["description"]
+
+    assert fest_de["title"] == "D.E.R.F. beim Underground Metal Fest XII"
+    assert fest_de["city"] == "Sankt Petersburg"
+    assert fest_de["ticket_url"] == fest_event_url
+    assert fest_de["source_url"] == fest_source_url
+    assert "Ligowski 50, Gebäude 16" in fest_de["description"]
+    assert "500 Rubel" in fest_de["description"]
+    assert "400 Rubel" in fest_de["description"]
+    assert fest_de["title"] != fest["title"]
+    assert fest_de["description"] != fest["description"]
+
+    assert fest_fr["title"] == "D.E.R.F. à l'Underground Metal Fest XII"
+    assert fest_fr["city"] == "Saint-Pétersbourg"
+    assert fest_fr["ticket_url"] == fest_event_url
+    assert fest_fr["source_url"] == fest_source_url
+    assert "Ligovski 50, bâtiment 16" in fest_fr["description"]
+    assert "500 roubles" in fest_fr["description"]
+    assert "400 roubles" in fest_fr["description"]
+    assert fest_fr["title"] != fest["title"]
+    assert fest_fr["description"] != fest["description"]
 
     home = client.get("/api/v1/content/home", params={"lang": "en"})
     home_ru = client.get("/api/v1/content/home", params={"lang": "ru"})
@@ -870,8 +906,28 @@ def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
         lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
     )
     next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+    next_show_ru = client.get("/api/v1/content/home", params={"lang": "ru"}).json()["next_event"]
+    next_show_de = client.get("/api/v1/content/home", params={"lang": "de"}).json()["next_event"]
+    next_show_fr = client.get("/api/v1/content/home", params={"lang": "fr"}).json()["next_event"]
     assert next_show["title"] == "D.E.R.F. at Underground Metal Fest XII"
     assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+    assert next_show["ticket_url"] == "https://vk.com/undergroundmetalfest12"
+    assert next_show["source_url"] == "https://vk.com/wall-211531138_433"
+    assert "Ligovsky 50, building 16" in next_show["description"]
+    assert "500 RUB" in next_show["description"]
+    assert "400 RUB" in next_show["description"]
+    assert next_show_ru["title"] == "D.E.R.F. на Underground Metal Fest XII"
+    assert "Лиговский 50, корпус 16" in next_show_ru["description"]
+    assert "500 рублей" in next_show_ru["description"]
+    assert "400 рублей" in next_show_ru["description"]
+    assert next_show_de["title"] == "D.E.R.F. beim Underground Metal Fest XII"
+    assert "Ligowski 50, Gebäude 16" in next_show_de["description"]
+    assert "500 Rubel" in next_show_de["description"]
+    assert "400 Rubel" in next_show_de["description"]
+    assert next_show_fr["title"] == "D.E.R.F. à l'Underground Metal Fest XII"
+    assert "Ligovski 50, bâtiment 16" in next_show_fr["description"]
+    assert "500 roubles" in next_show_fr["description"]
+    assert "400 roubles" in next_show_fr["description"]
 
 
 def test_cancelled_show_is_not_the_next_show(client, monkeypatch, admin_headers):

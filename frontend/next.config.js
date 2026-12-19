@@ -8,8 +8,8 @@ module.exports = {
   async rewrites() {
     return [
       {
-        source: '/media/:path*',
-        destination: `${apiBase}/media/:path*`,
+        source: '/media/:path+',
+        destination: `${apiBase}/media/:path+`,
       },
     ]
   },

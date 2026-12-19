@@ -17,7 +17,8 @@ describe('locale switch chrome', () => {
     expect(header).toContain('<LocaleLinks />')
     expect(header).not.toMatch(/RUSSIAN|Английский|toUpperCase\(\)/)
     expect(localeLinks).toContain('LOCALE_ENDONYMS')
-    expect(localeLinks).not.toContain('useTranslation')
+    expect(localeLinks).toContain("aria-label={t('locale.label')}")
+    expect(localeLinks).not.toMatch(/RUSSIAN|Английский|toUpperCase\(\)/)
   })
 
   it('emits hreflang alternates for every public locale', () => {

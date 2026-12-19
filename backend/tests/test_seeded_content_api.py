@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 
+def test_engine_uses_the_sqlite_url_set_before_import():
+    from app.db.session import engine
+
+    assert str(engine.url).startswith("sqlite+aiosqlite:///")
+
+
 def test_home_content_includes_seeded_db_data(client):
     response = client.get("/api/v1/content/home", params={"lang": "en"})
     assert response.status_code == 200

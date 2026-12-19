@@ -25,7 +25,7 @@ export default function ForumAuthorAvatar({ post, className = 'h-11 w-11' }) {
 
   const avatar = (
     <span
-      className={`flex items-center justify-center bg-white/10 text-xs font-semibold uppercase tracking-wide text-white ${ring} ${size}`}
+      className={`flex items-center justify-center bg-white/10 text-xs font-semibold tracking-wide text-white ${ring} ${size}`}
     >
       {initials}
     </span>

@@ -152,7 +152,7 @@ export default function Music() {
                   ) : null}
                   {song.lyrics ? (
                     <div className="mt-5">
-                      <h4 className="text-xs uppercase tracking-[0.18em] text-zinc-500">{t('music.lyricsTitle')}</h4>
+                      <h4 className="text-xs text-zinc-500">{t('music.lyricsTitle')}</h4>
                       <div className="mt-3">
                         <SongLyrics lyrics={song.lyrics} />
                       </div>

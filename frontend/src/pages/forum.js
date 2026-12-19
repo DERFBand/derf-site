@@ -52,7 +52,7 @@ export default function Forum() {
       </Head>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
-        <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.forum')}</div>
+        <div className="text-xs text-zinc-500">{t('sections.forum')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('pages.forum')}</h1>
 
         {user ? (
@@ -119,7 +119,7 @@ function ThreadCard({ thread, locale, t }) {
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
             <span className="text-zinc-300">{t('forum.startedBy', { name: authorName })}</span>
             {badgeKey ? (
-              <span className="rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-red-200">
+              <span className="rounded-full border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-red-200">
                 {t(badgeKey)}
               </span>
             ) : null}

@@ -14,7 +14,7 @@ import { buildPageTitle } from '../lib/pageTitle'
 function Metric({ label, value }) {
   return (
     <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
-      <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{label}</div>
+      <div className="text-xs text-zinc-500">{label}</div>
       <div className="mt-3 text-4xl font-semibold text-white">{value}</div>
     </article>
   )
@@ -23,7 +23,7 @@ function Metric({ label, value }) {
 function Rows({ title, rows, labelKey }) {
   return (
     <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
-      <h2 className="text-xs uppercase tracking-[0.24em] text-zinc-500">{title}</h2>
+      <h2 className="text-xs text-zinc-500">{title}</h2>
       {rows.length ? (
         <ul className="mt-4 space-y-3">
           {rows.map((row) => (

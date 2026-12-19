@@ -59,7 +59,7 @@
     "password": "Mot de passe",
     "welcome": "Connecté en tant que",
     "guest": "Mode invité",
-    "subtitle": "Connectez-vous pour ouvrir le relevé des visites.",
+    "subtitle": "Connectez-vous avec votre compte.",
     "failed": "La connexion a échoué. Vérifiez l'identifiant et le mot de passe.",
     "registerFailed": "L'inscription a échoué. Essayez un autre identifiant.",
     "notAdmin": "Ce compte n'est pas un compte administrateur.",

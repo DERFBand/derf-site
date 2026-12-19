@@ -58,7 +58,7 @@
     "password": "Password",
     "welcome": "Signed in as",
     "guest": "Guest mode",
-    "subtitle": "Sign in to open the visit summary.",
+    "subtitle": "Sign in with your account.",
     "failed": "Sign-in failed. Check the username and password.",
     "registerFailed": "Registration failed. Try another username.",
     "notAdmin": "This account is not an administrator.",

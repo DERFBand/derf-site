@@ -8,6 +8,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 import Hero from '../components/Hero'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
+import { heroPhotoUrl } from '../lib/heroPhoto'
 import { buildPageTitle } from '../lib/pageTitle'
 
 function formatDate(value, locale) {
@@ -56,8 +57,7 @@ export default function Home() {
   const nextShow = home?.next_event || null
   const heroBackground = useMemo(() => {
     const mediaPool = featuredMedia.length ? featuredMedia : home?.featured_media || []
-    const candidate = mediaPool.find((item) => item.media_type === 'photo') || mediaPool[0]
-    return candidate?.thumbnail_url || candidate?.url || '/assets/logo-placeholder.svg'
+    return heroPhotoUrl(mediaPool)
   }, [featuredMedia, home])
 
   const locale = i18n.language || lang

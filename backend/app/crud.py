@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 import re
 from datetime import datetime, timedelta
 from typing import Iterable, List, Optional
@@ -325,28 +326,44 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
         return items
 
 
+SONG_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _public_song_dict(song: Song, lang: Optional[str]) -> dict:
+    return {
+        "id": song.id,
+        "slug": song.slug,
+        "title": song.title,
+        "language": song.language,
+        "author": song.author,
+        "year_label": song.year_label,
+        "source_url": song.source_url,
+        "playback_url": song.playback_url,
+        "duration": song.duration,
+        "recording_credit": localized_song_recording_credit(song, lang),
+        "is_live": song.is_live,
+        "sort_order": song.sort_order,
+        "image_url": song.image_url,
+    }
+
+
 async def list_songs(lang: Optional[str] = None) -> List[dict]:
     """Return the public song catalogue in published order."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
-        return [
-            {
-                "id": song.id,
-                "slug": song.slug,
-                "title": song.title,
-                "language": song.language,
-                "author": song.author,
-                "year_label": song.year_label,
-                "source_url": song.source_url,
-                "playback_url": song.playback_url,
-                "duration": song.duration,
-                "recording_credit": localized_song_recording_credit(song, lang),
-                "is_live": song.is_live,
-                "sort_order": song.sort_order,
-                "image_url": song.image_url,
-            }
-            for song in result.all()
-        ]
+        return [_public_song_dict(song, lang) for song in result.all()]
+
+
+async def get_song_by_slug(slug: str, lang: Optional[str] = None) -> Optional[dict]:
+    """Return one published song when the slug matches the catalogue."""
+    if not SONG_SLUG_PATTERN.fullmatch(slug):
+        return None
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(Song).where(Song.slug == slug))
+        song = result.first()
+        if not song:
+            return None
+        return _public_song_dict(song, lang)
 
 
 async def create_event(
@@ -989,7 +1006,7 @@ async def seed_default_content() -> None:
             "D.E.R.F. at Wolfram Fest",
             "D.E.R.F. на Wolfram Fest",
             "ГаражСарай",
-            "2026-05-30T19:00:00",
+            "2026-07-19T19:00:00",
             source_url="https://vk.com/wall-211531138_379",
             image_url="/assets/gallery/photos/457239508.jpg",
             title_de="D.E.R.F. beim Wolfram Fest",
@@ -1233,6 +1250,14 @@ async def seed_default_content() -> None:
             session.add(song)
             await session.commit()
 
+        unique_event_source_urls = {
+            source_url
+            for source_url, count in Counter(
+                raw_seed.get("source_url") for raw_seed in event_seed if raw_seed.get("source_url")
+            ).items()
+            if count == 1
+        }
+
         for raw_seed in event_seed:
             seed = _normalize_event_seed(raw_seed)
             start_at = datetime.fromisoformat(seed["start_at"])
@@ -1253,6 +1278,19 @@ async def seed_default_content() -> None:
                 await session.delete(duplicate)
             if same_day[1:]:
                 await session.commit()
+            source_url = seed.get("source_url")
+            if not event and source_url and source_url in unique_event_source_urls:
+                source_matches = list(
+                    (
+                        await session.exec(
+                            select(Event)
+                            .where(Event.source_url == source_url)
+                            .order_by(Event.id.asc())
+                        )
+                    ).all()
+                )
+                if len(source_matches) == 1:
+                    event = source_matches[0]
             if not event:
                 event = Event(
                     title=seed["title"],
@@ -1260,7 +1298,7 @@ async def seed_default_content() -> None:
                     city=seed["city"],
                     start_at=start_at,
                     ticket_url=seed.get("ticket_url"),
-                    source_url=seed.get("source_url"),
+                    source_url=source_url,
                     image_url=seed.get("image_url"),
                 )
                 session.add(event)

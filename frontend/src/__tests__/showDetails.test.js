@@ -41,7 +41,13 @@ const concert = {
 describe('show details', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date('2026-12-19T15:00:00.000Z'))
     document.querySelectorAll('title').forEach((node) => node.remove())
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   function pageTitle() {
@@ -52,8 +58,14 @@ describe('show details', () => {
     return document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''
   }
 
+  function metaContent(selector) {
+    return document.querySelector(selector)?.getAttribute('content')
+  }
+
   it('shows the concert information opened from the upcoming list', () => {
-    render(<ShowDetails event={concert} failed={false} metaDescription="Concert meta from the server" />)
+    const { container } = render(
+      <ShowDetails event={concert} failed={false} metaDescription="Concert meta from the server" />,
+    )
 
     expect(screen.getByRole('heading', { name: 'Свежесть Фест' })).toBeInTheDocument()
     expect(screen.getByText('19 декабря 2026 г. в 19:00')).toBeInTheDocument()
@@ -63,6 +75,27 @@ describe('show details', () => {
     expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
     expect(pageTitle()).toBe('Свежесть Фест — D.E.R.F.')
     expect(metaDescription()).toBe('Concert meta from the server')
+    expect(metaContent('meta[property="og:title"]')).toBe('Свежесть Фест — D.E.R.F.')
+    expect(metaContent('meta[property="og:description"]')).toBe('Concert meta from the server')
+
+    const jsonLd = container.querySelector('script[type="application/ld+json"]')
+    expect(jsonLd).toBeTruthy()
+    const payload = JSON.parse(jsonLd.textContent)
+    expect(payload['@type']).toBe('MusicEvent')
+    expect(payload.name).toBe('Свежесть Фест')
+    expect(JSON.stringify(payload)).toContain('DERF')
+  })
+
+  it('keeps the concert facts and hides tickets after the start', () => {
+    jest.setSystemTime(new Date('2026-12-19T17:00:00.000Z'))
+    render(<ShowDetails event={concert} failed={false} />)
+
+    expect(screen.getByRole('heading', { name: 'Свежесть Фест' })).toBeInTheDocument()
+    expect(screen.getByText('19 декабря 2026 г. в 19:00')).toBeInTheDocument()
+    expect(screen.getByText('Fish Fabrique Craft & Music Bar · Санкт-Петербург')).toBeInTheDocument()
+    expect(screen.getByText('Вход через арку на Лиговском проспекте, 53.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'actions.tickets' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
   })
 
   it('keeps the list title when the concert is not in the catalogue', () => {

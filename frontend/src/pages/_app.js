@@ -9,26 +9,28 @@ import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { AuthProvider } from '../context/AuthContext'
 import { SiteSettingsProvider } from '../context/SiteSettingsContext'
-import { DEFAULT_LOCALE, SITE_LOCALES, localizedPath } from '../lib/locale'
+import { DEFAULT_LOCALE, SITE_LOCALES, absoluteLocalizedUrl } from '../lib/locale'
 
 function AppShell({ Component, pageProps }) {
   const router = useRouter()
   const defaultLocale = router.defaultLocale || DEFAULT_LOCALE
+  const locale = router.locale || defaultLocale
 
   return (
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0b0b0b" />
+        <link rel="canonical" href={absoluteLocalizedUrl(router.asPath, locale, defaultLocale)} />
         {SITE_LOCALES.map((locale) => (
           <link
             key={locale}
             rel="alternate"
             hrefLang={locale}
-            href={localizedPath(router.asPath, locale, defaultLocale)}
+            href={absoluteLocalizedUrl(router.asPath, locale, defaultLocale)}
           />
         ))}
-        <link rel="alternate" hrefLang="x-default" href={localizedPath(router.asPath, defaultLocale, defaultLocale)} />
+        <link rel="alternate" hrefLang="x-default" href={absoluteLocalizedUrl(router.asPath, defaultLocale, defaultLocale)} />
         <link rel="icon" href="/favicon.ico" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

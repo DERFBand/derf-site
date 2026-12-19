@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 
 import { dateLocale } from '../lib/locale'
-import { formatShowDate } from '../lib/showTime'
+import { formatShowDate, offersShowTickets } from '../lib/showTime'
 
 function formatDate(value, locale) {
   return formatShowDate(value, dateLocale(locale), {
@@ -53,7 +53,7 @@ export default function EventCard({ event, locale = 'en-GB', openDetails = false
           )}
 
           <div className="flex flex-wrap gap-2">
-            {event.ticket_url ? (
+            {offersShowTickets(event) ? (
               <a href={event.ticket_url} target="_blank" rel="noreferrer" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5">
                 {t('actions.tickets')}
               </a>

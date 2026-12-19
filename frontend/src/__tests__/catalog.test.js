@@ -61,6 +61,24 @@ describe('catalog labels', () => {
 
 describe('locale dictionaries', () => {
   const locales = ['de', 'en-GB', 'ru', 'fr']
+  const loginSubtitles = {
+    de: 'Melden Sie sich mit Ihrem Konto an.',
+    'en-GB': 'Sign in with your account.',
+    ru: 'Войдите в свою учётную запись.',
+    fr: 'Connectez-vous avec votre compte.',
+  }
+  const visitSummary = {
+    de: /Besuch/i,
+    'en-GB': /visit summary/i,
+    ru: /сводк/i,
+    fr: /visite/i,
+  }
+  const heroPhotoAlts = {
+    de: 'D.E.R.F. mit Bass, Gitarre und Schlagzeugstöcken vor einem Steinbogen',
+    'en-GB': 'D.E.R.F. with bass, guitar and drumsticks in front of a stone arch',
+    ru: 'D.E.R.F. с бас-гитарой, гитарой и барабанными палочками у каменной арки',
+    fr: 'D.E.R.F. avec basse, guitare et baguettes devant une arche en pierre',
+  }
   const read = (locale) => JSON.parse(
     fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
   )
@@ -202,5 +220,19 @@ describe('locale dictionaries', () => {
     expect(dictionary.brand).toBe('D.E.R.F.')
     expect(line).toMatch(/^© 2026 D\.E\.R\.F\./)
     expect(line).toContain(dictionary.footer.rights)
+  })
+
+  it.each(locales)('keeps the %s login subtitle about the account, not the visit summary', (locale) => {
+    const dictionary = read(locale)
+    expect(dictionary.auth.subtitle).toBe(loginSubtitles[locale])
+    expect(dictionary.stats.loginRequired).toMatch(visitSummary[locale])
+    expect(dictionary.chat.signInToPost).toBeTruthy()
+    expect(dictionary.chat.signInToPost).not.toMatch(visitSummary[locale])
+  })
+
+  it.each(locales)('names the band and the hero photograph in the %s alt', (locale) => {
+    const alt = read(locale).hero.photoAlt
+    expect(alt).toBe(heroPhotoAlts[locale])
+    expect(alt).not.toBe('D.E.R.F.')
   })
 })

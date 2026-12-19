@@ -1,59 +1,47 @@
-import Head from 'next/head'
-import { useRouter } from 'next/router'
+import PageHead from '../components/PageHead'
 import { useTranslation } from 'next-i18next'
-import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchPressItems } from '../lib/contentApi'
+import { buildCatalogStaticResult, loadPressItems } from '../lib/contentServer'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
+import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
-export default function Press() {
-  const router = useRouter()
+const EMPTY_ITEMS = []
+
+export default function Press({
+  initialItems = EMPTY_ITEMS,
+  catalogLang: staticLang = null,
+  catalogFailed = false,
+}) {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
+  const { value: items, loading, failed } = useLocalizedCatalog({
+    staticLang,
+    initialValue: initialItems,
+    fetchValue: fetchPressItems,
+    initiallyFailed: catalogFailed,
+  })
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   const locale = i18n.language || lang
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setFailed(false)
-    fetchPressItems(lang)
-      .then((data) => {
-        if (!cancelled) setItems(data)
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setItems([])
-          setFailed(true)
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [lang])
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(t('sections.press'), siteName)}</title>
-        <meta name="description" content={t('meta.pages.press')} />
-      </Head>
+      <PageHead
+        title={buildPageTitle(t('sections.press'), siteName)}
+        description={t('meta.pages.press')}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('brand')}</div>
         <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('sections.press')}</h1>
 
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
-          {items.map((item) => (
+          {(items || []).map((item) => (
             <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]">
               {item.image_url ? (
                 <img src={item.image_url} alt={item.title || ''} className="aspect-[16/10] w-full object-cover" />
@@ -72,7 +60,7 @@ export default function Press() {
           <CatalogStatus
             loading={loading}
             failed={failed}
-            empty={!items.length}
+            empty={!(items || []).length}
             loadingLabel={t('status.loading')}
             failedLabel={t('status.failed')}
             emptyLabel={t('empty.press')}
@@ -84,9 +72,16 @@ export default function Press() {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
+  const pageLocale = locale || DEFAULT_LOCALE
+  const lang = catalogLang(pageLocale)
+  const translations = await serverSideTranslations(pageLocale, ['common'])
+  try {
+    const initialItems = await loadPressItems(lang)
+    return buildCatalogStaticResult(translations, lang, { initialItems })
+  } catch {
+    return buildCatalogStaticResult(translations, lang, {
+      initialItems: [],
+      catalogFailed: true,
+    }, true)
   }
 }

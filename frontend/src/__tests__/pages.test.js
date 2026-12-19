@@ -150,6 +150,8 @@ describe('pages data loading', () => {
     ])
     render(<Music />)
     await waitFor(() => expect(screen.getAllByText('Vollständig').length).toBeGreaterThan(0))
+    expect(screen.getByRole('link', { name: 'Vollständig' })).toHaveAttribute('href', '/music/vollstandig')
+    expect(screen.getByRole('link', { name: 'Schmerz' })).toHaveAttribute('href', '/music/schmerz')
     expect(screen.queryByText('UXd3W')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Vollständig' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
     const openReleaseLinks = screen.getAllByRole('link', { name: 'actions.openRelease' })
@@ -357,10 +359,10 @@ describe('pages data loading', () => {
   })
 
   it('loads and renders media', async () => {
-    fetchMediaList.mockResolvedValueOnce([{ id: 1, media_type: 'photo' }])
+    fetchMediaList.mockResolvedValue([{ id: 1, media_type: 'photo' }])
     render(<Media />)
-    await waitFor(() => expect(fetchMediaList).toHaveBeenCalledWith({ lang: 'en' }))
-    expect(screen.getByText('media:1')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('media:1')).toBeInTheDocument())
+    expect(fetchMediaList).toHaveBeenCalledWith({ lang: 'en' })
   })
 
   it('shows the album name the catalogue returned for the page language', async () => {

@@ -14,7 +14,8 @@
     "eyebrow": "Official band site",
     "body": "D.E.R.F. is named for the four languages of the songs: Deutsch, English, Русский and Français. Hard rock with classic heavy metal, doom, thrash, industrial and gothic. Emotional stories about despair and catharsis.",
     "primaryCta": "Listen now",
-    "secondaryCta": "View shows"
+    "secondaryCta": "View shows",
+    "photoAlt": "D.E.R.F. with bass, guitar and drumsticks in front of a stone arch"
   },
   "sections": {
     "latestRelease": "Latest release",
@@ -58,7 +59,7 @@
     "password": "Password",
     "welcome": "Signed in as",
     "guest": "Guest mode",
-    "subtitle": "Sign in to open the visit summary.",
+    "subtitle": "Sign in with your account.",
     "failed": "Sign-in failed. Check the username and password.",
     "registerFailed": "Registration failed. Try another username.",
     "notAdmin": "This account is not an administrator.",
@@ -93,7 +94,8 @@
     "placeholder": "Write a message",
     "connected": "Connected to the live room.",
     "reconnecting": "Reconnecting to the live room…",
-    "polling": "Messages refresh on their own. The live connection is unavailable.",
+    "refreshing": "Messages refresh on their own.",
+    "loadFailed": "Messages could not be loaded.",
     "signInToPost": "Sign in to write in the chat."
   },
   "empty": {
@@ -157,6 +159,8 @@
     "notFound": "This page could not be found."
   },
   "music": {
+    "back": "Back to music",
+    "missing": "This song is not in the catalogue.",
     "language": "Language",
     "author": "Author",
     "year": "Year",

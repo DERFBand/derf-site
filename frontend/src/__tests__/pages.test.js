@@ -117,6 +117,11 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getAllByText('Vollständig').length).toBeGreaterThan(0))
     expect(screen.queryByText('UXd3W')).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Vollständig' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
+    const openReleaseLinks = screen.getAllByRole('link', { name: 'actions.openRelease' })
+    expect(openReleaseLinks.length).toBeGreaterThan(0)
+    openReleaseLinks.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://band.link/UXd3W')
+    })
     const studioCredits = screen.getAllByText(/Captain Drake recording studio/)
     expect(studioCredits).toHaveLength(2)
     expect(studioCredits.every((node) => node.className.includes('text-xs'))).toBe(true)
@@ -133,6 +138,20 @@ describe('pages data loading', () => {
     expect(screen.getByText(/Du glaubst mich vollständig/)).toBeInTheDocument()
     expect(screen.getByText(/Ich habe Schmerz/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'music.lyrics' })).not.toBeInTheDocument()
+  })
+
+  it('omits Open release when the headline release has no Band.link URL', async () => {
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'UXd3W',
+      title: 'Vollständig',
+      cover_url: 'https://example.com/cover.jpg',
+      release_date: '2025-08-15T00:00:00',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(screen.queryByRole('link', { name: 'actions.openRelease' })).not.toBeInTheDocument()
   })
 
   it('lists a live song that has no lyric article', async () => {

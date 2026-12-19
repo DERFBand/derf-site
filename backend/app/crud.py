@@ -461,6 +461,24 @@ STUDIO_RECORDING_CREDIT = (
     "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
     "and Студия звукозаписи Captain Drake"
 )
+RELEASE_CREDITS = {
+    "en": (
+        "Recording, mixing, mastering, and distribution: "
+        "Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio."
+    ),
+    "ru": (
+        "Запись, сведение, мастеринг и публикация: "
+        "Даша Никулина, Дмитрий Прокопьев и Студия звукозаписи Captain Drake."
+    ),
+    "de": (
+        "Aufnahme, Mix, Mastering und Veröffentlichung: "
+        "Dasha Nikulina, Dmitry Prokopyev und das Tonstudio Captain Drake."
+    ),
+    "fr": (
+        "Enregistrement, mixage, mastering et publication : "
+        "Dasha Nikulina, Dmitry Prokopyev et le studio Captain Drake."
+    ),
+}
 
 
 async def seed_default_content() -> None:
@@ -474,7 +492,7 @@ async def seed_default_content() -> None:
             "slug": "UXd3W",
             "external_url": "https://band.link/UXd3W",
             "title": "Vollständig",
-            "description": None,
+            "descriptions": RELEASE_CREDITS,
             "cover_url": (
                 "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/74/29/ee/"
                 "7429ee4b-6311-c55c-e8b7-e87a6975f808/cover.jpg/500x500bb.jpg"
@@ -486,7 +504,7 @@ async def seed_default_content() -> None:
             "slug": "SJMpv",
             "external_url": "https://band.link/SJMpv",
             "title": "Hideout",
-            "description": None,
+            "descriptions": RELEASE_CREDITS,
             "cover_url": (
                 "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6c/fb/32/"
                 "6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg"
@@ -792,9 +810,22 @@ async def seed_default_content() -> None:
     ]
     press_seed = [
         {
+            "url": "https://vk.com/@derfmusic-blagodarnosti-post-1",
+            "kind": "article",
+            "source": "VK",
+            "published_at": "2025-09-22T00:36:25",
+            "translations": {
+                "ru": "Благодарности пост №1",
+                "en": "Credits post No. 1",
+                "de": "Danksagung Nr. 1",
+                "fr": "Remerciements n° 1",
+            },
+        },
+        {
             "url": "https://vk.com/@derfmusic-teksty-pesen-derf",
             "kind": "article",
             "source": "VK",
+            "published_at": "2025-07-17T22:30:43",
             "translations": {
                 "ru": "Тексты песен D.E.R.F.",
                 "en": "D.E.R.F. song lyrics",
@@ -803,39 +834,46 @@ async def seed_default_content() -> None:
             },
         },
         {
+            "url": "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/",
+            "kind": "interview",
+            "source": "MUZSMI",
+            "published_at": "2024-12-18T00:00:00",
+            "translations": {
+                "ru": "Группа D.E.R.F. – 4 языка и 1 цель на троих",
+                "en": "D.E.R.F. – 4 languages and 1 goal for three",
+                "de": "D.E.R.F. – 4 Sprachen und 1 Ziel zu dritt",
+                "fr": "D.E.R.F. – 4 langues et 1 objectif à trois",
+            },
+        },
+        {
+            "url": "http://www.heavymusic.ru/article/1009/",
+            "kind": "interview",
+            "source": "HeavyMusic.ru",
+            "published_at": "2024-12-12T00:00:00",
+            "translations": {
+                "ru": "«Пространства хватит на всех!»",
+                "en": "There is room for everyone!",
+                "de": "Es ist Platz für alle!",
+                "fr": "Il y a de la place pour tout le monde !",
+            },
+        },
+        {
             "url": "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala",
             "kind": "article",
             "source": "VK",
+            "published_at": "2024-12-02T02:19:46",
             "translations": {
-                "ru": "О записи настоящего рокаметала",
-                "en": "On recording real rock metal",
-                "de": "Über die Aufnahme von echtem Rockmetal",
-                "fr": "Sur l'enregistrement d'un vrai rock metal",
-            },
-        },
-        {
-            "url": "https://www.youtube.com/@D_E_R_F",
-            "kind": "video_archive",
-            "source": "YouTube",
-            "translations": {
-                "en": "YouTube channel",
-                "ru": "Канал на YouTube",
-                "de": "YouTube-Kanal",
-                "fr": "Chaîne YouTube",
-            },
-        },
-        {
-            "url": "https://vkvideo.ru/@derfmusic/all",
-            "kind": "video_archive",
-            "source": "VK Video",
-            "translations": {
-                "en": "VK Video archive",
-                "ru": "Видеоархив VK",
-                "de": "VK-Videoarchiv",
-                "fr": "Archive vidéo VK",
+                "ru": "О записи «настоящего» рока/метала",
+                "en": "On recording \"real\" rock/metal",
+                "de": "Über die Aufnahme von „echtem“ Rock/Metal",
+                "fr": "Sur l'enregistrement d'un « vrai » rock/metal",
             },
         },
     ]
+    archive_press_urls = {
+        "https://www.youtube.com/@D_E_R_F",
+        "https://vkvideo.ru/@derfmusic/all",
+    }
     media_seed = [
         {
             "media_type": "photo",
@@ -894,7 +932,7 @@ async def seed_default_content() -> None:
                 if not translation:
                     translation = ReleaseTranslation(release_id=release.id, lang=lang)
                 translation.title = seed["title"]
-                translation.description = seed["description"]
+                translation.description = seed["descriptions"][lang]
                 session.add(translation)
             await session.commit()
 
@@ -972,15 +1010,43 @@ async def seed_default_content() -> None:
                 session.add(translation)
                 await session.commit()
 
+        archive_rows = await session.exec(
+            select(PressItem).where(
+                (PressItem.kind == "video_archive") | (PressItem.url.in_(archive_press_urls))
+            )
+        )
+        for archive in archive_rows.all():
+            translations = await session.exec(
+                select(PressItemTranslation).where(PressItemTranslation.press_item_id == archive.id)
+            )
+            for translation in translations.all():
+                await session.delete(translation)
+            await session.delete(archive)
+        await session.commit()
+
         for seed in press_seed:
+            published_at = datetime.fromisoformat(seed["published_at"])
             original_title = seed["translations"].get("ru") or seed["translations"]["en"]
             result = await session.exec(select(PressItem).where(PressItem.url == seed["url"]))
             item = result.first()
             if not item:
-                item = PressItem(url=seed["url"], title=original_title, kind=seed["kind"], source=seed["source"])
+                item = PressItem(
+                    url=seed["url"],
+                    title=original_title,
+                    kind=seed["kind"],
+                    source=seed["source"],
+                    published_at=published_at,
+                )
                 session.add(item)
                 await session.commit()
                 await session.refresh(item)
+            else:
+                item.title = original_title
+                item.kind = seed["kind"]
+                item.source = seed["source"]
+                item.published_at = published_at
+                session.add(item)
+                await session.commit()
             for lang, title in seed["translations"].items():
                 tr_result = await session.exec(
                     select(PressItemTranslation).where(

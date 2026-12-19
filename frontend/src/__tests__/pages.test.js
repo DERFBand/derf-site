@@ -64,6 +64,12 @@ describe('pages data loading', () => {
     expect(fetchHomeContent).toHaveBeenCalled()
     expect(screen.getByText('Hero')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
+    expect(screen.getByText('about.body')).toBeInTheDocument()
+    expect(screen.getByText('about.alexey')).toBeInTheDocument()
+    expect(screen.getByText('about.stanislav')).toBeInTheDocument()
+    expect(screen.getByText('about.andrey')).toBeInTheDocument()
+    expect(screen.getByText('about.contactPerson')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'about.email' })).toHaveAttribute('href', 'mailto:about.email')
   })
 
   it('loads and renders music', async () => {

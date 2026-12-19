@@ -20,6 +20,7 @@
     "nextShow": "Next show",
     "featuredMedia": "Featured media",
     "pressHighlights": "Press highlights",
+    "about": "About",
     "music": "Music",
     "songs": "Songs",
     "shows": "Shows",
@@ -184,5 +185,22 @@
   },
   "shows": {
     "cancelled": "Cancelled"
+  },
+  "press": {
+    "kinds": {
+      "article": "Article",
+      "interview": "Interview"
+    }
+  },
+  "about": {
+    "title": "The band",
+    "body": "The name D.E.R.F. is the four languages of the songs: German (D), English (E), Russian (R), and French (F). The songs are stories written impressionistically, in despair or in catharsis.",
+    "lineupTitle": "Line-up",
+    "alexey": "Alexey Dobrov — guitar and vocals",
+    "stanislav": "Stanislav Nazarov — drums and vocals",
+    "andrey": "Andrey Filippov — bass and vocals",
+    "contactTitle": "Contact",
+    "contactPerson": "Maria Nazarova",
+    "email": "D.E.R.F.Metal.Band@gmail.com"
   }
 }

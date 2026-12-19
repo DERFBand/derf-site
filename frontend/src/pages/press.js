@@ -10,15 +10,17 @@ import { categoryLabel } from '../lib/catalog'
 import { fetchPressItems } from '../lib/contentApi'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { formatPressDate, pressKindLabel } from '../lib/pressKind'
 
 export default function Press() {
   const router = useRouter()
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
+  const locale = i18n.language || lang
 
   useEffect(() => {
     if (!router.isReady) return
@@ -54,8 +56,11 @@ export default function Press() {
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
           {items.map((item) => (
             <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]">
-              <div className="text-xs text-zinc-500">{categoryLabel(t, item.kind)}</div>
+              <div className="text-xs text-zinc-500">{pressKindLabel(t, item.kind)}</div>
               <h2 className="mt-3 text-2xl font-semibold text-white">{item.title || item.url}</h2>
+              <div className="mt-3 text-sm text-zinc-500">
+                {[item.source, formatPressDate(item.published_at, locale)].filter(Boolean).join(' · ')}
+              </div>
               {item.description ? <p className="mt-3 text-sm leading-6 text-zinc-400">{item.description}</p> : null}
               <div className="mt-5 text-sm font-semibold text-zinc-200 underline decoration-white/20 underline-offset-4">{t('actions.openLink')}</div>
             </a>

@@ -355,6 +355,8 @@ def test_catalog_follows_the_requested_language(client):
     assert "Тексты песен D.E.R.F." in russian_titles
     assert "D.E.R.F. song lyrics" in english_titles
     assert "Тексты песен D.E.R.F." not in english_titles
+    assert "https://www.youtube.com/@D_E_R_F" not in {item["url"] for item in english_press}
+    assert "http://www.heavymusic.ru/article/1009/" in {item["url"] for item in english_press}
 
     hideout_de = next(
         item for item in client.get("/api/v1/content/releases", params={"lang": "de"}).json()
@@ -364,8 +366,8 @@ def test_catalog_follows_the_requested_language(client):
         item for item in client.get("/api/v1/content/releases", params={"lang": "fr"}).json()
         if item["slug"] == "SJMpv"
     )
-    assert hideout_de["title"] == "D.E.R.F. -- Hideout"
-    assert hideout_fr["title"] == "D.E.R.F. -- Hideout"
+    assert hideout_de["title"] == "Hideout"
+    assert hideout_fr["title"] == "Hideout"
 
     german_settings = client.get("/api/v1/content/settings", params={"lang": "de"}).json()["values"]
     french_settings = client.get("/api/v1/content/settings", params={"lang": "fr"}).json()["values"]
@@ -589,3 +591,133 @@ def test_cancelled_show_is_not_the_next_show(client, monkeypatch, admin_headers)
             connection.commit()
         finally:
             connection.close()
+
+
+def _press_by_url(items, url: str) -> dict:
+    matches = [item for item in items if item["url"] == url]
+    assert len(matches) == 1
+    return matches[0]
+
+
+def test_press_lists_published_interviews_and_articles_in_both_languages(client):
+    english = client.get("/api/v1/content/press", params={"lang": "en"})
+    russian = client.get("/api/v1/content/press", params={"lang": "ru"})
+    assert english.status_code == 200
+    assert russian.status_code == 200
+
+    english_items = english.json()
+    russian_items = russian.json()
+    urls = {item["url"] for item in english_items}
+    assert urls == {
+        "https://vk.com/@derfmusic-blagodarnosti-post-1",
+        "https://vk.com/@derfmusic-teksty-pesen-derf",
+        "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/",
+        "http://www.heavymusic.ru/article/1009/",
+        "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala",
+    }
+    assert "https://www.youtube.com/@D_E_R_F" not in urls
+    assert "https://vkvideo.ru/@derfmusic/all" not in urls
+    assert all(item["kind"] != "video_archive" for item in english_items)
+    assert all(item["published_at"] for item in english_items)
+
+    heavymusic = _press_by_url(english_items, "http://www.heavymusic.ru/article/1009/")
+    heavymusic_ru = _press_by_url(russian_items, "http://www.heavymusic.ru/article/1009/")
+    assert heavymusic["kind"] == "interview"
+    assert heavymusic["source"] == "HeavyMusic.ru"
+    assert heavymusic["published_at"].startswith("2024-12-12")
+    assert heavymusic["title"] == "There is room for everyone!"
+    assert heavymusic_ru["title"] == "«Пространства хватит на всех!»"
+
+    muzsmi = _press_by_url(english_items, "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/")
+    muzsmi_ru = _press_by_url(russian_items, "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/")
+    assert muzsmi["kind"] == "interview"
+    assert muzsmi["source"] == "MUZSMI"
+    assert muzsmi["published_at"].startswith("2024-12-18")
+    assert muzsmi["title"] == "D.E.R.F. – 4 languages and 1 goal for three"
+    assert muzsmi_ru["title"] == "Группа D.E.R.F. – 4 языка и 1 цель на троих"
+
+    lyrics = _press_by_url(english_items, "https://vk.com/@derfmusic-teksty-pesen-derf")
+    lyrics_ru = _press_by_url(russian_items, "https://vk.com/@derfmusic-teksty-pesen-derf")
+    assert lyrics["published_at"].startswith("2025-07-17")
+    assert lyrics["title"] == "D.E.R.F. song lyrics"
+    assert lyrics_ru["title"] == "Тексты песен D.E.R.F."
+
+    recording = _press_by_url(russian_items, "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala")
+    recording_en = _press_by_url(english_items, "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala")
+    assert recording["published_at"].startswith("2024-12-02")
+    assert recording["title"] == "О записи «настоящего» рока/метала"
+    assert recording_en["title"] == 'On recording "real" rock/metal'
+
+    credits = _press_by_url(english_items, "https://vk.com/@derfmusic-blagodarnosti-post-1")
+    credits_ru = _press_by_url(russian_items, "https://vk.com/@derfmusic-blagodarnosti-post-1")
+    assert credits["published_at"].startswith("2025-09-22")
+    assert credits["title"] == "Credits post No. 1"
+    assert credits_ru["title"] == "Благодарности пост №1"
+
+    links = client.get("/api/v1/content/links")
+    link_urls = {item["url"] for item in links.json()}
+    assert "https://www.youtube.com/@D_E_R_F" in link_urls
+    assert "https://vkvideo.ru/@derfmusic/all" in link_urls
+
+
+def test_seed_fills_missing_press_language_and_drops_video_archives(client):
+    import asyncio
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import PressItem, PressItemTranslation
+
+    async def plant_legacy_rows() -> None:
+        async with AsyncSessionLocal() as session:
+            session.add(
+                PressItem(
+                    url="https://www.youtube.com/@D_E_R_F",
+                    title="YouTube channel",
+                    kind="video_archive",
+                    source="YouTube",
+                )
+            )
+            interview = (
+                await session.exec(
+                    select(PressItem).where(PressItem.url == "http://www.heavymusic.ru/article/1009/")
+                )
+            ).first()
+            russian = await session.exec(
+                select(PressItemTranslation).where(
+                    PressItemTranslation.press_item_id == interview.id,
+                    PressItemTranslation.lang == "ru",
+                )
+            )
+            row = russian.first()
+            if row:
+                await session.delete(row)
+                await session.commit()
+
+    asyncio.run(plant_legacy_rows())
+    asyncio.run(seed_default_content())
+
+    english = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    russian = client.get("/api/v1/content/press", params={"lang": "ru"}).json()
+    urls = {item["url"] for item in english}
+    assert "https://www.youtube.com/@D_E_R_F" not in urls
+    restored = _press_by_url(russian, "http://www.heavymusic.ru/article/1009/")
+    assert restored["title"] == "«Пространства хватит на всех!»"
+
+    before = len(english)
+    asyncio.run(seed_default_content())
+    again = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    assert len(again) == before
+
+
+def test_releases_carry_public_credits(client):
+    english_releases = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    russian_releases = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
+    titles_en = {item["slug"]: item for item in english_releases}
+    titles_ru = {item["slug"]: item for item in russian_releases}
+    assert titles_en["UXd3W"]["title"] == "Vollständig"
+    assert titles_en["SJMpv"]["title"] == "Hideout"
+    assert "Captain Drake" in titles_en["UXd3W"]["description"]
+    assert "Dasha Nikulina" in titles_en["SJMpv"]["description"]
+    assert "Captain Drake" in titles_ru["UXd3W"]["description"]
+    assert "Даша Никулина" in titles_ru["SJMpv"]["description"]

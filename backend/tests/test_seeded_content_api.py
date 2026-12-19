@@ -839,16 +839,20 @@ CONCERT_POSTER_SOURCE_IDS = frozenset(
 
 def test_concert_posters_use_posters_album_not_community_wall(client):
     """Issue #31: VK concert posters belong in the Афиши album, not Community wall photos."""
-    english = client.get("/api/v1/media/list", params={"lang": "en"}).json()
-    by_source = {
-        item["source_id"]: item for item in english if item["media_type"] == "photo" and item.get("source_id")
-    }
-    for source_id in CONCERT_POSTER_SOURCE_IDS:
-        assert source_id in by_source, source_id
-        poster = by_source[source_id]
-        assert poster["title"] == "Афиши"
-        assert poster["alt_text"] == "Афиши"
-        assert poster["caption"] == "Афиши"
+    for lang, album_label in (("en", "Posters"), ("ru", "Афиши")):
+        items = client.get("/api/v1/media/list", params={"lang": lang}).json()
+        by_source = {
+            item["source_id"]: item
+            for item in items
+            if item["media_type"] == "photo" and item.get("source_id")
+        }
+        for source_id in CONCERT_POSTER_SOURCE_IDS:
+            assert source_id in by_source, (lang, source_id)
+            poster = by_source[source_id]
+            assert poster["title"] == album_label
+            assert poster["alt_text"] == album_label
+            assert poster["caption"] == album_label
+            assert poster["title"] != "Community wall photos"
 
 
 def _assert_local_image(image_url: str) -> None:

@@ -155,7 +155,7 @@
     "lyricsTitle": "Songtext",
     "liveVideo": "VK Video",
     "playedLive": "Live gespielt",
-    "recordingCredit": "Aufnahme, Mix und Mastering mit Dasha Nikulina, Dmitry Prokopyev und Студия звукозаписи Captain Drake.",
+    "recordingCredit": "Aufnahme, Mix und Mastering mit Dasha Nikulina, Dmitry Prokopyev und dem Tonstudio Captain Drake.",
     "languageSections": "{{primary}}, mit Abschnitten auf {{rest}} im selben Song",
     "languages": {
       "de": "Deutsch",
@@ -225,8 +225,7 @@
     "stanislav": "Stanislav Nazarov — Schlagzeug und Gesang",
     "andrey": "Andrey Filippov — Bass und Gesang",
     "contactTitle": "Kontakt",
-    "contactPerson": "Maria Nazarova",
-    "email": "D.E.R.F.Metal.Band@gmail.com"
+    "contactPerson": "Maria Nazarova"
   },
   "admin": {
     "lead": "Hier können Sie ein Foto hochladen, die Bildunterschrift korrigieren und das Bild für die Startseite wählen.",

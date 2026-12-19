@@ -1,35 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'next-i18next'
 
 import { formatSongLanguages } from '../lib/catalog'
 import { embedSrc } from '../lib/embedUrl'
 import { fetchSongs } from '../lib/contentApi'
 import { dateLocale, DEFAULT_LOCALE } from '../lib/locale'
+import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import SiteEmbed from './SiteEmbed'
 
-export default function SongList() {
+const EMPTY_SONGS = []
+
+export default function SongList({ initialSongs = EMPTY_SONGS, catalogLang: staticLang = null }) {
   const { t, i18n } = useTranslation('common')
   const locale = dateLocale(i18n.language || DEFAULT_LOCALE)
-  const [songs, setSongs] = useState([])
+  const { value: songs } = useLocalizedCatalog({
+    staticLang,
+    initialValue: initialSongs,
+    fetchValue: fetchSongs,
+  })
   const [activeId, setActiveId] = useState(null)
 
-  useEffect(() => {
-    let cancelled = false
-    fetchSongs()
-      .then((data) => {
-        if (!cancelled) setSongs(data)
-      })
-      .catch(() => {
-        if (!cancelled) setSongs([])
-      })
-    return () => { cancelled = true }
-  }, [])
-
-  if (!songs.length) return null
+  const list = songs || []
+  if (!list.length) return null
 
   return (
     <ul className="mt-5 space-y-3">
-      {songs.map((song) => {
+      {list.map((song) => {
         const canPlay = Boolean(embedSrc(song.playback_url))
         const isPlaying = activeId === song.id
         return (

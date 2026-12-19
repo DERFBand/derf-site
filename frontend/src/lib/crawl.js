@@ -1,5 +1,4 @@
-import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale'
-import { SITE_ORIGIN } from './siteOrigin'
+import { absoluteLocalizedUrl, SITE_LOCALES, SITE_ORIGIN } from './locale'
 
 const PUBLIC_PATHS = ['/', '/music', '/shows', '/media', '/press', '/forum', '/chat']
 
@@ -33,10 +32,6 @@ function sitemapPaths(events, threads) {
   return paths
 }
 
-function absoluteUrl(path, locale) {
-  return `${SITE_ORIGIN}${localizedPath(path, locale, DEFAULT_LOCALE)}`
-}
-
 export function buildRobotsTxt() {
   return ['User-agent: *', 'Allow: /', `Sitemap: ${SITE_ORIGIN}/sitemap.xml`, ''].join('\n')
 }
@@ -46,7 +41,7 @@ export function buildSitemapXml({ events = [], threads = [] } = {}) {
   const urls = []
   SITE_LOCALES.forEach((locale) => {
     paths.forEach((path) => {
-      urls.push(`  <url><loc>${escapeXml(absoluteUrl(path, locale))}</loc></url>`)
+      urls.push(`  <url><loc>${escapeXml(absoluteLocalizedUrl(path, locale))}</loc></url>`)
     })
   })
   return [

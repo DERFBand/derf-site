@@ -48,7 +48,7 @@ export default function Forum() {
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('pages.forum'), siteName)} />
+      <PageHead title={buildPageTitle(t('pages.forum'), siteName)} robots="noindex" />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('sections.forum')}</div>

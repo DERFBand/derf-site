@@ -30,6 +30,7 @@ describe('components', () => {
   })
 
   afterEach(() => {
+    jest.useRealTimers()
     jest.restoreAllMocks()
   })
 
@@ -71,6 +72,26 @@ describe('components', () => {
     )
     expect(screen.getByRole('link', { name: /Fresh fest/ })).toHaveAttribute('href', '/shows/18')
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://ticket')
+  })
+
+  it('hides tickets on a concert that has already started', () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date('2026-12-19T17:00:00.000Z'))
+    render(
+      <EventCard
+        event={{
+          title: 'D.E.R.F. на «Свежесть Фест», день 1',
+          venue: 'Fish Fabrique Craft & Music Bar',
+          city: 'Saint Petersburg',
+          start_at: '2026-12-19T19:00:00',
+          ticket_url: 'https://vk.cc/d0pF1t',
+          source_url: 'https://source',
+        }}
+      />
+    )
+    expect(screen.getByText('D.E.R.F. на «Свежесть Фест», день 1')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'actions.tickets' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'actions.source' })).toHaveAttribute('href', 'https://source')
   })
 
   it('renders the concert image when the event has image_url', () => {

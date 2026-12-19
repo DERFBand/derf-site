@@ -11,6 +11,7 @@ PAGES_DIR = REPO_ROOT / "frontend" / "src" / "pages"
 FRONTEND_SRC = REPO_ROOT / "frontend" / "src"
 NGINX_CONF = REPO_ROOT / "frontend" / "nginx.conf"
 TLS_MEDIA_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-media.locations.conf"
+TLS_WS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-ws.locations.conf"
 ROOT_README = REPO_ROOT / "README.md"
 FRONTEND_README = REPO_ROOT / "frontend" / "README_FRONTEND.md"
 BACKEND_README = REPO_ROOT / "backend" / "app" / "README_BACKEND.md"
@@ -130,6 +131,13 @@ def test_tls_media_snippet_matches_nginx_media_locations():
         assert normalized_location_body(nginx[key]) == normalized_location_body(
             snippet[key],
         ), key
+
+
+def test_tls_ws_snippet_matches_nginx_websocket_location():
+    nginx = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
+    snippet = parse_nginx_locations(TLS_WS_LOCATIONS.read_text(encoding="utf-8"))
+    key = "/api/v1/ws/"
+    assert normalized_location_body(nginx[key]) == normalized_location_body(snippet[key])
 
 
 def test_root_readme_lists_every_page_and_the_next_proxy_layout():

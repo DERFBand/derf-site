@@ -59,7 +59,7 @@
     "password": "Passwort",
     "welcome": "Angemeldet als",
     "guest": "Gastmodus",
-    "subtitle": "Melden Sie sich an, um die Besuchsübersicht zu öffnen.",
+    "subtitle": "Melden Sie sich mit Ihrem Konto an.",
     "failed": "Die Anmeldung ist fehlgeschlagen. Prüfen Sie Benutzername und Passwort.",
     "registerFailed": "Die Registrierung ist fehlgeschlagen. Versuchen Sie einen anderen Benutzernamen.",
     "notAdmin": "Dieses Konto ist kein Administratorkonto.",
@@ -94,7 +94,8 @@
     "placeholder": "Nachricht schreiben",
     "connected": "Mit dem Live-Raum verbunden.",
     "reconnecting": "Die Verbindung zum Live-Raum wird wiederhergestellt…",
-    "polling": "Die Nachrichten aktualisieren sich selbst. Die Live-Verbindung ist gerade nicht verfügbar.",
+    "refreshing": "Die Nachrichten aktualisieren sich selbst.",
+    "loadFailed": "Die Nachrichten konnten nicht geladen werden.",
     "signInToPost": "Melden Sie sich an, um im Chat zu schreiben."
   },
   "empty": {

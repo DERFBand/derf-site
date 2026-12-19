@@ -16,6 +16,7 @@ export default function PageHead({
   path,
   locale: localeProp,
   defaultLocale: defaultLocaleProp,
+  robots,
 }) {
   const router = useRouter()
   const locale = localeProp || router.locale || DEFAULT_LOCALE
@@ -25,6 +26,7 @@ export default function PageHead({
   return (
     <Head>
       <title>{title}</title>
+      {robots ? <meta name="robots" content={robots} /> : null}
       <SocialMeta
         title={title}
         description={description}

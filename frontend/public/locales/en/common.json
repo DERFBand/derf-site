@@ -11,7 +11,7 @@
   },
   "hero": {
     "eyebrow": "Official band site",
-    "body": "Heavy rock and metal with classical heavy metal, doom, thrash, industrial, and gothic elements. Emotional stories about despair and catharsis.",
+    "body": "We are a metal band that unites languages and genres of hard rock and heavy metal. Our songs are performed in four languages: German (D), English (E), Russian (R) and French (F). Our songs are stories, often written in an impressionistic manner in a state of complete despair or, conversely, of catharsis.",
     "primaryCta": "Listen now",
     "secondaryCta": "View shows"
   },
@@ -20,6 +20,7 @@
     "nextShow": "Next show",
     "featuredMedia": "Featured media",
     "pressHighlights": "Press highlights",
+    "about": "About",
     "music": "Music",
     "shows": "Shows",
     "media": "Media",
@@ -104,5 +105,22 @@
     "photos": "Photos",
     "videos": "Videos",
     "audio": "Audio"
+  },
+  "press": {
+    "kinds": {
+      "article": "Article",
+      "interview": "Interview"
+    }
+  },
+  "about": {
+    "title": "The band",
+    "body": "The name D.E.R.F. is the four languages of the songs: German (D), English (E), Russian (R), and French (F). The songs are stories written impressionistically, in despair or in catharsis.",
+    "lineupTitle": "Line-up",
+    "alexey": "Alexey Dobrov — guitar and vocals",
+    "stanislav": "Stanislav Nazarov — drums and vocals",
+    "andrey": "Andrey Filippov — bass and vocals",
+    "contactTitle": "Contact",
+    "contactPerson": "Maria Nazarova",
+    "email": "D.E.R.F.Metal.Band@gmail.com"
   }
 }

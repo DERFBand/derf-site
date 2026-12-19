@@ -48,6 +48,23 @@ describe('components', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('renders a video credit without treating the watch URL as an image', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 2,
+          url: 'https://vkvideo.ru/video-211531138_456239124',
+          media_type: 'video',
+          title: 'D.E.R.F. - Schmerz (24.08.2025, Money Honey)',
+          caption: 'Money Honey, 24 August 2025. Filmed by Pavel Fominenko, mixed by Viktor Levchenko.',
+        }]}
+      />
+    )
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://vkvideo.ru/video-211531138_456239124')
+    expect(screen.getByText(/Pavel Fominenko/)).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it('renders Hero primary sections', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={{ title: 'Event' }} />)
     expect(screen.getAllByText('Rel').length).toBeGreaterThan(0)

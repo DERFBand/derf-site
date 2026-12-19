@@ -10,6 +10,7 @@ import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
 import { heroPhotoUrl } from '../lib/heroPhoto'
 import { buildPageTitle } from '../lib/pageTitle'
+import { formatPressDate, pressKindLabel } from '../lib/pressKind'
 
 function formatDate(value, locale) {
   if (!value) return ''
@@ -69,6 +70,27 @@ export default function Home() {
       </Head>
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
+
+      <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
+        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
+          <div className="text-xs uppercase tracking-[0.24em] text-zinc-500">{t('sections.about')}</div>
+          <h2 className="mt-3 font-heading text-4xl text-white md:text-5xl">{t('about.title')}</h2>
+          <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-300 sm:text-base">{t('about.body')}</p>
+          <h3 className="mt-8 text-lg font-semibold text-white">{t('about.lineupTitle')}</h3>
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-zinc-300">
+            <li>{t('about.alexey')}</li>
+            <li>{t('about.stanislav')}</li>
+            <li>{t('about.andrey')}</li>
+          </ul>
+          <h3 className="mt-8 text-lg font-semibold text-white">{t('about.contactTitle')}</h3>
+          <p className="mt-3 text-sm leading-6 text-zinc-300">{t('about.contactPerson')}</p>
+          <p className="mt-2 text-sm leading-6 text-zinc-300">
+            <a href={`mailto:${t('about.email')}`} className="text-zinc-100 underline decoration-white/20 underline-offset-4">
+              {t('about.email')}
+            </a>
+          </p>
+        </div>
+      </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="grid gap-5 lg:grid-cols-3">
@@ -136,7 +158,9 @@ export default function Home() {
               {(home?.press_items || []).slice(0, 4).map((item) => (
                 <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="block rounded-2xl border border-white/8 bg-black/20 p-4 transition hover:border-red-500/25 hover:bg-white/[0.04]">
                   <div className="text-sm font-semibold text-white">{item.title || item.url}</div>
-                  <div className="mt-1 text-xs uppercase tracking-[0.22em] text-zinc-500">{item.kind}</div>
+                  <div className="mt-1 text-xs uppercase tracking-[0.22em] text-zinc-500">
+                    {[pressKindLabel(t, item.kind), item.source, formatPressDate(item.published_at, locale)].filter(Boolean).join(' · ')}
+                  </div>
                   {item.description ? <p className="mt-2 text-sm leading-6 text-zinc-400">{item.description}</p> : null}
                 </a>
               ))}

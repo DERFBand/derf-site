@@ -292,6 +292,14 @@ async def create_press_item(
             session.add(item)
             await session.commit()
             await session.refresh(item)
+        else:
+            item.title = title or item.title
+            item.kind = kind or item.kind
+            item.source = source or item.source
+            item.published_at = published_at or item.published_at
+            item.description = description or item.description
+            session.add(item)
+            await session.commit()
         tr_result = await session.exec(
             select(PressItemTranslation).where(
                 PressItemTranslation.press_item_id == item.id,
@@ -312,7 +320,10 @@ async def create_press_item(
 async def list_press_items(lang: Optional[str] = None) -> List[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.exec(
-            select(PressItem).options(selectinload(PressItem.translations)).order_by(PressItem.published_at.desc().nullslast(), PressItem.id.desc())
+            select(PressItem)
+            .where(PressItem.kind != "video_archive")
+            .options(selectinload(PressItem.translations))
+            .order_by(PressItem.published_at.desc().nullslast(), PressItem.id.desc())
         )
         items = []
         for item in result.all():
@@ -351,22 +362,34 @@ def _normalize_event_seed(seed) -> dict:
 
 
 async def seed_default_content() -> None:
+    single_credits = {
+        "en": (
+            "Recording, mixing, mastering, and distribution: "
+            "Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio."
+        ),
+        "ru": (
+            "Запись, сведение, мастеринг и публикация: "
+            "Даша Никулина, Дмитрий Прокопьев и Студия звукозаписи Captain Drake."
+        ),
+    }
     release_seed = [
         {
             "slug": "UXd3W",
             "external_url": "https://band.link/UXd3W",
-            "title": None,
-            "lang": "en",
-            "description": None,
             "sort_order": 0,
+            "translations": {
+                "en": {"title": "Vollständig", "description": single_credits["en"]},
+                "ru": {"title": "Vollständig", "description": single_credits["ru"]},
+            },
         },
         {
             "slug": "SJMpv",
             "external_url": "https://band.link/SJMpv",
-            "title": "D.E.R.F. -- Hideout",
-            "lang": "en",
-            "description": None,
             "sort_order": 1,
+            "translations": {
+                "en": {"title": "Hideout", "description": single_credits["en"]},
+                "ru": {"title": "Hideout", "description": single_credits["ru"]},
+            },
         },
     ]
     event_seed = [
@@ -444,11 +467,61 @@ async def seed_default_content() -> None:
         },
     ]
     press_seed = [
-        ("https://vk.com/@derfmusic-teksty-pesen-derf", "Тексты песен D.E.R.F.", "article", "VK"),
-        ("https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala", "О записи настоящего рокаметала", "article", "VK"),
-        ("https://www.youtube.com/@D_E_R_F", "YouTube channel", "video_archive", "YouTube"),
-        ("https://vkvideo.ru/@derfmusic/all", "VK Video archive", "video_archive", "VK Video"),
+        {
+            "url": "https://vk.com/@derfmusic-blagodarnosti-post-1",
+            "kind": "article",
+            "source": "VK",
+            "published_at": "2025-09-22T00:36:25",
+            "translations": {
+                "ru": {"title": "Благодарности пост №1"},
+                "en": {"title": "Credits post No. 1"},
+            },
+        },
+        {
+            "url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+            "kind": "article",
+            "source": "VK",
+            "published_at": "2025-07-17T22:30:43",
+            "translations": {
+                "ru": {"title": "Тексты песен D.E.R.F."},
+                "en": {"title": "D.E.R.F. song lyrics"},
+            },
+        },
+        {
+            "url": "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/",
+            "kind": "interview",
+            "source": "MUZSMI",
+            "published_at": "2024-12-18T00:00:00",
+            "translations": {
+                "ru": {"title": "Группа D.E.R.F. – 4 языка и 1 цель на троих"},
+                "en": {"title": "D.E.R.F. – 4 languages and 1 goal for three"},
+            },
+        },
+        {
+            "url": "http://www.heavymusic.ru/article/1009/",
+            "kind": "interview",
+            "source": "HeavyMusic.ru",
+            "published_at": "2024-12-12T00:00:00",
+            "translations": {
+                "ru": {"title": "«Пространства хватит на всех!»"},
+                "en": {"title": "There is room for everyone!"},
+            },
+        },
+        {
+            "url": "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala",
+            "kind": "article",
+            "source": "VK",
+            "published_at": "2024-12-02T02:19:46",
+            "translations": {
+                "ru": {"title": "О записи «настоящего» рока/метала"},
+                "en": {"title": "On recording \"real\" rock/metal"},
+            },
+        },
     ]
+    archive_press_urls = {
+        "https://www.youtube.com/@D_E_R_F",
+        "https://vkvideo.ru/@derfmusic/all",
+    }
     media_seed = [
         {
             "media_type": "photo",
@@ -460,6 +533,50 @@ async def seed_default_content() -> None:
             "caption": "Jamfest",
             "lang": None,
             "is_featured": True,
+        },
+        {
+            "media_type": "video",
+            "source": "vk",
+            "source_id": "-211531138_456239124",
+            "url": "https://vkvideo.ru/video-211531138_456239124",
+            "title": "D.E.R.F. - Schmerz (24.08.2025, Money Honey)",
+            "alt_text": "D.E.R.F. performing Schmerz at Money Honey",
+            "caption": "Money Honey, 24 August 2025. Filmed by Pavel Fominenko, mixed by Viktor Levchenko.",
+            "lang": "en",
+            "is_featured": False,
+        },
+        {
+            "media_type": "video",
+            "source": "vk",
+            "source_id": "-211531138_456239124",
+            "url": "https://vkvideo.ru/video-211531138_456239124",
+            "title": "D.E.R.F. - Schmerz (24.08.2025, Money Honey)",
+            "alt_text": "D.E.R.F. исполняют Schmerz в Money Honey",
+            "caption": "Money Honey, 24 августа 2025. Видеосъёмка — Павел Фоминенко, сведение — Виктор Левченко.",
+            "lang": "ru",
+            "is_featured": False,
+        },
+        {
+            "media_type": "video",
+            "source": "vk",
+            "source_id": "-211531138_456239119",
+            "url": "https://vkvideo.ru/video-211531138_456239119",
+            "title": "D.E.R.F. - Save Your Life (СПб, ГаражСарай, 13.07.2025)",
+            "alt_text": "D.E.R.F. performing Save Your Life at GarazhSaray",
+            "caption": "GarazhSaray, 13 July 2025. Mixed by Viktor Levchenko.",
+            "lang": "en",
+            "is_featured": False,
+        },
+        {
+            "media_type": "video",
+            "source": "vk",
+            "source_id": "-211531138_456239119",
+            "url": "https://vkvideo.ru/video-211531138_456239119",
+            "title": "D.E.R.F. - Save Your Life (СПб, ГаражСарай, 13.07.2025)",
+            "alt_text": "D.E.R.F. исполняют Save Your Life в ГаражСарае",
+            "caption": "ГаражСарай, 13 июля 2025. Сведение — Виктор Левченко.",
+            "lang": "ru",
+            "is_featured": False,
         },
     ]
     site_link_seed = [
@@ -488,20 +605,24 @@ async def seed_default_content() -> None:
                 session.add(release)
                 await session.commit()
                 await session.refresh(release)
-            tr_result = await session.exec(
-                select(ReleaseTranslation).where(
-                    ReleaseTranslation.release_id == release.id,
-                    ReleaseTranslation.lang == seed["lang"],
+            for lang, fields in seed["translations"].items():
+                tr_result = await session.exec(
+                    select(ReleaseTranslation).where(
+                        ReleaseTranslation.release_id == release.id,
+                        ReleaseTranslation.lang == lang,
+                    )
                 )
-            )
-            translation = tr_result.first()
-            if not translation:
-                translation = ReleaseTranslation(
-                    release_id=release.id,
-                    lang=seed["lang"],
-                    title=seed["title"],
-                    description=seed["description"],
-                )
+                translation = tr_result.first()
+                if not translation:
+                    translation = ReleaseTranslation(
+                        release_id=release.id,
+                        lang=lang,
+                        title=fields.get("title"),
+                        description=fields.get("description"),
+                    )
+                else:
+                    translation.title = fields.get("title") or translation.title
+                    translation.description = fields.get("description") or translation.description
                 session.add(translation)
                 await session.commit()
 
@@ -542,22 +663,33 @@ async def seed_default_content() -> None:
                 )
                 await session.commit()
 
-        for url, title, kind, source in press_seed:
-            result = await session.exec(select(PressItem).where(PressItem.url == url))
-            item = result.first()
-            if not item:
-                item = PressItem(url=url, title=title, kind=kind, source=source)
-                session.add(item)
-                await session.commit()
-                await session.refresh(item)
-            tr_result = await session.exec(
-                select(PressItemTranslation).where(PressItemTranslation.press_item_id == item.id, PressItemTranslation.lang == "en")
+        archive_rows = await session.exec(
+            select(PressItem).where(
+                (PressItem.kind == "video_archive") | (PressItem.url.in_(archive_press_urls))
             )
-            translation = tr_result.first()
-            if not translation:
-                translation = PressItemTranslation(press_item_id=item.id, lang="en", title=title)
-                session.add(translation)
-                await session.commit()
+        )
+        for archive in archive_rows.all():
+            translations = await session.exec(
+                select(PressItemTranslation).where(PressItemTranslation.press_item_id == archive.id)
+            )
+            for translation in translations.all():
+                await session.delete(translation)
+            await session.delete(archive)
+        await session.commit()
+
+        for seed in press_seed:
+            published_at = datetime.fromisoformat(seed["published_at"])
+            default_title = seed["translations"]["en"]["title"]
+            for lang, fields in seed["translations"].items():
+                await create_press_item(
+                    url=seed["url"],
+                    title=fields.get("title") or default_title,
+                    kind=seed["kind"],
+                    source=seed["source"],
+                    published_at=published_at,
+                    description=fields.get("description"),
+                    lang=lang,
+                )
 
         placeholder_rows = await session.exec(
             select(MediaItem).where(MediaItem.url == "/assets/logo-placeholder.svg")
@@ -567,16 +699,23 @@ async def seed_default_content() -> None:
         await session.commit()
 
         for seed in media_seed:
-            result = await session.exec(select(MediaItem).where(MediaItem.url == seed["url"]))
+            lang_match = MediaItem.lang.is_(None) if seed["lang"] is None else MediaItem.lang == seed["lang"]
+            result = await session.exec(select(MediaItem).where(MediaItem.url == seed["url"], lang_match))
             item = result.first()
             if not item:
                 session.add(MediaItem(**seed))
                 await session.commit()
-            elif not item.is_featured:
-                item.is_featured = True
-                item.lang = seed["lang"]
-                session.add(item)
-                await session.commit()
+                continue
+            item.media_type = seed["media_type"]
+            item.source = seed["source"]
+            item.source_id = seed.get("source_id")
+            item.thumbnail_url = seed.get("thumbnail_url")
+            item.title = seed["title"]
+            item.alt_text = seed["alt_text"]
+            item.caption = seed["caption"]
+            item.is_featured = seed["is_featured"]
+            session.add(item)
+            await session.commit()
 
         for seed in site_link_seed:
             result = await session.exec(select(SiteLink).where(SiteLink.key == seed["key"]))

@@ -3,7 +3,10 @@ jest.mock('next/router', () => ({
 }))
 
 jest.mock('next-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (key, options) => (key === 'press.kinds.interview' ? 'Interview' : options?.defaultValue || key),
+    i18n: { language: 'en' },
+  }),
 }))
 
 jest.mock('../context/SiteSettingsContext', () => ({
@@ -62,20 +65,43 @@ describe('pages data loading', () => {
     expect(fetchHomeContent).toHaveBeenCalled()
     expect(screen.getByText('Hero')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
+    expect(screen.getByText('about.body')).toBeInTheDocument()
+    expect(screen.getByText('about.alexey')).toBeInTheDocument()
+    expect(screen.getByText('about.stanislav')).toBeInTheDocument()
+    expect(screen.getByText('about.andrey')).toBeInTheDocument()
+    expect(screen.getByText('about.contactPerson')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'about.email' })).toHaveAttribute('href', 'mailto:about.email')
   })
 
   it('loads and renders music', async () => {
-    fetchReleases.mockResolvedValueOnce([{ id: 1, slug: 'x', title: 'Album' }])
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'x',
+      title: 'Hideout',
+      description: 'Recording, mixing, mastering, and distribution: Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio.',
+    }])
     render(<Music />)
     await waitFor(() => expect(fetchReleases).toHaveBeenCalled())
-    expect(screen.getByText('Album')).toBeInTheDocument()
+    expect(screen.getByText('Hideout')).toBeInTheDocument()
+    expect(screen.getByText(/Captain Drake recording studio/)).toBeInTheDocument()
   })
 
-  it('loads and renders press', async () => {
-    fetchPressItems.mockResolvedValueOnce([{ id: 1, title: 'Press', url: 'https://example.com', kind: 'article' }])
+  it('loads and renders press with a translated kind, source, and date', async () => {
+    fetchPressItems.mockResolvedValueOnce([{
+      id: 1,
+      title: 'There is room for everyone!',
+      url: 'http://www.heavymusic.ru/article/1009/',
+      kind: 'interview',
+      source: 'HeavyMusic.ru',
+      published_at: '2024-12-12T00:00:00',
+    }])
     render(<Press />)
     await waitFor(() => expect(fetchPressItems).toHaveBeenCalled())
-    expect(screen.getByText('Press')).toBeInTheDocument()
+    expect(screen.getByText('There is room for everyone!')).toBeInTheDocument()
+    expect(screen.getByText('Interview')).toBeInTheDocument()
+    expect(screen.getByText(/HeavyMusic.ru/)).toBeInTheDocument()
+    expect(screen.getByText(/December 12, 2024/)).toBeInTheDocument()
+    expect(screen.queryByText('interview')).not.toBeInTheDocument()
   })
 
   it('loads and renders shows', async () => {

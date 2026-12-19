@@ -48,7 +48,9 @@
     "loadMore": "Afficher plus",
     "tickets": "Billets",
     "source": "Source",
-    "home": "Retour à l'accueil"
+    "home": "Retour à l'accueil",
+    "closePlayer": "Fermer le lecteur",
+    "play": "Écouter"
   },
   "auth": {
     "title": "Compte",
@@ -62,7 +64,6 @@
     "registerFailed": "L'inscription a échoué. Essayez un autre identifiant.",
     "notAdmin": "Ce compte n'est pas un compte administrateur.",
     "vkLogin": "Se connecter avec VK",
-    "vkNotConfigured": "La connexion via VK n'est pas encore configurée.",
     "vkFailed": "La connexion via VK a échoué."
   },
   "forum": {
@@ -80,7 +81,14 @@
     "cancel": "Annuler",
     "edited": "Modifié",
     "editFailed": "Le message n'a pas pu être modifié.",
-    "unknownAuthor": "Membre"
+    "unknownAuthor": "Membre",
+    "startedBy": "Créée par {{name}}",
+    "lastActivity": "Dernière activité",
+    "replyCount": "{{count}} réponse",
+    "replyCount_plural": "{{count}} réponses",
+    "threadOpener": "Message d'ouverture",
+    "bandAccount": "Groupe",
+    "bandMember": "Membre du groupe"
   },
   "chat": {
     "placeholder": "Écrire un message",
@@ -155,7 +163,6 @@
     "lyricsTitle": "Paroles",
     "liveVideo": "VK Video",
     "playedLive": "Jouée en concert",
-    "recordingCredit": "Enregistré, mixé et masterisé avec Dasha Nikulina, Dmitry Prokopyev et le studio Captain Drake.",
     "languageSections": "{{primary}}, avec des passages en {{rest}} dans la même chanson",
     "languages": {
       "de": "allemand",

@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
+import SiteEmbed from '../components/SiteEmbed'
 import SongLyrics from '../components/SongLyrics'
+import { embedSrc } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
 import { formatSongLanguages } from '../lib/catalog'
@@ -42,7 +44,7 @@ export default function Music() {
     let cancelled = false
     setLoading(true)
     setFailed(false)
-    Promise.all([fetchReleases(lang), fetchSongs()])
+    Promise.all([fetchReleases(lang), fetchSongs(lang)])
       .then(([releaseData, songData]) => {
         if (cancelled) return
         setReleases(releaseData)
@@ -74,9 +76,11 @@ export default function Music() {
             <div className="text-xs text-zinc-500">{t('brand')}</div>
             <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('sections.music')}</h1>
           </div>
-          <a href={primaryRelease?.external_url || '/music'} target={primaryRelease?.external_url ? '_blank' : undefined} rel={primaryRelease?.external_url ? 'noreferrer' : undefined} className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-5 py-3 text-sm font-semibold text-white">
-            {t('actions.openRelease')}
-          </a>
+          {primaryRelease?.external_url ? (
+            <a href={primaryRelease.external_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-zinc-100 hover:border-white/20">
+              {t('actions.openRelease')}
+            </a>
+          ) : null}
         </div>
 
         <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -88,9 +92,14 @@ export default function Music() {
               <div className="p-5">
                 <h2 className="text-2xl font-semibold text-white">{release.title || t('empty.releases')}</h2>
                 {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatDate(release.release_date, i18n.language || lang)}</p> : null}
+                {embedSrc(release.playback_url) ? (
+                  <div className="mt-5">
+                    <SiteEmbed url={release.playback_url} title={release.title || t('sections.music')} />
+                  </div>
+                ) : null}
                 <div className="mt-5 flex flex-wrap gap-3">
                   {release.external_url ? (
-                    <a href={release.external_url} target="_blank" rel="noreferrer" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
+                    <a href={release.external_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
                       {t('actions.openRelease')}
                     </a>
                   ) : null}
@@ -132,14 +141,19 @@ export default function Music() {
                       </p>
                       {song.is_live ? <p className="mt-2 text-sm text-zinc-500">{t('music.playedLive')}</p> : null}
                       {song.duration ? <p className="mt-2 text-sm text-zinc-500">{t('music.duration')}: {song.duration}</p> : null}
-                      {song.recording_credit ? <p className="mt-3 text-xs leading-5 text-zinc-500">{t('music.recordingCredit')}</p> : null}
+                      {song.recording_credit ? <p className="mt-3 text-xs leading-5 text-zinc-500">{song.recording_credit}</p> : null}
                     </div>
-                    {song.is_live && song.source_url ? (
+                    {song.source_url ? (
                       <a href={song.source_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
-                        {t('music.liveVideo')}
+                        {song.is_live ? t('music.liveVideo') : t('actions.source')}
                       </a>
                     ) : null}
                   </div>
+                  {embedSrc(song.playback_url) ? (
+                    <div className="mt-5">
+                      <SiteEmbed url={song.playback_url} title={song.title} />
+                    </div>
+                  ) : null}
                   {song.lyrics ? (
                     <div className="mt-5">
                       <h4 className="text-xs uppercase tracking-[0.18em] text-zinc-500">{t('music.lyricsTitle')}</h4>

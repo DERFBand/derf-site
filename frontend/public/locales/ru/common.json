@@ -49,7 +49,9 @@
     "loadMore": "Показать ещё",
     "tickets": "Билеты",
     "source": "Источник",
-    "home": "На главную"
+    "home": "На главную",
+    "closePlayer": "Закрыть плеер",
+    "play": "Слушать"
   },
   "auth": {
     "title": "Аккаунт",
@@ -63,7 +65,6 @@
     "registerFailed": "Зарегистрироваться не удалось. Попробуйте другой логин.",
     "notAdmin": "Эта учётная запись не является администратором.",
     "vkLogin": "Войти через VK",
-    "vkNotConfigured": "Вход через VK пока не настроен.",
     "vkFailed": "Войти через VK не удалось."
   },
   "forum": {
@@ -81,7 +82,15 @@
     "cancel": "Отмена",
     "edited": "Изменено",
     "editFailed": "Сообщение изменить не удалось.",
-    "unknownAuthor": "Участник"
+    "unknownAuthor": "Участник",
+    "startedBy": "Автор: {{name}}",
+    "lastActivity": "Последнее сообщение",
+    "replyCount": "{{count}} ответ",
+    "replyCount_plural_2": "{{count}} ответа",
+    "replyCount_plural_5": "{{count}} ответов",
+    "threadOpener": "Первое сообщение",
+    "bandAccount": "Группа",
+    "bandMember": "Участник группы"
   },
   "chat": {
     "placeholder": "Напишите сообщение",
@@ -156,7 +165,6 @@
     "lyricsTitle": "Текст песни",
     "liveVideo": "VK Видео",
     "playedLive": "Исполнялась вживую",
-    "recordingCredit": "Запись, сведение и мастеринг — Даша Никулина, Дмитрий Прокопьев и Студия звукозаписи Captain Drake.",
     "languageSections": "{{primary}}, в той же песне есть фрагменты: {{rest}}",
     "languages": {
       "de": "Немецкий",

@@ -37,6 +37,8 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
     assert str(vollstandig["release_date"]).startswith("2025-08-15")
     assert str(hideout["release_date"]).startswith("2024-02-02")
+    assert vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
     assert releases[0]["title"] == "Vollständig"
     assert releases[0]["slug"] == "UXd3W"
 
@@ -144,7 +146,10 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
     assert by_title["Schmerz"]["language"] == "de,fr,en,ru"
     assert by_title["Vollständig"]["duration"] == "3:50"
     assert by_title["Hideout"]["duration"] == "3:51"
-    assert "Captain Drake" in by_title["Vollständig"]["recording_credit"]
+    vollstandig_credit = by_title["Vollständig"]["recording_credit"]
+    assert "Captain Drake" in vollstandig_credit
+    assert "Captain Drake recording studio" in vollstandig_credit
+    assert "Студия" not in vollstandig_credit
     assert by_title["Ловец"]["language"] == "ru"
     assert by_title["The Flood"]["language"] == "en"
     assert by_title["Ловец"]["is_live"] is True
@@ -168,9 +173,14 @@ def test_song_catalogue_lists_published_titles_with_lyrics(client):
         "Vollständig": "Ich führe dich wie der Rattenfänger,",
         "You": "The Sun",
     }
+    hideout = by_title["Hideout"]
+    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
+
     for song in songs:
         assert "lyrics" in song
         assert song["source_url"]
+        assert song["playback_url"]
         if song["is_live"]:
             assert song["source_url"] == "https://vkvideo.ru/@derfmusic/all"
             assert not song["lyrics"]
@@ -202,6 +212,35 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert "/assets/bg-hero.jpg" in urls
         assert "/assets/logo-placeholder.svg" not in urls
         assert any(item["is_featured"] for item in payload)
+
+
+def test_featured_media_is_a_gallery_concert_photo_not_the_hero_file(client):
+    english = client.get("/api/v1/media/list", params={"lang": "en", "featured_only": True})
+    german = client.get("/api/v1/media/list", params={"lang": "de", "featured_only": True})
+    french = client.get("/api/v1/media/list", params={"lang": "fr", "featured_only": True})
+    home_en = client.get("/api/v1/content/home", params={"lang": "en"})
+    assert english.status_code == 200
+    assert german.status_code == 200
+    assert french.status_code == 200
+    assert home_en.status_code == 200
+
+    featured_en = english.json()
+    assert len(featured_en) == 1
+    card = featured_en[0]
+    assert card["url"] == "/assets/gallery/photos/457239447.jpg"
+    assert card["source_id"] != "bg-hero"
+    assert card["title"] == "D.E.R.F. at JamFest, 26 October 2025"
+    assert card["album_title"] == "D.E.R.F. на JamFest 2025-10-26"
+    assert german.json()[0]["title"] == "D.E.R.F. beim JamFest, 26. Oktober 2025"
+    assert french.json()[0]["title"] == "D.E.R.F. au JamFest, 26 octobre 2025"
+
+    home_featured = home_en.json()["featured_media"]
+    assert len(home_featured) == 1
+    assert home_featured[0]["url"] == card["url"]
+
+    all_english = client.get("/api/v1/media/list", params={"lang": "en"}).json()
+    not_featured = next(item for item in all_english if item["url"] == "/assets/bg-hero.jpg")
+    assert not_featured["is_featured"] is False
 
 
 def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
@@ -787,6 +826,34 @@ def test_seed_fills_missing_press_language_and_drops_video_archives(client):
     asyncio.run(seed_default_content())
     again = client.get("/api/v1/content/press", params={"lang": "en"}).json()
     assert len(again) == before
+
+
+def test_studio_songs_carry_public_recording_credits(client):
+    english_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "en"}).json()
+    }
+    russian_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "ru"}).json()
+    }
+    german_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "de"}).json()
+    }
+    french_songs = {
+        item["slug"]: item
+        for item in client.get("/api/v1/content/songs", params={"lang": "fr"}).json()
+    }
+    assert "Captain Drake recording studio" in english_songs["hideout"]["recording_credit"]
+    assert "Студия" not in english_songs["vollstandig"]["recording_credit"]
+    assert "Даша Никулина" in russian_songs["hideout"]["recording_credit"]
+    assert "Студия звукозаписи" in russian_songs["vollstandig"]["recording_credit"]
+    assert "Dasha Nikulina" not in russian_songs["hideout"]["recording_credit"]
+    assert "Tonstudio Captain Drake" in german_songs["hideout"]["recording_credit"]
+    assert "Студия" not in german_songs["vollstandig"]["recording_credit"]
+    assert "le studio Captain Drake" in french_songs["hideout"]["recording_credit"]
+    assert "Студия" not in french_songs["vollstandig"]["recording_credit"]
 
 
 def test_releases_carry_public_credits(client):

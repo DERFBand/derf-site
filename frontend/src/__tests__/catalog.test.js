@@ -84,14 +84,6 @@ describe('locale dictionaries', () => {
     expect(read('ru').about.contactPerson).toBe('Мария Назарова')
   })
 
-  it.each(locales)('writes the %s studio credit in that language', (locale) => {
-    const dictionary = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
-    )
-    expect(dictionary.music.recordingCredit).toMatch(/Captain Drake/)
-    expect(dictionary.music.recordingCredit.includes('Студия')).toBe(locale === 'ru')
-  })
-
   it('keeps the Russian copy defects named in the language issues', () => {
     const dictionary = JSON.parse(
       fs.readFileSync(path.join(__dirname, '../../public/locales/ru/common.json'), 'utf8'),

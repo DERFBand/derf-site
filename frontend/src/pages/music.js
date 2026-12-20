@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import PageHead from '../components/PageHead'
 import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
@@ -12,21 +13,11 @@ import { formatSongLanguages } from '../lib/catalog'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
+import { authorLabel } from '../lib/songAuthors'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
 const EMPTY_RELEASES = []
 const EMPTY_SONGS = []
-
-const AUTHOR_KEYS = {
-  'Alexey Dobrov': 'music.authors.alexeyDobrov',
-  'Andrey Filippov': 'music.authors.andreyFilippov',
-}
-
-function authorLabel(author, t) {
-  if (!author) return null
-  const key = AUTHOR_KEYS[author]
-  return key ? t(key) : author
-}
 
 async function fetchMusicCatalog(lang) {
   const [releases, songs] = await Promise.all([fetchReleases(lang), fetchSongs(lang)])
@@ -55,7 +46,13 @@ export default function Music({
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('sections.music'), siteName)} />
+      <PageHead
+        title={buildPageTitle(t('sections.music'), siteName)}
+        description={t('meta.pages.music')}
+        locale={i18n.language}
+        defaultLocale={DEFAULT_LOCALE}
+        path="/music"
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -85,6 +82,11 @@ export default function Music({
                   </div>
                 ) : null}
                 <div className="mt-5 flex flex-wrap gap-3">
+                  {(release.streaming_links || []).map((link) => (
+                    <a key={link.service} href={link.url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
+                      {t(`music.services.${link.service}`)}
+                    </a>
+                  ))}
                   {release.external_url ? (
                     <a href={release.external_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
                       {t('actions.openRelease')}
@@ -122,7 +124,14 @@ export default function Music({
                 <div className="p-5">
                   <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div>
-                      <h3 className="text-2xl font-semibold text-white">{song.title}</h3>
+                      <h3 className="text-2xl font-semibold text-white">
+                        <Link
+                          href={`/music/${song.slug}`}
+                          className="text-white transition hover:text-red-300"
+                        >
+                          {song.title}
+                        </Link>
+                      </h3>
                       <p className="mt-2 text-sm text-zinc-400">
                         {[language, author, song.year_label].filter(Boolean).join(' · ')}
                       </p>

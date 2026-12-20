@@ -24,6 +24,7 @@ export default function SocialMeta({
   return (
     <>
       <link rel="canonical" href={canonicalUrl} />
+      <meta name="description" content={metaDescription} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={siteName} />
       <meta property="og:title" content={title} />

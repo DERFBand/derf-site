@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import List, Optional
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -15,6 +16,9 @@ class Release(SQLModel, table=True):
     translations: list["ReleaseTranslation"] = Relationship(
         back_populates="release"
     )
+    streaming_links: list["ReleaseStreamingLink"] = Relationship(
+        back_populates="release"
+    )
 
 
 class ReleaseTranslation(SQLModel, table=True):
@@ -24,6 +28,19 @@ class ReleaseTranslation(SQLModel, table=True):
     title: Optional[str] = None
     description: Optional[str] = None
     release: Optional[Release] = Relationship(back_populates="translations")
+
+
+class ReleaseStreamingLink(SQLModel, table=True):
+    """One published streaming service URL for a studio single."""
+
+    __table_args__ = (UniqueConstraint("release_id", "service"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    release_id: int = Field(foreign_key="release.id", index=True)
+    service: str = Field(index=True)
+    url: str
+    sort_order: int = Field(default=0, index=True)
+    release: Optional[Release] = Relationship(back_populates="streaming_links")
 
 
 class Song(SQLModel, table=True):

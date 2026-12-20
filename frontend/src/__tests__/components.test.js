@@ -21,6 +21,7 @@ import EventCard from '../components/EventCard'
 import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
+import ReleaseCover from '../components/ReleaseCover'
 import { useAuth } from '../context/AuthContext'
 
 describe('components', () => {
@@ -323,5 +324,21 @@ describe('components', () => {
     rerender(<Header />)
     expect(screen.queryByRole('link', { name: 'nav.login' })).not.toBeInTheDocument()
     expect(screen.getByText('actions.logout')).toBeInTheDocument()
+  })
+
+  it('shows a release cover in a square frame without cropping', () => {
+    render(<ReleaseCover src="https://example.com/hideout-cover.jpg" alt="Hideout" />)
+    const cover = screen.getByRole('img', { name: 'Hideout' })
+    expect(cover).toHaveAttribute('src', 'https://example.com/hideout-cover.jpg')
+    expect(cover).toHaveClass('object-contain')
+    expect(cover).not.toHaveClass('object-cover')
+    expect(cover.parentElement).toHaveClass('aspect-square')
+    expect(cover.parentElement).not.toHaveClass('aspect-[16/10]')
+  })
+
+  it('keeps the square release frame when the cover URL is missing', () => {
+    const { container } = render(<ReleaseCover alt="Hideout" />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(container.firstChild).toHaveClass('aspect-square')
   })
 })

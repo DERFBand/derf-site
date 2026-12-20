@@ -82,6 +82,7 @@ describe('homepage layout', () => {
     const image = screen.getByRole('img', { name: 'Jamfest' })
     expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
     expect(image.closest('a')).toBeNull()
+    expect(image).toHaveClass('object-cover')
     expect(image.parentElement).toHaveClass('aspect-[16/10]')
     const heading = screen.getByRole('heading', { name: 'Jamfest' })
     expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -134,7 +135,12 @@ describe('homepage layout', () => {
     render(<Home />)
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
-    expect(screen.getByRole('img', { name: 'Hideout' })).toHaveAttribute('src', 'https://example.com/hideout-cover.jpg')
+    const cover = screen.getByRole('img', { name: 'Hideout' })
+    expect(cover).toHaveAttribute('src', 'https://example.com/hideout-cover.jpg')
+    expect(cover).toHaveClass('object-contain')
+    expect(cover).not.toHaveClass('object-cover')
+    expect(cover.parentElement).toHaveClass('aspect-square')
+    expect(cover.parentElement).not.toHaveClass('aspect-[16/10]')
   })
 
   it('shows a song image in the homepage song list when image_url is present', async () => {

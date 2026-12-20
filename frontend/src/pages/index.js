@@ -7,6 +7,7 @@ import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
 import JsonLd from '../components/JsonLd'
 import PageHead from '../components/PageHead'
+import ReleaseCover from '../components/ReleaseCover'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
@@ -120,9 +121,7 @@ export default function Home({
         <div className="grid gap-5 lg:grid-cols-3">
           <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
             {latestRelease?.cover_url ? (
-              <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
-                <img src={latestRelease.cover_url} alt={latestRelease.title || t('sections.latestRelease')} className="h-full w-full object-cover" />
-              </div>
+              <ReleaseCover src={latestRelease.cover_url} alt={latestRelease.title || t('sections.latestRelease')} />
             ) : null}
             <div className="p-6">
               <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>

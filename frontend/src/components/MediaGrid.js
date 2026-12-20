@@ -8,16 +8,16 @@ import SiteEmbed from './SiteEmbed'
 
 function MediaThumbnail({ src, title, badge, showPlay }) {
   return (
-    <div className="relative aspect-[4/3] overflow-hidden bg-black">
+    <div className="relative overflow-hidden bg-black">
       {src ? (
         <img
           src={src}
           alt={title}
           loading="lazy"
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+          className="h-auto w-full"
         />
       ) : (
-        <div className="flex h-full w-full items-end bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-4">
+        <div className="flex aspect-[4/3] w-full items-end bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-4">
           <div className="text-sm font-semibold text-white">{title}</div>
         </div>
       )}

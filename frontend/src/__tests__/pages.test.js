@@ -121,6 +121,14 @@ describe('pages data loading', () => {
       cover_url: 'https://example.com/cover.jpg',
       release_date: '2025-08-15T00:00:00',
       external_url: 'https://band.link/UXd3W',
+      streaming_links: [
+        { service: 'spotify', url: 'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl' },
+        { service: 'yandex', url: 'https://music.yandex.ru/album/37870959' },
+        { service: 'vk', url: 'https://music.vk.com/link/VVDuG' },
+        { service: 'apple', url: 'https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509' },
+        { service: 'deezer', url: 'https://www.deezer.com/album/806683471' },
+        { service: 'kion', url: 'https://music.mts.ru/album/37870959' },
+      ],
       description: 'Recording, mixing, mastering, and distribution: Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio.',
     }])
     fetchSongs.mockResolvedValueOnce([
@@ -159,6 +167,31 @@ describe('pages data loading', () => {
     openReleaseLinks.forEach((link) => {
       expect(link).toHaveAttribute('href', 'https://band.link/UXd3W')
     })
+    expect(screen.getByRole('link', { name: 'music.services.spotify' })).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl',
+    )
+    expect(screen.getByRole('link', { name: 'music.services.yandex' })).toHaveAttribute(
+      'href',
+      'https://music.yandex.ru/album/37870959',
+    )
+    expect(screen.getByRole('link', { name: 'music.services.vk' })).toHaveAttribute(
+      'href',
+      'https://music.vk.com/link/VVDuG',
+    )
+    expect(screen.getByRole('link', { name: 'music.services.apple' })).toHaveAttribute(
+      'href',
+      'https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509',
+    )
+    expect(screen.getByRole('link', { name: 'music.services.deezer' })).toHaveAttribute(
+      'href',
+      'https://www.deezer.com/album/806683471',
+    )
+    expect(screen.getByRole('link', { name: 'music.services.kion' })).toHaveAttribute(
+      'href',
+      'https://music.mts.ru/album/37870959',
+    )
+    expect(screen.queryByRole('link', { name: 'music.services.zvuk' })).not.toBeInTheDocument()
     const studioCredits = screen.getAllByText(/Captain Drake recording studio/)
     expect(studioCredits).toHaveLength(2)
     expect(studioCredits.every((node) => node.className.includes('text-xs'))).toBe(true)
@@ -191,6 +224,35 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('img', { name: 'sections.music' })).toBeInTheDocument())
     expect(screen.queryByText('empty.releases')).not.toBeInTheDocument()
     expect(screen.queryByText('English only title')).not.toBeInTheDocument()
+  })
+
+  it('names Hideout streaming services including Zvuk and keeps the Band.link smart link', async () => {
+    fetchReleases.mockResolvedValueOnce([{
+      id: 2,
+      slug: 'SJMpv',
+      title: 'Hideout',
+      cover_url: 'https://example.com/hideout-cover.jpg',
+      external_url: 'https://band.link/SJMpv',
+      streaming_links: [
+        { service: 'spotify', url: 'https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y' },
+        { service: 'zvuk', url: 'https://zvuk.com/release/39699247' },
+      ],
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'music.services.spotify' })).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y',
+    )
+    expect(screen.getByRole('link', { name: 'music.services.zvuk' })).toHaveAttribute(
+      'href',
+      'https://zvuk.com/release/39699247',
+    )
+    expect(screen.queryByRole('link', { name: 'music.services.kion' })).not.toBeInTheDocument()
+    screen.getAllByRole('link', { name: 'actions.openRelease' }).forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://band.link/SJMpv')
+    })
   })
 
   it('omits Open release when the headline release has no Band.link URL', async () => {

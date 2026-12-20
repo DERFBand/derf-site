@@ -47,6 +47,11 @@ class ReleaseCreate(BaseModel):
     sort_order: int = 0
 
 
+class ReleaseStreamingLinkRead(BaseModel):
+    service: str
+    url: str
+
+
 class ReleaseRead(BaseModel):
     id: int
     slug: str
@@ -57,6 +62,7 @@ class ReleaseRead(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
     sort_order: int = 0
+    streaming_links: list[ReleaseStreamingLinkRead] = []
 
 
 class SongRead(BaseModel):

@@ -29,6 +29,7 @@
     "press": "Press",
     "forum": "Forum",
     "chat": "Live chat",
+    "songs": "Songs",
     "upcomingShows": "Upcoming shows",
     "pastShows": "Past shows",
     "threads": "Threads",
@@ -179,6 +180,15 @@
     "authors": {
       "alexeyDobrov": "Alexey Dobrov",
       "andreyFilippov": "Andrey Filippov"
+    },
+    "services": {
+      "spotify": "Spotify",
+      "yandex": "Yandex Music",
+      "vk": "VK Music",
+      "apple": "Apple Music",
+      "deezer": "Deezer",
+      "kion": "KION",
+      "zvuk": "Zvuk"
     }
   },
   "filters": {
@@ -209,6 +219,7 @@
   "meta": {
     "suffix": "Official",
     "description": "D.E.R.F. official band website",
+    "homeTitle": "D.E.R.F. — Official site of the Saint Petersburg metal band (DERF)",
     "pages": {
       "home": "D.E.R.F. (DERF) — heavy rock band from Saint Petersburg. Songs in Deutsch, English, Русский and Français: classic heavy metal, doom, thrash, industrial and gothic.",
       "music": "Releases and songs by D.E.R.F. — heavy rock and metal from Saint Petersburg, in four languages.",

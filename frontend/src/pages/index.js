@@ -11,7 +11,6 @@ import PageHead from '../components/PageHead'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
-import { useSiteSettings } from '../context/SiteSettingsContext'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
@@ -25,7 +24,6 @@ import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
-import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
 import { fetchSiteLinksOnServer } from '../lib/serverFetch'
 import { buildMusicGroupJsonLd, sameAsFromSiteLinks } from '../lib/structuredData'
@@ -59,7 +57,6 @@ export default function Home({
   catalogFailed = false,
 }) {
   const { t, i18n } = useTranslation('common')
-  const { siteName } = useSiteSettings()
   const { value: home, loading: homeLoading, failed: homeFailed } = useLocalizedCatalog({
     staticLang,
     initialValue: initialHome,
@@ -88,7 +85,7 @@ export default function Home({
   return (
     <>
       <PageHead
-        title={buildPageTitle(t('brand'), siteName)}
+        title={t('meta.homeTitle')}
         description={t('meta.pages.home')}
         image={heroBackground}
       />

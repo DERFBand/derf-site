@@ -15,7 +15,10 @@ jest.mock('next/router', () => ({
 }))
 
 jest.mock('next-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (key, options) => (options?.count === undefined ? key : `${key}:${options.count}`),
+    i18n: { language: 'en' },
+  }),
 }))
 
 jest.mock('../context/SiteSettingsContext', () => ({
@@ -151,6 +154,7 @@ describe('community pages', () => {
     expect(screen.getByRole('link', { name: /General/ })).toHaveAttribute('href', '/forum/7')
     expect(screen.getByText('How we record metal at home.')).toBeInTheDocument()
     expect(screen.getByText('forum.startedBy')).toBeInTheDocument()
+    expect(screen.getByText('forum.replyCount:2')).toBeInTheDocument()
   })
 
   it('creates a thread when signed in', async () => {

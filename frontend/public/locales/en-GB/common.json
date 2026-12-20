@@ -85,8 +85,8 @@
     "unknownAuthor": "Member",
     "startedBy": "Started by {{name}}",
     "lastActivity": "Last activity",
-    "replyCount": "{{count}} reply",
-    "replyCount_plural": "{{count}} replies",
+    "replyCount_one": "{{count}} reply",
+    "replyCount_other": "{{count}} replies",
     "threadOpener": "Opening post",
     "bandAccount": "Band",
     "bandMember": "Band member"

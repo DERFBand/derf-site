@@ -352,8 +352,8 @@ def test_links_endpoint_returns_seeded_links(client):
         ("en", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
         ("en-GB", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
         ("ru", "Яндекс Музыка", "VK Музыка", "VK Видео", "Звук", "Band.link: Hideout"),
-        ("de", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
-        ("fr", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("de", "Yandex Musik", "VK Musik", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("fr", "Yandex Musique", "VK Musique", "VK Vidéo", "Zvuk", "Band.link: Hideout"),
     ],
 )
 def test_links_endpoint_localizes_labels(

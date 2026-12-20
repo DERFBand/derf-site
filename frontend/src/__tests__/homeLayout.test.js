@@ -117,6 +117,48 @@ describe('homepage layout', () => {
     expect(screen.getByText('19 December 2026 at 19:00')).toBeInTheDocument()
   })
 
+  it('embeds the latest release Spotify player in the release card', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: {
+        id: 1,
+        title: 'Vollständig',
+        playback_url: 'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
+      },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    const frame = await screen.findByTitle('Vollständig')
+    expect(frame.tagName).toBe('IFRAME')
+    expect(frame).toHaveAttribute(
+      'src',
+      'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
+    )
+    expect(frame).toHaveClass('w-full')
+    expect(frame.closest('article')).not.toBeNull()
+  })
+
+  it('does not embed a player when the latest release has no playback URL', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
+    expect(document.querySelector('iframe')).toBeNull()
+  })
+
   it('shows the latest release cover when cover_url is present', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: {

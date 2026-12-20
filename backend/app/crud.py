@@ -68,6 +68,28 @@ RELEASE_STREAMING_URLS = {
     },
 }
 
+STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
+
+RELEASE_STREAMING_URLS = {
+    "UXd3W": {
+        "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
+        "yandex": "https://music.yandex.ru/album/37870959",
+        "vk": "https://music.vk.com/link/VVDuG",
+        "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
+        "deezer": "https://www.deezer.com/album/806683471",
+        "kion": "https://music.mts.ru/album/37870959",
+    },
+    "SJMpv": {
+        "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
+        "yandex": "https://music.yandex.ru/album/37503087",
+        "vk": "https://music.vk.com/link/VNhvF",
+        "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
+        "deezer": "https://www.deezer.com/album/791613791",
+        "kion": "https://music.mts.ru/album/37503087",
+        "zvuk": "https://zvuk.com/release/39699247",
+    },
+}
+
 SONG_RELEASE_PLAYBACK = {
     "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
     "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],

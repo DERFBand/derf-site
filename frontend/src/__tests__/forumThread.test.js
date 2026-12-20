@@ -74,6 +74,8 @@ describe('forum thread page', () => {
     expect(screen.getByText('Hello forum')).toBeInTheDocument()
     expect(screen.queryByText('empty.posts')).not.toBeInTheDocument()
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
+    expect(fetchThread).not.toHaveBeenCalled()
+    expect(fetchThreadPosts).not.toHaveBeenCalled()
   })
 
   it('keeps the forum list title until a thread is known', () => {

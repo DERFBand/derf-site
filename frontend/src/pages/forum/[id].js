@@ -49,10 +49,11 @@ export default function ForumThread({ thread: loadedThread = null, posts: loaded
 
   useEffect(() => {
     if (!router.isReady || !threadId) return
-    let cancelled = false
     setMissing(false)
     setThread(loadedThread)
     setPosts(loadedPosts)
+    if (loadedThread) return undefined
+    let cancelled = false
     Promise.all([fetchThread(threadId), fetchThreadPosts(threadId)])
       .then(([threadData, postData]) => {
         if (cancelled) return
@@ -68,7 +69,7 @@ export default function ForumThread({ thread: loadedThread = null, posts: loaded
         console.error(loadError)
       })
     return () => { cancelled = true }
-  }, [router.isReady, threadId])
+  }, [router.isReady, threadId, loadedThread, loadedPosts])
 
   const submit = async (event) => {
     event.preventDefault()

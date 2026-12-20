@@ -129,6 +129,7 @@ describe('pages data loading', () => {
         { service: 'deezer', url: 'https://www.deezer.com/album/806683471' },
         { service: 'kion', url: 'https://music.mts.ru/album/37870959' },
       ],
+      unavailable_services: ['zvuk'],
       description: 'Recording, mixing, mastering, and distribution: Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio.',
     }])
     fetchSongs.mockResolvedValueOnce([
@@ -197,6 +198,7 @@ describe('pages data loading', () => {
       'https://music.mts.ru/album/37870959',
     )
     expect(screen.queryByRole('link', { name: 'music.services.zvuk' })).not.toBeInTheDocument()
+    expect(screen.getByText('music.notOnService')).toBeInTheDocument()
     const studioCredits = screen.getAllByText(/Captain Drake recording studio/)
     expect(studioCredits).toHaveLength(2)
     expect(studioCredits.every((node) => node.className.includes('text-xs'))).toBe(true)
@@ -304,6 +306,7 @@ describe('pages data loading', () => {
         { service: 'spotify', url: 'https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y' },
         { service: 'zvuk', url: 'https://zvuk.com/release/39699247' },
       ],
+      unavailable_services: [],
     }])
     fetchSongs.mockResolvedValueOnce([])
     render(<Music />)
@@ -317,9 +320,46 @@ describe('pages data loading', () => {
       'https://zvuk.com/release/39699247',
     )
     expect(screen.queryByRole('link', { name: 'music.services.kion' })).not.toBeInTheDocument()
+    expect(screen.queryByText('music.notOnService')).not.toBeInTheDocument()
     screen.getAllByRole('link', { name: 'actions.openRelease' }).forEach((link) => {
       expect(link).toHaveAttribute('href', 'https://band.link/SJMpv')
     })
+  })
+
+  it('states that Vollständig is not on Zvuk and still links Hideout to Zvuk', async () => {
+    fetchReleases.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'UXd3W',
+        title: 'Vollständig',
+        streaming_links: [
+          { service: 'spotify', url: 'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl' },
+        ],
+        unavailable_services: ['zvuk'],
+      },
+      {
+        id: 2,
+        slug: 'SJMpv',
+        title: 'Hideout',
+        streaming_links: [
+          { service: 'spotify', url: 'https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y' },
+          { service: 'zvuk', url: 'https://zvuk.com/release/39699247' },
+        ],
+        unavailable_services: [],
+      },
+    ])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    const vollstandigCard = screen.getByRole('heading', { name: 'Vollständig' }).closest('article')
+    const hideoutCard = screen.getByRole('heading', { name: 'Hideout' }).closest('article')
+    expect(vollstandigCard).toHaveTextContent('music.notOnService')
+    expect(vollstandigCard.querySelector('a[href="https://zvuk.com/release/39699247"]')).toBeNull()
+    expect(hideoutCard).not.toHaveTextContent('music.notOnService')
+    expect(hideoutCard.querySelector('a[href="https://zvuk.com/release/39699247"]')).toHaveAttribute(
+      'href',
+      'https://zvuk.com/release/39699247',
+    )
   })
 
   it('omits Open release when the headline release has no Band.link URL', async () => {

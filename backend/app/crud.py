@@ -111,6 +111,12 @@ def _streaming_links_payload(links: Iterable) -> List[dict]:
     return [{"service": item.service, "url": item.url} for item in ordered]
 
 
+def _unavailable_streaming_services(links: Iterable) -> List[str]:
+    """Return catalogue services that this single has no published URL for."""
+    published = {item.service for item in links}
+    return [service for service in STREAMING_SERVICES if service not in published]
+
+
 async def _store_release_streaming_links(session, release: Release, urls_by_service: dict) -> None:
     """Write the published streaming URLs for one seeded single.
 
@@ -416,6 +422,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "title": getattr(translation, "title", None),
                     "description": getattr(translation, "description", None),
                     "streaming_links": _streaming_links_payload(release.streaming_links),
+                    "unavailable_services": _unavailable_streaming_services(release.streaming_links),
                 }
             )
         return items

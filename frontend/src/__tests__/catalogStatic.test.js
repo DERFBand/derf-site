@@ -100,6 +100,32 @@ describe('catalog static HTML', () => {
     expect(screen.queryByText('status.loading')).not.toBeInTheDocument()
   })
 
+  it('states a missing streaming service from static catalogue data', () => {
+    render(
+      <Music
+        initialReleases={[
+          {
+            id: 1,
+            title: 'Vollständig',
+            streaming_links: [
+              { service: 'spotify', url: 'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl' },
+            ],
+            unavailable_services: ['zvuk'],
+          },
+        ]}
+        initialSongs={[]}
+        catalogLang="en"
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'music.services.spotify' })).toHaveAttribute(
+      'href',
+      'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl',
+    )
+    expect(screen.getByText('music.notOnService')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'music.services.zvuk' })).not.toBeInTheDocument()
+    expect(screen.queryByText('status.loading')).not.toBeInTheDocument()
+  })
+
   it('renders song-card players from static catalogue data', () => {
     render(
       <Music

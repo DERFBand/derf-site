@@ -63,6 +63,7 @@ class ReleaseRead(BaseModel):
     description: Optional[str] = None
     sort_order: int = 0
     streaming_links: list[ReleaseStreamingLinkRead] = []
+    unavailable_services: list[str] = []
 
 
 class SongRead(BaseModel):

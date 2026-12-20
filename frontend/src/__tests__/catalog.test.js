@@ -140,6 +140,7 @@ describe('locale dictionaries', () => {
     expect(dictionary.music.services.vk).toBeTruthy()
     expect(dictionary.music.services.kion).toBeTruthy()
     expect(dictionary.music.services.zvuk).toBeTruthy()
+    expect(dictionary.music.notOnService).toContain('{{service}}')
   })
 
   it('names Yandex Music, VK Music, KION, and Zvuk in British English', () => {
@@ -148,6 +149,8 @@ describe('locale dictionaries', () => {
     expect(services.vk).toBe('VK Music')
     expect(services.kion).toBe('KION')
     expect(services.zvuk).toBe('Zvuk')
+    expect(read('en-GB').music.notOnService).toBe('Not on {{service}}')
+    expect(read('ru').music.notOnService).toBe('Нет на сервисе {{service}}')
   })
 
   it.each(locales)('ships a %s translated press kind for articles and interviews', (locale) => {

@@ -55,10 +55,11 @@ export default function Hero({ nextEvent, backgroundImage = HERO_PHOTO_URL, card
               <Link href={showHref} className="mt-3 block">
                 <h2 className="text-2xl font-semibold text-white">{nextEvent.title}</h2>
               </Link>
-              {showPlace || showDate ? (
+              {showPlace || showDate || nextEvent?.description ? (
                 <div className="mt-3 space-y-1 text-sm leading-6 text-zinc-400">
                   {showPlace ? <p>{showPlace}</p> : null}
                   {showDate ? <p>{showDate}</p> : null}
+                  {nextEvent?.description ? <p>{nextEvent.description}</p> : null}
                 </div>
               ) : null}
             </div>

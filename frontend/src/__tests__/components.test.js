@@ -15,6 +15,8 @@ jest.mock('../context/AuthContext', () => ({
   useAuth: jest.fn(),
 }))
 
+import fs from 'fs'
+import path from 'path'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import EventCard from '../components/EventCard'
@@ -22,6 +24,33 @@ import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
 import { useAuth } from '../context/AuthContext'
+import { HERO_CARD_PHOTO_URL } from '../lib/heroPhoto'
+
+function jpegPixelSize(filePath) {
+  const bytes = fs.readFileSync(filePath)
+  let offset = 2
+  while (offset + 8 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      break
+    }
+    const marker = bytes[offset + 1]
+    const length = bytes.readUInt16BE(offset + 2)
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return {
+        height: bytes.readUInt16BE(offset + 5),
+        width: bytes.readUInt16BE(offset + 7),
+      }
+    }
+    offset += 2 + length
+  }
+  throw new Error(`Could not read JPEG size from ${filePath}`)
+}
+
+function frameAspectRatio(frame) {
+  const match = frame.className.match(/aspect-\[(\d+)\/(\d+)\]/)
+  expect(match).toBeTruthy()
+  return Number(match[1]) / Number(match[2])
+}
 
 describe('components', () => {
   beforeEach(() => {
@@ -272,6 +301,16 @@ describe('components', () => {
     expect(card.querySelector('img')).toBeTruthy()
     expect(card).toHaveTextContent('sections.media')
     expect(card).toHaveTextContent('actions.allMedia')
+  })
+
+  it('keeps the landscape hero card photograph wide enough to show every musician', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} />)
+    const photo = screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')
+    const photoFile = path.join(__dirname, '../../public', HERO_CARD_PHOTO_URL)
+    const { width, height } = jpegPixelSize(photoFile)
+    expect(width).toBeGreaterThan(height)
+    expect(photo).toHaveClass('object-cover')
+    expect(frameAspectRatio(photo.parentElement)).toBeGreaterThanOrEqual(width / height - 0.01)
   })
 
   it('renders Header and switches to text logo on image error', () => {

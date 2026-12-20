@@ -87,7 +87,7 @@ export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_
             aria-label={t('actions.allMedia')}
             className="block rounded-[2rem] border border-white/10 bg-black/45 p-5 shadow-2xl shadow-black/50 backdrop-blur-xl transition hover:border-white/20 hover:bg-black/55"
           >
-            <div className="aspect-[3/4] overflow-hidden rounded-[1.5rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/0">
+            <div className="aspect-[3/2] overflow-hidden rounded-[1.5rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/0">
               <img src={cardUrl} alt={t('hero.photoAlt')} className="h-full w-full object-cover" />
             </div>
             <div className="mt-4 flex items-center justify-between text-sm text-zinc-300">

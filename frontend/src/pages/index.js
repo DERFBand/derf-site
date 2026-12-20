@@ -7,6 +7,7 @@ import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
 import JsonLd from '../components/JsonLd'
 import PageHead from '../components/PageHead'
+import PressPicture from '../components/PressPicture'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
@@ -262,9 +263,7 @@ export default function Home({
             <div className="mt-5 space-y-3">
               {(home?.press_items || []).slice(0, 4).map((item) => (
                 <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="flex gap-4 rounded-2xl border border-white/8 bg-black/20 p-4 transition hover:border-red-500/25 hover:bg-white/[0.04]">
-                  {item.image_url ? (
-                    <img src={item.image_url} alt={item.title || ''} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
-                  ) : null}
+                  <PressPicture imageUrl={item.image_url} title={item.title} layout="thumbnail" />
                   <div>
                     <div className="text-sm font-semibold text-white">{item.title || item.url}</div>
                     <div className="mt-1 text-xs text-zinc-500">

@@ -3,6 +3,7 @@ import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
+import PressPicture from '../components/PressPicture'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchPressItems } from '../lib/contentApi'
 import { buildCatalogStaticResult, loadPressItems } from '../lib/contentServer'
@@ -43,9 +44,7 @@ export default function Press({
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
           {(items || []).map((item) => (
             <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]">
-              {item.image_url ? (
-                <img src={item.image_url} alt={item.title || ''} className="aspect-[16/10] w-full object-cover" />
-              ) : null}
+              <PressPicture imageUrl={item.image_url} title={item.title} />
               <div className="p-6">
                 <div className="text-xs text-zinc-500">{pressKindLabel(t, item.kind)}</div>
                 <h2 className="mt-3 text-2xl font-semibold text-white">{item.title || item.url}</h2>

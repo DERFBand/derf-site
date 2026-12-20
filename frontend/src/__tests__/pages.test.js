@@ -308,7 +308,12 @@ describe('pages data loading', () => {
     }])
     render(<Press />)
     await waitFor(() => expect(screen.getByRole('img', { name: 'Press' })).toBeInTheDocument())
-    expect(screen.getByRole('img', { name: 'Press' })).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
+    const image = screen.getByRole('img', { name: 'Press' })
+    expect(image).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
+    expect(image).toHaveClass('h-auto')
+    expect(image).toHaveClass('w-full')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image).not.toHaveClass('aspect-[16/10]')
     expect(screen.getByText('Press')).toBeInTheDocument()
     expect(screen.getByText('press.kinds.article')).toBeInTheDocument()
     expect(screen.queryByText('article')).not.toBeInTheDocument()
@@ -316,6 +321,27 @@ describe('pages data loading', () => {
     expect(screen.getByText(/2025/)).toBeInTheDocument()
     expect(screen.getByText('Interview notes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
+  })
+
+  it('renders no press card image when image_url is missing', async () => {
+    fetchPressItems.mockResolvedValueOnce([{ id: 1, title: 'Press', url: 'https://example.com', kind: 'article' }])
+    render(<Press />)
+    await waitFor(() => expect(screen.getByText('Press')).toBeInTheDocument())
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('uses an empty alt when a press card picture has no title', async () => {
+    fetchPressItems.mockResolvedValueOnce([{
+      id: 1,
+      url: 'https://example.com',
+      kind: 'article',
+      image_url: '/assets/press/credits-post-1.jpg',
+    }])
+    render(<Press />)
+    await waitFor(() => expect(screen.getByRole('link', { name: /example.com/ })).toBeInTheDocument())
+    const image = screen.getByRole('link', { name: /example.com/ }).querySelector('img')
+    expect(image).toHaveAttribute('alt', '')
+    expect(image).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
   })
 
   it('renders an interview with a translated kind, a source, and a date', async () => {
@@ -356,9 +382,55 @@ describe('pages data loading', () => {
     fetchMediaList.mockResolvedValueOnce([])
     render(<Home />)
     await waitFor(() => expect(screen.getByRole('img', { name: 'Press' })).toBeInTheDocument())
-    expect(screen.getByRole('img', { name: 'Press' })).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
+    const image = screen.getByRole('img', { name: 'Press' })
+    expect(image).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
+    expect(image).toHaveClass('h-20')
+    expect(image).toHaveClass('w-auto')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image).not.toHaveClass('w-20')
     expect(screen.getByText('Press')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
+  })
+
+  it('renders no homepage press highlight image when image_url is missing', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Rel' },
+      next_event: null,
+      press_items: [{
+        id: 1,
+        title: 'Press',
+        url: 'https://example.com',
+        kind: 'article',
+        source: 'VK',
+      }],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    render(<Home />)
+    await waitFor(() => expect(screen.getByText('Press')).toBeInTheDocument())
+    expect(screen.queryByRole('img', { name: 'Press' })).not.toBeInTheDocument()
+  })
+
+  it('uses an empty alt when a homepage press picture has no title', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Rel' },
+      next_event: null,
+      press_items: [{
+        id: 1,
+        url: 'https://example.com',
+        kind: 'article',
+        source: 'VK',
+        image_url: '/assets/press/credits-post-1.jpg',
+      }],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    render(<Home />)
+    await waitFor(() => expect(screen.getByRole('link', { name: /example.com/ })).toBeInTheDocument())
+    const image = screen.getByRole('link', { name: /example.com/ }).querySelector('img')
+    expect(image).toHaveAttribute('alt', '')
+    expect(image).toHaveClass('object-contain')
   })
 
   it('loads and renders shows', async () => {

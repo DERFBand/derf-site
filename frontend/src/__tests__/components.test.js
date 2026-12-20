@@ -258,6 +258,18 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')).toHaveAttribute('src', '/assets/gallery/photos/457239530.jpg')
   })
 
+  it('fits the hero photograph to the full band on a narrow screen', () => {
+    const { container } = render(<Hero latestRelease={{ title: 'Rel' }} />)
+    const hero = container.querySelector('section')
+    expect(hero).toHaveClass('bg-[length:100%_auto]')
+    expect(hero).toHaveClass('bg-top')
+    expect(hero).toHaveClass('bg-no-repeat')
+    expect(hero).toHaveClass('md:bg-cover')
+    expect(hero).toHaveClass('md:bg-center')
+    expect(hero.getAttribute('style') || '').not.toMatch(/background-size:\s*cover/)
+    expect(hero.getAttribute('style') || '').not.toMatch(/background-position:\s*center/)
+  })
+
   it('gives the hero card photograph a translated alt that is not empty', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} />)
     const photo = screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')

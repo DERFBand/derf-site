@@ -1,9 +1,9 @@
-import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import PageHead from '../../components/PageHead'
 import SiteEmbed from '../../components/SiteEmbed'
 import SongLyrics from '../../components/SongLyrics'
 import SongPlayback from '../../components/SongPlayback'
@@ -11,26 +11,42 @@ import { playsAudioOnSite } from '../../lib/embedUrl'
 import { formatSongLanguages } from '../../lib/catalog'
 import { fetchSong } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
+import { buildSongMetaDescription } from '../../lib/pageMeta'
 import { buildPageTitle } from '../../lib/pageTitle'
 import { authorLabel } from '../../lib/songAuthors'
-import { isSongSlug } from '../../lib/songSlug'
+import { isSongSlug, songHref } from '../../lib/songSlug'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
 
 function SongDetails({ song, failed }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
+  const locale = router.locale || DEFAULT_LOCALE
+  const lang = catalogLang(locale)
   const language = song
     ? formatSongLanguages(song.language, t, dateLocale(i18n.language || lang))
     : ''
   const author = song ? authorLabel(song.author, t) : ''
+  const pageTitle = buildPageTitle(song?.title || t('sections.music'), siteName)
+  const description = song
+    ? buildSongMetaDescription(song, {
+        language,
+        author,
+        liveLabel: t('music.playedLive'),
+        durationLabel: t('music.duration'),
+      })
+    : t('meta.pages.music')
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(song?.title || t('sections.music'), siteName)}</title>
-      </Head>
+      <PageHead
+        title={pageTitle}
+        description={description}
+        image={song?.image_url || undefined}
+        path={songHref(song?.slug) || undefined}
+        locale={locale}
+        defaultLocale={router.defaultLocale || DEFAULT_LOCALE}
+      />
 
       <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
         <Link href="/music" className="text-sm text-zinc-400 underline decoration-white/20 underline-offset-4">

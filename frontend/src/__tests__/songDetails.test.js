@@ -4,11 +4,17 @@ jest.mock('next/head', () => ({
 }))
 
 jest.mock('next/router', () => ({
-  useRouter: () => ({ locale: 'en-GB', query: { slug: 'vampir' }, isReady: true }),
+  useRouter: () => ({
+    locale: 'ru',
+    defaultLocale: 'en-GB',
+    asPath: '/music/vampir',
+    query: { slug: 'vampir' },
+    isReady: true,
+  }),
 }))
 
 jest.mock('next-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en-GB' } }),
+  useTranslation: () => ({ t: (key) => key, i18n: { language: 'ru' } }),
 }))
 
 jest.mock('next-i18next/serverSideTranslations', () => ({
@@ -16,7 +22,10 @@ jest.mock('next-i18next/serverSideTranslations', () => ({
 }))
 
 jest.mock('../context/SiteSettingsContext', () => ({
-  useSiteSettings: () => ({ siteName: 'D.E.R.F.' }),
+  useSiteSettings: () => ({
+    siteName: 'D.E.R.F.',
+    siteDescription: 'Official band site',
+  }),
 }))
 
 jest.mock('../lib/contentApi', () => ({
@@ -27,6 +36,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import SongDetails, { getServerSideProps } from '../pages/music/[slug]'
 import { fetchSong } from '../lib/contentApi'
+import { HERO_PHOTO_URL } from '../lib/heroPhoto'
+import { SITE_ORIGIN } from '../lib/siteOrigin'
 
 const song = {
   id: 1,
@@ -41,11 +52,16 @@ const song = {
 describe('song details', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    document.querySelectorAll('title').forEach((node) => node.remove())
+    document.querySelectorAll('title, meta, link[rel="canonical"]').forEach((node) => node.remove())
   })
 
   function pageTitle() {
     return document.querySelector('title')?.textContent ?? ''
+  }
+
+  function metaContent(selector) {
+    return document.querySelector(selector)?.getAttribute('content')
+      ?? document.querySelector(selector)?.getAttribute('href')
   }
 
   it('names the song, language, and band in the first HTML', () => {
@@ -56,6 +72,10 @@ describe('song details', () => {
     expect(screen.getByText('music.languages.ru')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'music.back' })).toHaveAttribute('href', '/music')
     expect(pageTitle()).toBe('Вампир — D.E.R.F.')
+    expect(metaContent('meta[name="description"]')).toBe(
+      'Вампир — music.languages.ru · music.authors.alexeyDobrov · 2003',
+    )
+    expect(metaContent('meta[property="og:image"]')).toBe(`${SITE_ORIGIN}${HERO_PHOTO_URL}`)
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByText(/2003/)).toBeInTheDocument()
   })
@@ -96,6 +116,42 @@ describe('song details', () => {
     expect(screen.getByText(/Captain Drake recording studio/)).toBeInTheDocument()
   })
 
+  it('ships a song description with Open Graph and Twitter tags', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'hideout',
+          title: 'Hideout',
+          language: 'en',
+          year_label: '2015',
+          duration: '3:51',
+          is_live: true,
+          recording_credit: 'Recorded at Captain Drake.',
+          image_url: '/assets/gallery/videos/vk-456239189.jpg',
+        }}
+        failed={false}
+      />,
+    )
+
+    const description = 'Hideout — music.languages.en · music.authors.alexeyDobrov · 2015. music.playedLive. music.duration: 3:51. Recorded at Captain Drake.'
+    expect(metaContent('meta[name="description"]')).toBe(description)
+    expect(metaContent('meta[property="og:title"]')).toBe('Hideout — D.E.R.F.')
+    expect(metaContent('meta[property="og:description"]')).toBe(description)
+    expect(metaContent('meta[property="og:url"]')).toBe(`${SITE_ORIGIN}/ru/music/hideout`)
+    expect(metaContent('meta[property="og:locale"]')).toBe('ru_RU')
+    expect(metaContent('meta[property="og:image"]')).toBe(
+      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239189.jpg`,
+    )
+    expect(metaContent('meta[name="twitter:card"]')).toBe('summary_large_image')
+    expect(metaContent('meta[name="twitter:title"]')).toBe('Hideout — D.E.R.F.')
+    expect(metaContent('meta[name="twitter:description"]')).toBe(description)
+    expect(metaContent('meta[name="twitter:image"]')).toBe(
+      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239189.jpg`,
+    )
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull()
+  })
+
   it('shows the full song still instead of a cropped frame', () => {
     render(
       <SongDetails
@@ -116,6 +172,7 @@ describe('song details', () => {
 
     expect(screen.getByText('music.missing')).toBeInTheDocument()
     expect(pageTitle()).toBe('sections.music — D.E.R.F.')
+    expect(metaContent('meta[name="description"]')).toBe('meta.pages.music')
   })
 
   it('says when the song could not be loaded', () => {
@@ -124,6 +181,7 @@ describe('song details', () => {
     expect(screen.getByText('status.failed')).toBeInTheDocument()
     expect(screen.queryByText('music.missing')).not.toBeInTheDocument()
     expect(pageTitle()).toBe('sections.music — D.E.R.F.')
+    expect(metaContent('meta[name="description"]')).toBe('meta.pages.music')
   })
 
   it('embeds the published Hideout clip on the song page', () => {
@@ -258,6 +316,7 @@ describe('song details', () => {
     expect(screen.getByText('music.lyricsTitle')).toBeInTheDocument()
     expect(screen.getByText(/Fixture line one/)).toHaveClass('whitespace-pre-wrap')
     expect(screen.getByText(/Fixture line two/)).toBeInTheDocument()
+    expect(metaContent('meta[name="description"]')).not.toContain('Fixture line one')
     expect(screen.getByRole('link', { name: 'music.lyrics' })).toHaveAttribute(
       'href',
       'https://vk.com/@derfmusic-teksty-pesen-derf',

@@ -47,6 +47,9 @@ describe('site locales', () => {
     expect(absoluteLocalizedUrl('/de/music', 'de')).toBe('https://derfband.com/de/music')
     expect(absoluteLocalizedUrl('/shows?x=1', 'en-GB')).toBe('https://derfband.com/shows')
     expect(absoluteLocalizedUrl('/ru/music?from=nav', 'ru')).toBe('https://derfband.com/ru/music')
+    expect(absoluteLocalizedUrl('/ru/music/hideout', 'de')).toBe('https://derfband.com/de/music/hideout')
+    expect(absoluteLocalizedUrl('/ru/music/hideout', 'en-GB')).toBe('https://derfband.com/music/hideout')
+    expect(absoluteLocalizedUrl('/music/vampir', 'ru')).toBe('https://derfband.com/ru/music/vampir')
   })
 
   it('strips an explicit default-locale prefix and leaves every other path alone', () => {

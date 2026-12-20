@@ -152,6 +152,7 @@ describe('layout chrome', () => {
     const indexablePages = [
       'src/pages/index.js',
       'src/pages/music.js',
+      'src/pages/music/[slug].js',
       'src/pages/shows.js',
       'src/pages/press.js',
       'src/pages/media.js',

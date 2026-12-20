@@ -176,6 +176,10 @@ def _install_mocks(tmp_path: Path) -> Path:
               printf 'HTTP/1.1 200 OK\\r\\nContent-Type: image/png\\r\\n\\r\\n'
               exit 0
             fi
+            if [[ "$args" == *"www.derfband.com:8443"* ]]; then
+              printf 'HTTP/1.1 301 Moved Permanently\\r\\nLocation: https://derfband.com/ru\\r\\n\\r\\n'
+              exit 0
+            fi
             if [[ "$args" == *"/assets/missing-derf-picture.jpg"* ]]; then
               printf 'HTTP/1.1 404 Not Found\\r\\nContent-Type: text/html\\r\\n\\r\\n'
               exit 0

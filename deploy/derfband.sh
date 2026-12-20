@@ -357,6 +357,18 @@ if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://d
   echo "https://derfband.com:8443/ is not the Next site."
   exit 1
 fi
+if ! www_headers="$(curl -sS -D - -o /dev/null --resolve www.derfband.com:8443:127.0.0.1 https://www.derfband.com:8443/ru)"; then
+  echo "https://www.derfband.com:8443/ru did not answer."
+  exit 1
+fi
+if ! printf '%s\n' "${www_headers}" | grep -qiE '^HTTP/[^ ]+ 301'; then
+  echo "https://www.derfband.com:8443/ru is not redirected. Merge deploy/derf-tls-www.server.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
+if ! printf '%s\n' "${www_headers}" | grep -qi '^location: https://derfband.com/ru[[:space:]]*$'; then
+  echo "https://www.derfband.com:8443/ru does not redirect to https://derfband.com/ru. Merge deploy/derf-tls-www.server.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
 if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/media | grep -qi '^x-powered-by: Next.js'; then
   echo "https://derfband.com:8443/media is not the Next.js gallery. Merge deploy/derf-tls-media.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
   exit 1

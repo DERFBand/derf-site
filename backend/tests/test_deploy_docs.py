@@ -13,7 +13,10 @@ NGINX_CONF = REPO_ROOT / "frontend" / "nginx.conf"
 TLS_MEDIA_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-media.locations.conf"
 TLS_ASSETS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-assets.locations.conf"
 TLS_WS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-ws.locations.conf"
+TLS_WWW_SERVER = REPO_ROOT / "deploy" / "derf-tls-www.server.conf"
 DEPLOY_SCRIPT = REPO_ROOT / "deploy" / "derfband.sh"
+WWW_REDIRECT = "return 301 https://YOUR_DOMAIN$request_uri;"
+LIVE_WWW_REDIRECT = "return 301 https://derfband.com$request_uri;"
 PUBLIC_ROOT = "/var/www/derf-site/frontend/public"
 ROOT_README = REPO_ROOT / "README.md"
 FRONTEND_README = REPO_ROOT / "frontend" / "README_FRONTEND.md"
@@ -32,6 +35,36 @@ CLAIMED_UNUSED_STACK = (
 )
 UNUSED_FRONTEND_PACKAGES = ("next-auth", "swr")
 NOT_FOUND_PAGE = "404.js"
+
+
+def parse_nginx_servers(config: str) -> tuple[str, ...]:
+    """Return the body of each ``server`` block, without the surrounding braces."""
+    servers: list[str] = []
+    current: list[str] | None = None
+    depth = 0
+    for raw_line in config.splitlines():
+        stripped = raw_line.strip()
+        if current is None:
+            if stripped == "server {":
+                current = []
+                depth = 1
+            continue
+        depth += stripped.count("{") - stripped.count("}")
+        if depth == 0:
+            servers.append("\n".join(current))
+            current = None
+            continue
+        current.append(raw_line)
+    return tuple(servers)
+
+
+def read_nginx_server_name(block: str) -> str:
+    """Return the ``server_name`` value from one nginx server body."""
+    for raw_line in block.splitlines():
+        stripped = raw_line.strip()
+        if stripped.startswith("server_name ") and stripped.endswith(";"):
+            return stripped[len("server_name ") : -1].strip()
+    raise AssertionError("server_name missing from nginx server block")
 
 
 def parse_nginx_locations(config: str) -> dict[str, str]:
@@ -99,6 +132,32 @@ def assert_proxies_to_next(block: str) -> None:
     assert "127.0.0.1:8000" not in block
 
 
+def test_nginx_redirects_www_and_keeps_the_apex_site():
+    servers = parse_nginx_servers(NGINX_CONF.read_text(encoding="utf-8"))
+    by_name = {read_nginx_server_name(block): block for block in servers}
+
+    www = by_name["www.YOUR_DOMAIN"]
+    assert WWW_REDIRECT in www
+    assert "proxy_pass" not in www
+    assert "location " not in www
+
+    apex = by_name["YOUR_DOMAIN"]
+    assert "proxy_pass http://127.0.0.1:3000" in apex
+    assert WWW_REDIRECT not in apex
+    assert "www.YOUR_DOMAIN" not in apex
+
+
+def test_tls_www_snippet_redirects_the_live_www_host():
+    snippet = TLS_WWW_SERVER.read_text(encoding="utf-8")
+    servers = parse_nginx_servers(snippet)
+    assert len(servers) == 1
+    www = servers[0]
+    assert read_nginx_server_name(www) == "www.derfband.com"
+    assert LIVE_WWW_REDIRECT in www
+    assert "proxy_pass" not in www
+    assert "location " not in www
+
+
 def test_nginx_serves_next_pictures_and_proxies_api_websocket_and_media():
     locations = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
     media_root = read_media_root_from_env_example()
@@ -151,6 +210,13 @@ def test_tls_assets_snippet_matches_nginx_assets_location():
     )
 
 
+def test_deploy_script_requires_nginx_to_redirect_www():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "https://www.derfband.com:8443/ru" in script
+    assert "https://derfband.com/ru" in script
+    assert "deploy/derf-tls-www.server.conf" in script
+
+
 def test_deploy_script_requires_nginx_to_serve_picture_files():
     script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
     assert "https://derfband.com:8443/assets/logo.png" in script
@@ -178,6 +244,8 @@ def test_root_readme_lists_every_page_and_the_next_proxy_layout():
     assert "location = /media`" in readme
     assert "location ^~ /media/` serves uploaded files from `MEDIA_ROOT`" in readme
     assert "location ^~ /assets/` serves pictures from `frontend/public`" in readme
+    assert "www.derfband.com` redirects to the matching `https://derfband.com` URL" in readme
+    assert "deploy/derf-tls-www.server.conf" in readme
     assert "process-local dictionary" in readme
     assert "does not use `REDIS_URL`" in readme
     assert "proxy_pass http://127.0.0.1:8000" not in readme
@@ -205,6 +273,7 @@ def test_backend_readme_points_the_proxy_at_next_not_uvicorn_root():
     assert "/assets/" in readme
     assert "proxy / to uvicorn" not in readme.lower()
     assert "/srv/derf-backend" not in readme
+    assert "deploy/derf-tls-www.server.conf" in readme
 
 
 def test_unused_frontend_packages_are_absent_unless_imported():

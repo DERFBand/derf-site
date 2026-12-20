@@ -56,12 +56,12 @@ export function unprefixedDefaultLocalePath(pathname) {
   return rest
 }
 
+// Canonical and hreflang URLs name the page itself, not a query-string or hash variant.
 export function localizedPath(asPath, locale, defaultLocale = DEFAULT_LOCALE) {
-  const [rawPath, query] = String(asPath || '/').split('?')
-  const pathname = stripLocalePrefix(rawPath.split('#')[0] || '/')
+  const rawPath = String(asPath || '/').split('?')[0].split('#')[0]
+  const pathname = stripLocalePrefix(rawPath || '/')
   const prefix = locale === defaultLocale ? '' : `/${locale}`
-  const path = pathname === '/' ? prefix || '/' : `${prefix}${pathname}`
-  return query ? `${path}?${query}` : path
+  return pathname === '/' ? prefix || '/' : `${prefix}${pathname}`
 }
 
 export function absoluteLocalizedUrl(asPath, locale, defaultLocale = DEFAULT_LOCALE) {

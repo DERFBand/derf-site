@@ -129,7 +129,10 @@ export default function Media({
     if (typeof albumQuery === 'string' && albumQuery.startsWith('album:')) {
       setAlbum(albumQuery)
       setFilter('photo')
+      setVisibleCount(PAGE_SIZE)
+      return
     }
+    setAlbum('all')
   }, [router.isReady, router.query.album])
 
   const catalogItems = items || []

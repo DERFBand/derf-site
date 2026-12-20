@@ -141,7 +141,7 @@ Requests go to `NEXT_PUBLIC_API_URL`. Example:
 api.get('/api/v1/content/releases', { params: { lang } })
 ```
 
-A reverse proxy in front of a deployed tree serves this Next.js process on `/` and proxies `/api/` to FastAPI. See the repository README and `frontend/nginx.conf`.
+A reverse proxy in front of a deployed tree serves this Next.js process on `/` and proxies `/api/` to FastAPI. `www.derfband.com` redirects to the matching `https://derfband.com` URL. See the repository README and `frontend/nginx.conf`.
 
 ---
 

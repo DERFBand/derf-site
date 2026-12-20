@@ -41,7 +41,8 @@ Nginx
     ├─ /api/v1/ws/  → FastAPI websocket (same process)
     ├─ /media       → Next.js gallery (default English locale)
     ├─ /media/<file> → files under MEDIA_ROOT
-    └─ /assets/<file> → pictures under frontend/public
+    ├─ /assets/<file> → pictures under frontend/public
+    └─ www.derfband.com → 301 to the matching https://derfband.com URL
             ↓
         PostgreSQL
 ```
@@ -94,8 +95,9 @@ A reverse proxy in front of this tree serves the Next.js process, the picture fi
 * `location = /media` and `location = /media/` proxy to Next.js (English gallery; issue #25)
 * `location ^~ /media/` serves uploaded files from `MEDIA_ROOT` (paths with a filename under `/media/…`)
 * `location ^~ /assets/` serves pictures from `frontend/public` (gallery, press, song, and concert images)
+* `www.derfband.com` redirects to the matching `https://derfband.com` URL
 
-`deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, and `deploy/derf-tls-ws.locations.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
+`deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, `deploy/derf-tls-ws.locations.conf`, and `deploy/derf-tls-www.server.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 

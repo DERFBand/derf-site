@@ -94,11 +94,11 @@ VIDEO_TITLE_PHRASES: tuple[tuple[str, dict[str, str]], ...] = (
         },
     ),
     (
-        "Live:",
+        "SPB",
         {
-            "ru": "Концерт:",
-            "de": "Live:",
-            "fr": "Live :",
+            "ru": "СПб",
+            "de": "SPB",
+            "fr": "SPB",
         },
     ),
 )

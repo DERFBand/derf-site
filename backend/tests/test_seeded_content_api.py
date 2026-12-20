@@ -1891,4 +1891,13 @@ def test_video_titles_follow_the_requested_language(client, lang):
     assert "full concert" not in full_show["title"]
     assert phrases["city"] in live_city["title"]
     assert "St. Petersburg" not in live_city["title"]
+    heavy_metal = videos["ct5OkX1hUqU"]
+    assert "Heavy Metal Live" in heavy_metal["title"]
+    assert phrases["city"] in heavy_metal["title"]
+    rock_fest = videos["456239154"]
+    if catalog_lang == "ru":
+        assert "СПб" in rock_fest["title"]
+        assert "SPB" not in rock_fest["title"]
+    else:
+        assert "SPB" in rock_fest["title"]
 

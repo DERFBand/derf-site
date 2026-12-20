@@ -212,6 +212,59 @@ describe('pages data loading', () => {
     })
   })
 
+  it('plays each release on the music page without a Spotify preview', async () => {
+    fetchReleases.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'UXd3W',
+        title: 'Vollständig',
+        playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+        external_url: 'https://band.link/UXd3W',
+      },
+      {
+        id: 2,
+        slug: 'SJMpv',
+        title: 'Hideout',
+        playback_url: '/assets/audio/hideout.mp3',
+        external_url: 'https://band.link/SJMpv',
+      },
+    ])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    ))
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.queryByTitle('Hideout')).not.toBeInTheDocument()
+    expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
+  })
+
+  it('plays Hideout and Vollständig song cards in full without a Spotify preview', async () => {
+    fetchReleases.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'hideout',
+        title: 'Hideout',
+        playback_url: '/assets/audio/hideout.mp3',
+      },
+      {
+        id: 2,
+        slug: 'vollstandig',
+        title: 'Vollständig',
+        playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+      },
+    ])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3'))
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    )
+    expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
+  })
+
   it('does not replace a missing release title with the empty-catalog sentence', async () => {
     fetchReleases.mockResolvedValueOnce([{
       id: 1,

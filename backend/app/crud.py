@@ -42,8 +42,30 @@ MEDIA_TITLES = {
 VK_VIDEO_OWNER_ID = 211531138
 
 RELEASE_PLAYBACK_URLS = {
-    "UXd3W": "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl",
-    "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
+    "UXd3W": "https://www.youtube.com/watch?v=TTzgTo5lWBg",
+    "SJMpv": "/assets/audio/hideout.mp3",
+}
+
+STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
+
+RELEASE_STREAMING_URLS = {
+    "UXd3W": {
+        "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
+        "yandex": "https://music.yandex.ru/album/37870959",
+        "vk": "https://music.vk.com/link/VVDuG",
+        "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
+        "deezer": "https://www.deezer.com/album/806683471",
+        "kion": "https://music.mts.ru/album/37870959",
+    },
+    "SJMpv": {
+        "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
+        "yandex": "https://music.yandex.ru/album/37503087",
+        "vk": "https://music.vk.com/link/VNhvF",
+        "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
+        "deezer": "https://www.deezer.com/album/791613791",
+        "kion": "https://music.mts.ru/album/37503087",
+        "zvuk": "https://zvuk.com/release/39699247",
+    },
 }
 
 STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
@@ -138,6 +160,11 @@ async def _store_release_streaming_links(session, release: Release, urls_by_serv
 
 
 def _song_playback_url(seed: dict) -> Optional[str]:
+    slug = seed.get("slug")
+    if slug == "hideout":
+        return "/assets/audio/hideout.mp3"
+    if slug == "vollstandig":
+        return "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     return _vk_playback_from_image(seed.get("image_url"))
 
 

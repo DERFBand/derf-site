@@ -21,7 +21,7 @@ jest.mock('../lib/contentApi', () => ({
   fetchSongs: jest.fn(),
 }))
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import Home from '../pages/index'
 import { fetchHomeContent, fetchMediaList, fetchSongs } from '../lib/contentApi'
@@ -265,5 +265,83 @@ describe('homepage layout', () => {
     expect(payload.name).toBe('D.E.R.F.')
     expect(payload.alternateName).toBe('DERF')
     expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
+  })
+
+  it('plays the latest release on the site from the hero Listen button', async () => {
+    const play = jest.fn().mockResolvedValue(undefined)
+    window.HTMLMediaElement.prototype.play = play
+    window.HTMLElement.prototype.scrollIntoView = jest.fn()
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: {
+        id: 1,
+        title: 'Hideout',
+        playback_url: '/assets/audio/hideout.mp3',
+        external_url: 'https://band.link/SJMpv',
+      },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3'))
+    expect(screen.queryByRole('link', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
+    expect(play).toHaveBeenCalled()
+    expect(screen.queryByTitle('Hideout')).not.toBeInTheDocument()
+  })
+
+  it('starts the latest YouTube release from the hero Listen button', async () => {
+    window.HTMLElement.prototype.scrollIntoView = jest.fn()
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: {
+        id: 1,
+        title: 'Vollständig',
+        playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+        external_url: 'https://band.link/UXd3W',
+      },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    ))
+    fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg?autoplay=1',
+    )
+  })
+
+  it('keeps Listen on the music page when the latest release cannot play on the site', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: {
+        id: 1,
+        title: 'Vollständig',
+        playback_url: 'https://band.link/UXd3W',
+        external_url: 'https://band.link/UXd3W',
+      },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toHaveAttribute('href', '/music')
+    expect(screen.queryByRole('button', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
   })
 })

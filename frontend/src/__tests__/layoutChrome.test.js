@@ -22,7 +22,7 @@ function expectPageNoindex(source) {
     expect(body).toContain(ROBOTS_NOINDEX)
   }
   for (const [tag] of pageHeads) {
-    expect(tag).toContain('robots="noindex"')
+    expect(tag).toMatch(/\brobots=["']noindex["']/)
   }
 }
 

@@ -58,31 +58,17 @@ describe('SongList language labels', () => {
     expect(formatted).toContain('Russisch')
     expect(formatted).not.toMatch(/Русский|English/)
   })
-})
 
-describe('SongList playback', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
-  it.each([
-    ['Hideout', 'en', 'https://vkvideo.ru/video-211531138_456239189', '456239189'],
-    ['Vollständig', 'de', 'https://vkvideo.ru/video-211531138_456239183', '456239183'],
-  ])('plays the %s clip when Play is chosen', async (title, language, playback_url, videoId) => {
-    fetchSongs.mockResolvedValueOnce([{
-      id: 2,
-      title,
-      language,
-      playback_url,
-    }])
+  it('plays a site-hosted Hideout recording from the song list', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      { id: 1, title: 'Hideout', language: 'en', playback_url: '/assets/audio/hideout.mp3' },
+    ])
 
     render(<SongList />)
 
-    await waitFor(() => expect(screen.getByText(title)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abspielen' })).toBeInTheDocument())
     fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }))
-    expect(screen.getByTitle(title)).toHaveAttribute(
-      'src',
-      `https://vk.com/video_ext.php?oid=-211531138&id=${videoId}&hd=2`,
-    )
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
   })
 })

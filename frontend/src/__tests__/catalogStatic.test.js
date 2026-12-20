@@ -72,4 +72,58 @@ describe('catalog static HTML', () => {
     expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument()
     expect(screen.queryByText('status.loading')).not.toBeInTheDocument()
   })
+
+  it('renders release players from static catalogue data without a loading placeholder', () => {
+    render(
+      <Music
+        initialReleases={[
+          {
+            id: 1,
+            title: 'Vollständig',
+            playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+          },
+          {
+            id: 2,
+            title: 'Hideout',
+            playback_url: '/assets/audio/hideout.mp3',
+          },
+        ]}
+        initialSongs={[]}
+        catalogLang="en"
+      />,
+    )
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    )
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.queryByText('status.loading')).not.toBeInTheDocument()
+  })
+
+  it('renders song-card players from static catalogue data', () => {
+    render(
+      <Music
+        initialReleases={[]}
+        initialSongs={[
+          {
+            id: 1,
+            title: 'Hideout',
+            playback_url: '/assets/audio/hideout.mp3',
+          },
+          {
+            id: 2,
+            title: 'Vollständig',
+            playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+          },
+        ]}
+        catalogLang="en"
+      />,
+    )
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    )
+    expect(screen.queryByText('status.loading')).not.toBeInTheDocument()
+  })
 })

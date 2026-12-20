@@ -15,16 +15,15 @@ function formatEventDate(value, locale) {
   })
 }
 
-export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL }) {
+export default function Hero({ nextEvent, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL, onListen }) {
   const { t, i18n } = useTranslation('common')
   const locale = i18n.language || 'en-GB'
   const showPlace = [nextEvent?.venue, nextEvent?.city].filter(Boolean).join(' · ')
   const showDate = nextEvent?.start_at ? formatEventDate(nextEvent.start_at, locale) : ''
   const showHref = nextEvent?.id ? `/shows/${nextEvent.id}` : null
-  const releaseLink = latestRelease?.external_url || '/music'
-  const releaseIsExternal = Boolean(latestRelease?.external_url)
   const photoUrl = backgroundImage || HERO_PHOTO_URL
   const cardUrl = cardImage || HERO_CARD_PHOTO_URL
+  const listenClass = 'rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:-translate-y-0.5'
 
   return (
     <section
@@ -67,12 +66,12 @@ export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_
           ) : null}
 
           <div className="flex flex-wrap gap-3">
-            {releaseIsExternal ? (
-              <a href={releaseLink} target="_blank" rel="noreferrer" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:-translate-y-0.5">
+            {onListen ? (
+              <button type="button" onClick={onListen} className={listenClass}>
                 {t('hero.primaryCta')}
-              </a>
+              </button>
             ) : (
-              <Link href={releaseLink} className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:-translate-y-0.5">
+              <Link href="/music" className={listenClass}>
                 {t('hero.primaryCta')}
               </Link>
             )}

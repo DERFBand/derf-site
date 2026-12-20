@@ -281,6 +281,24 @@ describe('components', () => {
     expect(screen.queryByText('Rel')).not.toBeInTheDocument()
   })
 
+  it('keeps Listen on the site when the latest release has a Band.link URL', () => {
+    const onListen = jest.fn()
+    render(
+      <Hero
+        latestRelease={{ title: 'Rel', external_url: 'https://band.link/UXd3W' }}
+        onListen={onListen}
+      />,
+    )
+    expect(screen.queryByRole('link', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
+    expect(onListen).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not send Listen to Band.link when the homepage has not attached a player', () => {
+    render(<Hero latestRelease={{ title: 'Rel', external_url: 'https://band.link/UXd3W' }} />)
+    expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toHaveAttribute('href', '/music')
+  })
+
   it('names the next concert in the hero and links to its page', () => {
     render(
       <Hero

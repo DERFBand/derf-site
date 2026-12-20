@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
@@ -9,7 +9,7 @@ import JsonLd from '../components/JsonLd'
 import PageHead from '../components/PageHead'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
-import { embedSrc } from '../lib/embedUrl'
+import { canPlayOnSite, embedSrc } from '../lib/embedUrl'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
@@ -69,6 +69,8 @@ export default function Home({
     initiallyFailed: catalogFailed,
   })
   const [featuredMediaId, setFeaturedMediaId] = useState(null)
+  const latestReleaseShellRef = useRef(null)
+  const latestReleasePlayerRef = useRef(null)
 
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
 
@@ -81,6 +83,11 @@ export default function Home({
     sameAs: sameAsFromSiteLinks(siteLinks),
   })
 
+  function startLatestReleasePlayback() {
+    latestReleaseShellRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    latestReleasePlayerRef.current?.play()
+  }
+
   return (
     <>
       <PageHead
@@ -90,7 +97,11 @@ export default function Home({
       />
       <JsonLd data={musicGroupJsonLd} />
 
-      <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
+      <Hero
+        nextEvent={nextShow}
+        backgroundImage={heroBackground}
+        onListen={canPlayOnSite(latestRelease?.playback_url) ? startLatestReleasePlayback : undefined}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
@@ -115,7 +126,7 @@ export default function Home({
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="grid gap-5 lg:grid-cols-3">
-          <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
+          <article ref={latestReleaseShellRef} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
             {latestRelease?.cover_url ? (
               <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
                 <img src={latestRelease.cover_url} alt={latestRelease.title || t('sections.latestRelease')} className="h-full w-full object-cover" />
@@ -127,9 +138,13 @@ export default function Home({
                 {homeFailed ? t('status.failed') : homeLoading ? t('status.loading') : latestRelease ? latestRelease.title : t('empty.releases')}
               </h2>
               {latestRelease?.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(latestRelease.release_date, locale)}</p> : null}
-              {embedSrc(latestRelease?.playback_url) ? (
+              {canPlayOnSite(latestRelease?.playback_url) ? (
                 <div className="mt-5">
-                  <SiteEmbed url={latestRelease.playback_url} title={latestRelease.title || t('sections.latestRelease')} />
+                  <SiteEmbed
+                    ref={latestReleasePlayerRef}
+                    url={latestRelease.playback_url}
+                    title={latestRelease.title || t('sections.latestRelease')}
+                  />
                 </div>
               ) : null}
               {latestRelease?.external_url ? (

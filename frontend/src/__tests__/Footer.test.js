@@ -1,3 +1,7 @@
+jest.mock('next/router', () => ({
+  useRouter: () => ({ locale: 'ru', isReady: true }),
+}))
+
 jest.mock('next-i18next', () => {
   const dictionary = require('../../public/locales/en-GB/common.json')
 
@@ -46,6 +50,7 @@ describe('Footer', () => {
       expect(screen.getByText('VK')).toBeInTheDocument()
       expect(screen.getByText('YouTube')).toBeInTheDocument()
     })
+    expect(fetchSiteLinks).toHaveBeenCalledWith('ru')
   })
 
   it('prints one period after D.E.R.F. in the copyright line', async () => {

@@ -72,7 +72,7 @@ SITE_LINK_LABELS = {
     "vk": {"en": "VK", "ru": "VK", "de": "VK", "fr": "VK"},
     "telegram": {"en": "Telegram", "ru": "Telegram", "de": "Telegram", "fr": "Telegram"},
     "youtube": {"en": "YouTube", "ru": "YouTube", "de": "YouTube", "fr": "YouTube"},
-    "vk-video": {"en": "VK Video", "ru": "VK Видео", "de": "VK Video", "fr": "VK Video"},
+    "vk-video": {"en": "VK Video", "ru": "VK Видео", "de": "VK Video", "fr": "VK Vidéo"},
     "bandlink": {
         "en": "Band.link: Vollständig",
         "ru": "Band.link: Vollständig",
@@ -89,10 +89,10 @@ SITE_LINK_LABELS = {
     "yandex-music": {
         "en": "Yandex Music",
         "ru": "Яндекс Музыка",
-        "de": "Yandex Music",
-        "fr": "Yandex Music",
+        "de": "Yandex Musik",
+        "fr": "Yandex Musique",
     },
-    "vk-music": {"en": "VK Music", "ru": "VK Музыка", "de": "VK Music", "fr": "VK Music"},
+    "vk-music": {"en": "VK Music", "ru": "VK Музыка", "de": "VK Musik", "fr": "VK Musique"},
     "apple-music": {"en": "Apple Music", "ru": "Apple Music", "de": "Apple Music", "fr": "Apple Music"},
     "deezer": {"en": "Deezer", "ru": "Deezer", "de": "Deezer", "fr": "Deezer"},
     "zvuk": {"en": "Zvuk", "ru": "Звук", "de": "Zvuk", "fr": "Zvuk"},

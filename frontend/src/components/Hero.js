@@ -27,11 +27,9 @@ export default function Hero({ nextEvent, backgroundImage = HERO_PHOTO_URL, card
 
   return (
     <section
-      className="relative isolate overflow-hidden border-b border-white/8"
+      className="relative isolate overflow-hidden border-b border-white/8 bg-[length:100%_auto] bg-top bg-no-repeat md:bg-cover md:bg-center"
       style={{
         backgroundImage: `url(${photoUrl})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
       }}
       aria-label={t('hero.eyebrow')}
     >

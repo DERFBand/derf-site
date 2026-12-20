@@ -180,6 +180,15 @@
     "authors": {
       "alexeyDobrov": "Alexey Dobrov",
       "andreyFilippov": "Andrey Filippov"
+    },
+    "services": {
+      "spotify": "Spotify",
+      "yandex": "Yandex Music",
+      "vk": "VK Music",
+      "apple": "Apple Music",
+      "deezer": "Deezer",
+      "kion": "KION",
+      "zvuk": "Zvuk"
     }
   },
   "filters": {

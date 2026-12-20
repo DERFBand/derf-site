@@ -70,6 +70,34 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert russian_rows[0]["title"] == "Vollständig"
 
 
+def _streaming_links_by_service(release: dict) -> dict:
+    return {item["service"]: item["url"] for item in release["streaming_links"]}
+
+
+def test_seeded_releases_name_published_streaming_services(client):
+    releases = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
+    vollstandig = _streaming_links_by_service(_release_by_slug(releases, "UXd3W"))
+    hideout = _streaming_links_by_service(_release_by_slug(releases, "SJMpv"))
+
+    assert list(vollstandig) == ["spotify", "yandex", "vk", "apple", "deezer", "kion"]
+    assert vollstandig["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
+    assert vollstandig["yandex"] == "https://music.yandex.ru/album/37870959"
+    assert vollstandig["vk"] == "https://music.vk.com/link/VVDuG"
+    assert vollstandig["apple"] == "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509"
+    assert vollstandig["deezer"] == "https://www.deezer.com/album/806683471"
+    assert vollstandig["kion"] == "https://music.mts.ru/album/37870959"
+    assert "zvuk" not in vollstandig
+
+    assert list(hideout) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk"]
+    assert hideout["spotify"] == "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y"
+    assert hideout["yandex"] == "https://music.yandex.ru/album/37503087"
+    assert hideout["vk"] == "https://music.vk.com/link/VNhvF"
+    assert hideout["apple"] == "https://music.apple.com/us/album/hideout-single/1827981192"
+    assert hideout["deezer"] == "https://www.deezer.com/album/791613791"
+    assert hideout["kion"] == "https://music.mts.ru/album/37503087"
+    assert hideout["zvuk"] == "https://zvuk.com/release/39699247"
+
+
 def test_reseed_corrects_an_existing_release_row(client):
     import asyncio
 
@@ -77,7 +105,7 @@ def test_reseed_corrects_an_existing_release_row(client):
 
     from app.crud import seed_default_content
     from app.db.session import AsyncSessionLocal
-    from app.models import Release, ReleaseTranslation
+    from app.models import Release, ReleaseStreamingLink, ReleaseTranslation
 
     async def spoil_seeded_release() -> None:
         async with AsyncSessionLocal() as session:
@@ -86,6 +114,23 @@ def test_reseed_corrects_an_existing_release_row(client):
             release.cover_url = None
             release.release_date = None
             session.add(release)
+            spotify_result = await session.exec(
+                select(ReleaseStreamingLink).where(
+                    ReleaseStreamingLink.release_id == release.id,
+                    ReleaseStreamingLink.service == "spotify",
+                )
+            )
+            spotify = spotify_result.first()
+            spotify.url = "https://example.com/wrong-spotify"
+            session.add(spotify)
+            session.add(
+                ReleaseStreamingLink(
+                    release_id=release.id,
+                    service="zvuk",
+                    url="https://example.com/wrong-zvuk",
+                    sort_order=6,
+                )
+            )
             tr_result = await session.exec(
                 select(ReleaseTranslation).where(
                     ReleaseTranslation.release_id == release.id,
@@ -97,6 +142,11 @@ def test_reseed_corrects_an_existing_release_row(client):
             session.add(translation)
             hideout_result = await session.exec(select(Release).where(Release.slug == "SJMpv"))
             hideout = hideout_result.first()
+            hideout_links = await session.exec(
+                select(ReleaseStreamingLink).where(ReleaseStreamingLink.release_id == hideout.id)
+            )
+            for link in hideout_links.all():
+                await session.delete(link)
             hideout_tr = await session.exec(
                 select(ReleaseTranslation).where(
                     ReleaseTranslation.release_id == hideout.id,
@@ -119,8 +169,14 @@ def test_reseed_corrects_an_existing_release_row(client):
 
     asyncio.run(spoil_seeded_release())
     spoiled = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
-    assert _release_by_slug(spoiled, "UXd3W")["title"] is None
-    assert _release_by_slug(spoiled, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
+    spoiled_vollstandig = _release_by_slug(spoiled, "UXd3W")
+    assert spoiled_vollstandig["title"] is None
+    spoiled_links = _streaming_links_by_service(spoiled_vollstandig)
+    assert spoiled_links["spotify"] == "https://example.com/wrong-spotify"
+    assert spoiled_links["zvuk"] == "https://example.com/wrong-zvuk"
+    spoiled_hideout = _release_by_slug(spoiled, "SJMpv")
+    assert spoiled_hideout["title"] == "D.E.R.F. -- Hideout"
+    assert spoiled_hideout["streaming_links"] == []
     spoiled_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
     assert _release_by_slug(spoiled_ru, "SJMpv")["title"] == "D.E.R.F. -- Hideout"
 
@@ -131,7 +187,13 @@ def test_reseed_corrects_an_existing_release_row(client):
     assert repaired["title"] == "Vollständig"
     assert repaired["cover_url"]
     assert str(repaired["release_date"]).startswith("2025-08-15")
+    repaired_links = _streaming_links_by_service(repaired)
+    assert repaired_links["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
+    assert "zvuk" not in repaired_links
     assert repaired_hideout["title"] == "Hideout"
+    hideout_links = _streaming_links_by_service(repaired_hideout)
+    assert hideout_links["zvuk"] == "https://zvuk.com/release/39699247"
+    assert hideout_links["spotify"] == "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y"
     repaired_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
     assert _release_by_slug(repaired_ru, "UXd3W")["title"] == "Vollständig"
     assert _release_by_slug(repaired_ru, "SJMpv")["title"] == "Hideout"

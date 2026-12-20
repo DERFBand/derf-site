@@ -31,6 +31,12 @@ describe('default locale prefix redirects', () => {
 
     const mixedCase = middleware(requestFor('/en-gb/media'))
     expect(mixedCase.headers.get('location')).toBe('https://derfband.com/media')
+
+    const local = middleware(requestFor('/en-GB/press', { 'x-forwarded-proto': '' }))
+    expect(local.headers.get('location')).toBe('http://derfband.com/press')
+
+    const proxied = middleware(requestFor('/en-GB/shows', { 'x-forwarded-proto': 'https,http' }))
+    expect(proxied.headers.get('location')).toBe('https://derfband.com/shows')
   })
 
   it('leaves the bare English URL and prefixed locales unchanged', () => {

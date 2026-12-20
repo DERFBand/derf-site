@@ -167,7 +167,10 @@ export default function Media({
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('sections.media'), siteName)} />
+      <PageHead
+        title={buildPageTitle(t('sections.media'), siteName)}
+        description={t('meta.pages.media')}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('brand')}</div>

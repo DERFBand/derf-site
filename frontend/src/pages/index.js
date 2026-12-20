@@ -5,11 +5,11 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
+import JsonLd from '../components/JsonLd'
 import PageHead from '../components/PageHead'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
-import { useSiteSettings } from '../context/SiteSettingsContext'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
@@ -23,8 +23,9 @@ import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
-import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
+import { fetchSiteLinksOnServer } from '../lib/serverFetch'
+import { buildMusicGroupJsonLd, sameAsFromSiteLinks } from '../lib/structuredData'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
 
@@ -47,6 +48,7 @@ async function fetchFeaturedMedia(lang) {
 }
 
 export default function Home({
+  siteLinks = [],
   initialHome = null,
   initialFeaturedMedia = EMPTY_MEDIA,
   initialSongs = EMPTY_SONGS,
@@ -54,7 +56,6 @@ export default function Home({
   catalogFailed = false,
 }) {
   const { t, i18n } = useTranslation('common')
-  const { siteName } = useSiteSettings()
   const { value: home, loading: homeLoading, failed: homeFailed } = useLocalizedCatalog({
     staticLang,
     initialValue: initialHome,
@@ -76,10 +77,18 @@ export default function Home({
   const heroBackground = HERO_PHOTO_URL
 
   const locale = i18n.language || lang
+  const musicGroupJsonLd = buildMusicGroupJsonLd({
+    sameAs: sameAsFromSiteLinks(siteLinks),
+  })
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('brand'), siteName)} image={heroBackground} />
+      <PageHead
+        title={t('meta.homeTitle')}
+        description={t('meta.pages.home')}
+        image={heroBackground}
+      />
+      <JsonLd data={musicGroupJsonLd} />
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
 
@@ -304,21 +313,24 @@ export async function getStaticProps({ locale }) {
   const lang = catalogLang(pageLocale)
   const translations = await serverSideTranslations(pageLocale, ['common'])
   try {
-    const [initialHome, initialFeaturedMedia, initialSongs] = await Promise.all([
+    const [initialHome, initialFeaturedMedia, initialSongs, siteLinks] = await Promise.all([
       loadHomeContent(lang),
       loadMediaListServer({ featured_only: true, lang }),
       loadSongs(lang),
+      fetchSiteLinksOnServer(),
     ])
     return buildCatalogStaticResult(translations, lang, {
       initialHome,
       initialFeaturedMedia,
       initialSongs,
+      siteLinks,
     })
   } catch {
     return buildCatalogStaticResult(translations, lang, {
       initialHome: null,
       initialFeaturedMedia: [],
       initialSongs: [],
+      siteLinks: [],
       catalogFailed: true,
     }, true)
   }

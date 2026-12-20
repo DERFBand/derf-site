@@ -17,6 +17,7 @@ from app.models import (
     PressItem,
     PressItemTranslation,
     Release,
+    ReleaseStreamingLink,
     ReleaseTranslation,
     SiteLink,
     SiteSetting,
@@ -45,12 +46,70 @@ RELEASE_PLAYBACK_URLS = {
     "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
 }
 
+STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
+
+RELEASE_STREAMING_URLS = {
+    "UXd3W": {
+        "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
+        "yandex": "https://music.yandex.ru/album/37870959",
+        "vk": "https://music.vk.com/link/VVDuG",
+        "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
+        "deezer": "https://www.deezer.com/album/806683471",
+        "kion": "https://music.mts.ru/album/37870959",
+    },
+    "SJMpv": {
+        "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
+        "yandex": "https://music.yandex.ru/album/37503087",
+        "vk": "https://music.vk.com/link/VNhvF",
+        "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
+        "deezer": "https://www.deezer.com/album/791613791",
+        "kion": "https://music.mts.ru/album/37503087",
+        "zvuk": "https://zvuk.com/release/39699247",
+    },
+}
+
 
 def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
     match = re.search(r"vk-(\d+)\.jpg", image_url or "")
     if not match:
         return None
     return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
+
+
+def _streaming_links_payload(links: Iterable) -> List[dict]:
+    ordered = sorted(links, key=lambda item: (item.sort_order, item.id or 0))
+    return [{"service": item.service, "url": item.url} for item in ordered]
+
+
+async def _store_release_streaming_links(session, release: Release, urls_by_service: dict) -> None:
+    """Write the published streaming URLs for one seeded single.
+
+    A service missing from urls_by_service is removed, so a later seed cannot
+    keep a stale destination such as Zvuk on Vollständig.
+    """
+    result = await session.exec(
+        select(ReleaseStreamingLink).where(ReleaseStreamingLink.release_id == release.id)
+    )
+    existing = {row.service: row for row in result.all()}
+    published = set(urls_by_service)
+    for service, row in existing.items():
+        if service not in published:
+            await session.delete(row)
+    for sort_order, service in enumerate(STREAMING_SERVICES):
+        url = urls_by_service.get(service)
+        if not url:
+            continue
+        row = existing.get(service)
+        if row is None:
+            row = ReleaseStreamingLink(release_id=release.id, service=service)
+        row.url = url
+        row.sort_order = sort_order
+        session.add(row)
+
+
+def _song_playback_url(seed: dict) -> Optional[str]:
+    return _vk_playback_from_image(seed.get("image_url"))
+
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -292,7 +351,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(Release)
-            .options(selectinload(Release.translations))
+            .options(selectinload(Release.translations), selectinload(Release.streaming_links))
             .order_by(Release.release_date.desc().nullslast(), Release.id.desc())
         )
         items = []
@@ -309,33 +368,50 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "sort_order": release.sort_order,
                     "title": getattr(translation, "title", None),
                     "description": getattr(translation, "description", None),
+                    "streaming_links": _streaming_links_payload(release.streaming_links),
                 }
             )
         return items
+
+
+SONG_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _public_song_dict(song: Song, lang: Optional[str]) -> dict:
+    return {
+        "id": song.id,
+        "slug": song.slug,
+        "title": song.title,
+        "language": song.language,
+        "author": song.author,
+        "year_label": song.year_label,
+        "source_url": song.source_url,
+        "playback_url": song.playback_url,
+        "duration": song.duration,
+        "recording_credit": localized_song_recording_credit(song, lang),
+        "is_live": song.is_live,
+        "sort_order": song.sort_order,
+        "image_url": song.image_url,
+    }
 
 
 async def list_songs(lang: Optional[str] = None) -> List[dict]:
     """Return the public song catalogue in published order."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
-        return [
-            {
-                "id": song.id,
-                "slug": song.slug,
-                "title": song.title,
-                "language": song.language,
-                "author": song.author,
-                "year_label": song.year_label,
-                "source_url": song.source_url,
-                "playback_url": song.playback_url,
-                "duration": song.duration,
-                "recording_credit": localized_song_recording_credit(song, lang),
-                "is_live": song.is_live,
-                "sort_order": song.sort_order,
-                "image_url": song.image_url,
-            }
-            for song in result.all()
-        ]
+        return [_public_song_dict(song, lang) for song in result.all()]
+
+
+async def get_song_by_slug(slug: str, lang: Optional[str] = None) -> Optional[dict]:
+    """Return one published song when the slug matches the catalogue."""
+    if not SONG_SLUG_PATTERN.fullmatch(slug):
+        return None
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(Song).where(Song.slug == slug))
+        song = result.first()
+        if not song:
+            return None
+        return _public_song_dict(song, lang)
 
 
 async def create_event(
@@ -1050,7 +1126,7 @@ async def seed_default_content() -> None:
             "D.E.R.F. на Underground Metal Fest XII",
             "Ионотека",
             "2026-12-30T18:00:00",
-            image_url="/assets/gallery/photos/457239375.jpg",
+            image_url="/assets/gallery/photos/underground-metal-fest-xii.jpg",
             description_en=(
                 "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
                 "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
@@ -1198,6 +1274,11 @@ async def seed_default_content() -> None:
                 translation.title = seed["title"]
                 translation.description = seed["descriptions"][lang]
                 session.add(translation)
+            await _store_release_streaming_links(
+                session,
+                release,
+                RELEASE_STREAMING_URLS.get(seed["slug"], {}),
+            )
             await session.commit()
 
         for seed in song_seed:
@@ -1210,7 +1291,7 @@ async def seed_default_content() -> None:
             song.author = seed.get("author")
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
-            song.playback_url = _vk_playback_from_image(seed.get("image_url"))
+            song.playback_url = _song_playback_url(seed)
             song.duration = seed.get("duration")
             if seed.get("recording_credit"):
                 song.recording_credit = SONG_RECORDING_CREDITS["en"]

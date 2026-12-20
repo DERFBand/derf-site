@@ -105,8 +105,6 @@ describe('components', () => {
   })
 
   it('opens a past concert from the card', () => {
-    jest.useFakeTimers()
-    jest.setSystemTime(new Date('2026-12-20T12:00:00.000Z'))
     render(
       <EventCard
         event={{
@@ -115,11 +113,16 @@ describe('components', () => {
           venue: 'Fish Fabrique Craft & Music Bar',
           city: 'Saint Petersburg',
           start_at: '2026-12-19T19:00:00',
+          image_url: '/assets/gallery/photos/457239546.jpg',
           source_url: 'https://source',
         }}
       />
     )
     expect(screen.getByRole('link', { name: /Свежесть Фест/ })).toHaveAttribute('href', '/shows/13')
+    expect(screen.getByRole('img', { name: 'D.E.R.F. на «Свежесть Фест», день 1' }).closest('a')).toHaveAttribute(
+      'href',
+      '/shows/13',
+    )
     expect(screen.getByRole('link', { name: 'actions.source' })).toHaveAttribute('href', 'https://source')
   })
 

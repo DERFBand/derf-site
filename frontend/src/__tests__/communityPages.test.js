@@ -4,12 +4,13 @@ const register = jest.fn()
 const logout = jest.fn()
 const acceptToken = jest.fn()
 let mockUser = null
+let mockQuery = { id: '7' }
 
 jest.mock('next/router', () => ({
   useRouter: () => ({
     locale: 'en',
     isReady: true,
-    query: { id: '7' },
+    query: mockQuery,
     push,
   }),
 }))
@@ -96,7 +97,9 @@ describe('community pages', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUser = null
+    mockQuery = { id: '7' }
     window.localStorage.clear()
+    window.history.replaceState(null, '', '/login')
     fetchVkLoginStatus.mockResolvedValue({ configured: false })
     FakeSocket.instances = []
     global.WebSocket = FakeSocket
@@ -106,15 +109,54 @@ describe('community pages', () => {
   it('signs in through AuthContext', async () => {
     login.mockResolvedValueOnce({ username: 'alex' })
     render(<Login />)
+    const form = screen.getByLabelText('auth.username').closest('form')
+    expect(form).toHaveAttribute('method', 'post')
+    expect(form).toHaveAttribute('action', '/api/v1/auth/login')
+    expect(screen.getByLabelText('auth.username')).toHaveAttribute('name', 'username')
+    expect(screen.getByLabelText('auth.password')).toHaveAttribute('name', 'password')
     fireEvent.change(screen.getByLabelText('auth.username'), { target: { value: 'alex' } })
     fireEvent.change(screen.getByLabelText('auth.password'), { target: { value: 'secret123' } })
-    fireEvent.submit(screen.getByLabelText('auth.username').closest('form'))
+    fireEvent.submit(form)
+    await waitFor(() => expect(login).toHaveBeenCalledWith('alex', 'secret123'))
+    expect(push).toHaveBeenCalledWith('/')
+  })
+
+  it('signs in with the values the browser put in the named fields', async () => {
+    login.mockResolvedValueOnce({ username: 'alex' })
+    render(<Login />)
+    const username = screen.getByLabelText('auth.username')
+    const password = screen.getByLabelText('auth.password')
+    username.value = 'alex'
+    password.value = 'secret123'
+    fireEvent.submit(username.closest('form'))
     await waitFor(() => expect(login).toHaveBeenCalledWith('alex', 'secret123'))
     expect(push).toHaveBeenCalledWith('/')
     await waitFor(() => {
       expect(screen.queryByText('auth.vkNotConfigured')).not.toBeInTheDocument()
       expect(screen.queryByRole('link', { name: 'auth.vkLogin' })).not.toBeInTheDocument()
     })
+  })
+
+  it('shows the failed sign-in message from the form redirect', async () => {
+    mockQuery = { signin: 'failed' }
+    render(<Login />)
+    expect(await screen.findByText('auth.failed')).toBeInTheDocument()
+  })
+
+  it('accepts an access token returned by the form login redirect', async () => {
+    acceptToken.mockResolvedValueOnce({ username: 'alex' })
+    window.history.replaceState(null, '', '/login#access_token=form-token')
+    render(<Login />)
+    await waitFor(() => expect(acceptToken).toHaveBeenCalledWith('form-token'))
+    expect(push).toHaveBeenCalledWith('/')
+  })
+
+  it('still accepts a VK token returned by the VK callback redirect', async () => {
+    acceptToken.mockResolvedValueOnce({ username: 'alex' })
+    window.history.replaceState(null, '', '/login#vk_token=vk-token')
+    render(<Login />)
+    await waitFor(() => expect(acceptToken).toHaveBeenCalledWith('vk-token'))
+    expect(push).toHaveBeenCalledWith('/')
   })
 
   it('offers VK sign-in when the app is configured', async () => {

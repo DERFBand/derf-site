@@ -28,6 +28,69 @@ def test_auth_register_login_and_me(client):
     assert me.json()["username"] == username
 
 
+def test_form_login_redirects_with_a_token_and_keeps_the_login_locale(client):
+    username = f"form-user-{uuid4().hex[:8]}"
+    register_user(client, username)
+
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": username, "password": "secret123"},
+        headers={"Referer": "https://www.derfband.com/ru/login"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 303
+    location = login.headers["location"]
+    assert location.startswith("/ru/login#access_token=")
+    token = location.split("#access_token=", 1)[1]
+    me = client.get("/api/v1/auth/me", headers=auth_headers(token))
+    assert me.status_code == 200
+    assert me.json()["username"] == username
+
+
+def test_form_login_rejects_bad_credentials_without_a_token(client):
+    username = f"form-bad-{uuid4().hex[:8]}"
+    register_user(client, username)
+
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": username, "password": "wrong"},
+        headers={"Referer": "https://derfband.com/login"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 303
+    assert login.headers["location"] == "/login?signin=failed"
+    assert "access_token" not in login.headers["location"]
+
+
+def test_form_login_rejects_an_empty_password(client):
+    username = f"form-empty-{uuid4().hex[:8]}"
+    register_user(client, username)
+
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": username, "password": ""},
+        headers={"Referer": "https://derfband.com/login"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 303
+    assert login.headers["location"] == "/login?signin=failed"
+    assert "access_token" not in login.headers["location"]
+
+
+def test_form_login_ignores_a_foreign_referer_path(client):
+    username = f"form-ref-{uuid4().hex[:8]}"
+    register_user(client, username)
+
+    login = client.post(
+        "/api/v1/auth/login",
+        data={"username": username, "password": "secret123"},
+        headers={"Referer": "https://evil.example/admin"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 303
+    assert login.headers["location"].startswith("/login#access_token=")
+
+
 def test_auth_rejects_bad_credentials(client):
     username = f"bad-user-{uuid4().hex[:8]}"
     client.post(

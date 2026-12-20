@@ -64,7 +64,7 @@ export default function Shows({
             <h2 className="text-2xl font-semibold text-white">{t('sections.upcomingShows')}</h2>
             <div className="mt-5 space-y-4">
               {upcoming.map((event) => (
-                <EventCard key={event.id} event={event} locale={i18n.language || lang} openDetails />
+                <EventCard key={event.id} event={event} locale={i18n.language || lang} />
               ))}
               <CatalogStatus
                 loading={loading}

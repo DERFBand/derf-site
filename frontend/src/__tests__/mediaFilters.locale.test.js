@@ -55,6 +55,27 @@ const PREMIERE = {
   fr: 'Concert inaugural',
 }
 
+const LOCALIZED_VIDEO_CARDS = {
+  ru: {
+    jam: 'D.E.R.F. - Вампир, Jam Fest, Концертный зал Money Honey, Санкт-Петербург, 2026-01-25',
+    premiere: 'D.E.R.F. - Save your life - Премьерный концерт, Санкт-Петербург, 2024-02-01',
+    hall: /Концертный зал Money Honey, Санкт-Петербург/,
+    premiereTitle: /Премьерный концерт, Санкт-Петербург/,
+  },
+  de: {
+    jam: 'D.E.R.F. - Вампир, Jam Fest, Konzerthalle Money Honey, Sankt Petersburg, 2026-01-25',
+    premiere: 'D.E.R.F. - Save your life - Premierenkonzert, Sankt Petersburg, 2024-02-01',
+    hall: /Konzerthalle Money Honey, Sankt Petersburg/,
+    premiereTitle: /Premierenkonzert, Sankt Petersburg/,
+  },
+  fr: {
+    jam: 'D.E.R.F. - Вампир, Jam Fest, Salle de concert Money Honey, Saint-Pétersbourg, 2026-01-25',
+    premiere: 'D.E.R.F. - Save your life - Concert inaugural, Saint-Pétersbourg, 2024-02-01',
+    hall: /Salle de concert Money Honey, Saint-Pétersbourg/,
+    premiereTitle: /Concert inaugural, Saint-Pétersbourg/,
+  },
+}
+
 function albumByEnglishTitle(lang, englishTitle) {
   return ALBUMS[lang].find(([albumTitle]) => albumTitle === englishTitle)
 }
@@ -196,6 +217,35 @@ describe.each(['ru', 'de', 'fr'])('media filters on /%s', (lang) => {
     expect(screen.getByRole('heading', { name: premiereChip })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '2025-07-13 · ГаражСарай' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '2024-02-01 · Premiere Concert' })).not.toBeInTheDocument()
+  })
+
+  it('shows localized venue names on video cards and still groups by the published title', async () => {
+    const cards = LOCALIZED_VIDEO_CARDS[lang]
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 6,
+        media_type: 'video',
+        album_title: 'D.E.R.F. - Вампир, Jam Fest, Money Honey Concert Hall, St. Petersburg, 2026-01-25',
+        title: cards.jam,
+        source_id: '456239158',
+      },
+      {
+        id: 7,
+        media_type: 'video',
+        album_title: 'D.E.R.F. - Save your life - Premiere Concert, St. Petersburg, 2024-02-01',
+        title: cards.premiere,
+        source_id: '456239031',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.queryByText('status.loading')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByText('filters.videos'))
+    expect(screen.getByText(cards.hall)).toBeInTheDocument()
+    expect(screen.getByText(cards.premiereTitle)).toBeInTheDocument()
+    expect(screen.queryByText(/Money Honey Concert Hall/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Premiere Concert/)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '2026-01-25 · Jam Fest' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: `2024-02-01 · ${PREMIERE[lang]}` })).toBeInTheDocument()
   })
 
   it('keeps album chips on the all filter', async () => {

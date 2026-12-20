@@ -48,7 +48,7 @@ function fold(text) {
 }
 
 function videoText(item) {
-  return `${item?.title || ''} ${item?.caption || ''} ${item?.alt_text || ''}`
+  return `${item?.album_title || item?.title || ''} ${item?.caption || ''} ${item?.alt_text || ''}`
 }
 
 function hasFolded(text, needle) {
@@ -130,7 +130,7 @@ export function videoConcert(item, lang = 'en') {
     date: '',
     venue: '',
     song: '',
-    label: item?.title || '',
+    label: item?.title || item?.album_title || '',
   }
 }
 

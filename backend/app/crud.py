@@ -27,6 +27,7 @@ from app.models import (
 from app.core.security import get_password_hash
 from app.media_albums import PHOTO_CATALOG_LANGS, photo_album_key, translated_photo_album_title
 from app.media_seed import MEDIA_SEED
+from app.media_video_titles import translated_video_title
 from app.song_lyrics import PUBLISHED_SONG_LYRICS
 
 CATALOG_LANGS = ("de", "en", "ru", "fr")
@@ -224,13 +225,16 @@ def localized_song_recording_credit(song: Song, lang: Optional[str]) -> Optional
 def localized_media_title(item: MediaItem, lang: Optional[str]) -> Optional[str]:
     """Return the title for the requested catalogue language.
 
-    When the seed row carries per-language titles, use that map. Otherwise keep
-    the stored title.
+    When the seed row carries per-language titles, use that map. Video titles
+    keep the published song name and rewrite venue and city phrases for that
+    language. Other rows keep the stored title.
     """
     titles = MEDIA_TITLES.get(item.url)
     catalog_lang = normalize_catalog_lang(lang)
     if titles and catalog_lang in titles:
         return titles[catalog_lang]
+    if item.media_type == "video":
+        return translated_video_title(item.title, catalog_lang)
     return item.title
 
 

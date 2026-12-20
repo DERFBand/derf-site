@@ -1,0 +1,124 @@
+jest.mock('next/head', () => ({
+  __esModule: true,
+  default: ({ children }) => children,
+}))
+
+jest.mock('next/router', () => ({
+  useRouter: () => ({ locale: 'en-GB', query: { slug: 'vampir' }, isReady: true }),
+}))
+
+jest.mock('next-i18next', () => ({
+  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en-GB' } }),
+}))
+
+jest.mock('next-i18next/serverSideTranslations', () => ({
+  serverSideTranslations: jest.fn(async (locale) => ({ _nextI18Next: { initialLocale: locale } })),
+}))
+
+jest.mock('../context/SiteSettingsContext', () => ({
+  useSiteSettings: () => ({ siteName: 'D.E.R.F.' }),
+}))
+
+jest.mock('../lib/contentApi', () => ({
+  fetchSong: jest.fn(),
+}))
+
+import { render, screen } from '@testing-library/react'
+
+import SongDetails, { getServerSideProps } from '../pages/music/[slug]'
+import { fetchSong } from '../lib/contentApi'
+
+const song = {
+  id: 1,
+  slug: 'vampir',
+  title: 'Вампир',
+  language: 'ru',
+  author: 'Alexey Dobrov',
+  year_label: '2003',
+  source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+}
+
+describe('song details', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    document.querySelectorAll('title').forEach((node) => node.remove())
+  })
+
+  function pageTitle() {
+    return document.querySelector('title')?.textContent ?? ''
+  }
+
+  it('names the song, language, and band in the first HTML', () => {
+    render(<SongDetails song={song} failed={false} />)
+
+    expect(screen.getByText('brand')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Вампир' })).toBeInTheDocument()
+    expect(screen.getByText('music.languages.ru')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'music.back' })).toHaveAttribute('href', '/music')
+    expect(pageTitle()).toBe('Вампир — D.E.R.F.')
+  })
+
+  it('keeps the music list title when the song is not in the catalogue', () => {
+    render(<SongDetails song={null} failed={false} />)
+
+    expect(screen.getByText('music.missing')).toBeInTheDocument()
+    expect(pageTitle()).toBe('sections.music — D.E.R.F.')
+  })
+
+  it('says when the song could not be loaded', () => {
+    render(<SongDetails song={null} failed />)
+
+    expect(screen.getByText('status.failed')).toBeInTheDocument()
+    expect(screen.queryByText('music.missing')).not.toBeInTheDocument()
+    expect(pageTitle()).toBe('sections.music — D.E.R.F.')
+  })
+})
+
+describe('song details server props', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('loads the song named by the path before the page renders', async () => {
+    fetchSong.mockResolvedValueOnce(song)
+
+    await expect(getServerSideProps({ params: { slug: 'vampir' }, locale: 'ru' })).resolves.toEqual({
+      props: {
+        song,
+        failed: false,
+        _nextI18Next: { initialLocale: 'ru' },
+      },
+    })
+    expect(fetchSong).toHaveBeenCalledWith('vampir', 'ru')
+  })
+
+  it('returns not found when the slug is not in the catalogue', async () => {
+    const error = new Error('missing')
+    error.response = { status: 404 }
+    fetchSong.mockRejectedValueOnce(error)
+
+    await expect(getServerSideProps({ params: { slug: 'vampir' }, locale: 'en-GB' })).resolves.toEqual({
+      notFound: true,
+    })
+    expect(fetchSong).toHaveBeenCalledWith('vampir', 'en')
+  })
+
+  it('marks the load as failed when the song cannot be read', async () => {
+    fetchSong.mockRejectedValueOnce(new Error('unavailable'))
+
+    await expect(getServerSideProps({ params: { slug: 'vampir' }, locale: 'en-GB' })).resolves.toEqual({
+      props: {
+        song: null,
+        failed: true,
+        _nextI18Next: { initialLocale: 'en-GB' },
+      },
+    })
+  })
+
+  it('refuses a path that is not a song slug', async () => {
+    await expect(getServerSideProps({ params: { slug: 'Vampir' }, locale: 'en-GB' })).resolves.toEqual({
+      notFound: true,
+    })
+    expect(fetchSong).not.toHaveBeenCalled()
+  })
+})

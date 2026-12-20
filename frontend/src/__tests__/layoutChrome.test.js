@@ -152,13 +152,23 @@ describe('layout chrome', () => {
     const indexablePages = [
       'src/pages/index.js',
       'src/pages/music.js',
+      'src/pages/music/[slug].js',
       'src/pages/shows.js',
+      'src/pages/shows/[id].js',
       'src/pages/press.js',
       'src/pages/media.js',
     ]
     for (const file of indexablePages) {
       expect(readFrontend(file)).not.toContain(ROBOTS_NOINDEX)
     }
+  })
+
+  it('ships language alternates from the app shell for every public path', () => {
+    const app = readFrontend('src/pages/_app.js')
+    expect(app).toContain('rel="alternate"')
+    expect(app).toContain('hrefLang={locale}')
+    expect(app).toContain('hrefLang="x-default"')
+    expect(app).toContain('absoluteLocalizedUrl(router.asPath, locale, defaultLocale)')
   })
 
   it('does not force translated labels or dates through uppercase tracking', () => {

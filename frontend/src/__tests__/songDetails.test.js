@@ -16,7 +16,10 @@ jest.mock('next-i18next/serverSideTranslations', () => ({
 }))
 
 jest.mock('../context/SiteSettingsContext', () => ({
-  useSiteSettings: () => ({ siteName: 'D.E.R.F.' }),
+  useSiteSettings: () => ({
+    siteName: 'D.E.R.F.',
+    siteDescription: 'Official band site',
+  }),
 }))
 
 jest.mock('../lib/contentApi', () => ({
@@ -27,6 +30,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import SongDetails, { getServerSideProps } from '../pages/music/[slug]'
 import { fetchSong } from '../lib/contentApi'
+import { SITE_ORIGIN } from '../lib/siteOrigin'
 
 const song = {
   id: 1,
@@ -46,6 +50,11 @@ describe('song details', () => {
 
   function pageTitle() {
     return document.querySelector('title')?.textContent ?? ''
+  }
+
+  function metaContent(selector) {
+    return document.querySelector(selector)?.getAttribute('content')
+      ?? document.querySelector(selector)?.getAttribute('href')
   }
 
   it('names the song, language, and band in the first HTML', () => {
@@ -96,6 +105,31 @@ describe('song details', () => {
     expect(screen.getByText(/Captain Drake recording studio/)).toBeInTheDocument()
   })
 
+  it('ships a song description with Open Graph and Twitter tags', () => {
+    render(
+      <SongDetails
+        song={{ ...song, image_url: '/assets/gallery/videos/vk-456239185.jpg' }}
+        failed={false}
+      />,
+    )
+
+    const description = 'Вампир — music.languages.ru · music.authors.alexeyDobrov · 2003'
+    expect(metaContent('meta[name="description"]')).toBe(description)
+    expect(metaContent('meta[property="og:title"]')).toBe('Вампир — D.E.R.F.')
+    expect(metaContent('meta[property="og:description"]')).toBe(description)
+    expect(metaContent('meta[property="og:url"]')).toBe(`${SITE_ORIGIN}/music/vampir`)
+    expect(metaContent('meta[property="og:image"]')).toBe(
+      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239185.jpg`,
+    )
+    expect(metaContent('meta[name="twitter:card"]')).toBe('summary_large_image')
+    expect(metaContent('meta[name="twitter:title"]')).toBe('Вампир — D.E.R.F.')
+    expect(metaContent('meta[name="twitter:description"]')).toBe(description)
+    expect(metaContent('meta[name="twitter:image"]')).toBe(
+      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239185.jpg`,
+    )
+    expect(metaContent('link[rel="canonical"]')).toBe(`${SITE_ORIGIN}/music/vampir`)
+  })
+
   it('shows the full song still instead of a cropped frame', () => {
     render(
       <SongDetails
@@ -116,6 +150,7 @@ describe('song details', () => {
 
     expect(screen.getByText('music.missing')).toBeInTheDocument()
     expect(pageTitle()).toBe('sections.music — D.E.R.F.')
+    expect(metaContent('meta[name="description"]')).toBe('meta.pages.music')
   })
 
   it('says when the song could not be loaded', () => {
@@ -124,6 +159,7 @@ describe('song details', () => {
     expect(screen.getByText('status.failed')).toBeInTheDocument()
     expect(screen.queryByText('music.missing')).not.toBeInTheDocument()
     expect(pageTitle()).toBe('sections.music — D.E.R.F.')
+    expect(metaContent('meta[name="description"]')).toBe('meta.pages.music')
   })
 
   it('embeds the published Hideout clip on the song page', () => {

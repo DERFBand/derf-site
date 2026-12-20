@@ -88,6 +88,52 @@ describe('song details', () => {
     expect(screen.queryByText('music.missing')).not.toBeInTheDocument()
     expect(pageTitle()).toBe('sections.music — D.E.R.F.')
   })
+
+  it('plays the site-hosted Hideout recording on the song page', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'hideout',
+          title: 'Hideout',
+          language: 'en',
+          playback_url: '/assets/audio/hideout.mp3',
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.queryByTitle('Hideout')).not.toBeInTheDocument()
+  })
+
+  it('embeds a published song video on the song page', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'vollstandig',
+          title: 'Vollständig',
+          language: 'de',
+          playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    )
+    expect(screen.queryByLabelText('Vollständig')).not.toBeInTheDocument()
+  })
+
+  it('omits the player when the song has no on-site playback URL', () => {
+    render(<SongDetails song={song} failed={false} />)
+
+    expect(screen.queryByLabelText('Вампир')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Вампир')).not.toBeInTheDocument()
+  })
 })
 
 describe('song details server props', () => {

@@ -6,7 +6,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import SiteEmbed from '../../components/SiteEmbed'
 import SongStill from '../../components/SongStill'
-import { embedSrc } from '../../lib/embedUrl'
+import { canPlayOnSite } from '../../lib/embedUrl'
 import { formatSongLanguages } from '../../lib/catalog'
 import { fetchSong } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
@@ -70,7 +70,7 @@ function SongDetails({ song, failed }) {
                   </a>
                 ) : null}
               </div>
-              {embedSrc(song.playback_url) ? (
+              {canPlayOnSite(song.playback_url) ? (
                 <div className="mt-6">
                   <SiteEmbed url={song.playback_url} title={song.title} />
                 </div>

@@ -45,9 +45,9 @@ describe('crawl files', () => {
   })
 
   it('lists each public page in the four locales and omits private pages', () => {
-    const sitemap = buildSitemapXml({ events: [{ id: 12 }], threads: [{ id: 4 }] })
+    const sitemap = buildSitemapXml({ events: [{ id: 12 }] })
     const prefixes = ['', '/de', '/ru', '/fr']
-    const paths = ['/', '/music', '/shows', '/shows/12', '/media', '/press', '/forum', '/forum/4', '/chat']
+    const paths = ['/', '/music', '/shows', '/shows/12', '/media', '/press']
     const publicLocs = prefixes.flatMap((prefix) =>
       paths.map((path) => `${SITE_ORIGIN}${path === '/' ? prefix || '/' : `${prefix}${path}`}`),
     )
@@ -58,6 +58,8 @@ describe('crawl files', () => {
     expect(sitemap).not.toContain('/login')
     expect(sitemap).not.toContain('/admin')
     expect(sitemap).not.toContain('/stats')
+    expect(sitemap).not.toContain('/forum')
+    expect(sitemap).not.toContain('/chat')
     expect(sitemap).not.toContain('/en-GB/')
   })
 
@@ -71,13 +73,12 @@ describe('crawl files', () => {
   it('keeps the static public pages when a catalog row has no usable id', () => {
     const sitemap = buildSitemapXml({
       events: [{ id: null }, { title: 'No id' }, { id: 'backstage' }],
-      threads: [{ id: undefined }, { id: 'draft' }],
     })
     expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/shows</loc>`)
-    expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/forum</loc>`)
+    expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/press</loc>`)
     expect(sitemap).not.toContain('/shows/null')
     expect(sitemap).not.toContain('/shows/backstage')
-    expect(sitemap).not.toContain('/forum/draft')
+    expect(sitemap).not.toContain('/forum')
   })
 
   it('writes robots.txt as plain text', async () => {
@@ -88,30 +89,33 @@ describe('crawl files', () => {
     expect(res.ended).toBe(true)
   })
 
-  it('writes sitemap.xml from the live concert, forum, and song lists', async () => {
+  it('writes sitemap.xml from the live concert and song lists', async () => {
     fetchEvents.mockResolvedValueOnce([{ id: 7 }])
     fetchThreads.mockResolvedValueOnce([{ id: 3 }])
     fetchSongs.mockResolvedValueOnce([{ slug: 'schmerz' }])
     const res = createResponse()
     await getSitemapProps({ res })
     expect(fetchEvents).toHaveBeenCalledWith()
-    expect(fetchThreads).toHaveBeenCalledWith()
     expect(fetchSongs).toHaveBeenCalledWith()
+    expect(fetchThreads).not.toHaveBeenCalled()
     expect(res.headers['Content-Type']).toBe('application/xml; charset=utf-8')
     expect(res.body).toContain(`<loc>${SITE_ORIGIN}/shows/7</loc>`)
-    expect(res.body).toContain(`<loc>${SITE_ORIGIN}/de/forum/3</loc>`)
     expect(res.body).toContain(`<loc>${SITE_ORIGIN}/music/schmerz</loc>`)
+    expect(res.body).not.toContain('/forum')
+    expect(res.body).not.toContain('/chat')
     expect(res.ended).toBe(true)
   })
 
   it('still lists the static public pages when the catalog requests fail', async () => {
     fetchEvents.mockRejectedValueOnce(new Error('events down'))
-    fetchThreads.mockRejectedValueOnce(new Error('forum down'))
+    fetchSongs.mockRejectedValueOnce(new Error('songs down'))
     const res = createResponse()
     await getSitemapProps({ res })
     expect(res.body).toContain(`<loc>${SITE_ORIGIN}/shows</loc>`)
-    expect(res.body).toContain(`<loc>${SITE_ORIGIN}/forum</loc>`)
+    expect(res.body).toContain(`<loc>${SITE_ORIGIN}/press</loc>`)
     expect(res.body).not.toContain('/shows/7')
+    expect(res.body).not.toContain('/forum')
+    expect(res.body).not.toContain('/chat')
     expect(res.ended).toBe(true)
   })
 })

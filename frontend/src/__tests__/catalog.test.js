@@ -148,15 +148,22 @@ describe('locale dictionaries', () => {
     expect(dictionary.music.services.vk).toBeTruthy()
     expect(dictionary.music.services.kion).toBeTruthy()
     expect(dictionary.music.services.zvuk).toBeTruthy()
+    expect(dictionary.music.services['youtube-music']).toBe('YouTube Music')
+    expect(dictionary.music.youtubeMusicTopic).toContain('D.E.R.F. - Topic')
+    expect(dictionary.music.youtubeMusicTopic).toContain('YouTube Music')
     expect(dictionary.music.notOnService).toContain('{{service}}')
   })
 
-  it('names Yandex Music, VK Music, KION, and Zvuk in British English', () => {
+  it('names Yandex Music, VK Music, KION, Zvuk, and YouTube Music in British English', () => {
     const services = read('en-GB').music.services
     expect(services.yandex).toBe('Yandex Music')
     expect(services.vk).toBe('VK Music')
     expect(services.kion).toBe('KION')
     expect(services.zvuk).toBe('Zvuk')
+    expect(services['youtube-music']).toBe('YouTube Music')
+    expect(read('en-GB').music.youtubeMusicTopic).toBe(
+      'YouTube Music studio recording on D.E.R.F. - Topic',
+    )
     expect(read('en-GB').music.notOnService).toBe('Not on {{service}}')
     expect(read('ru').music.notOnService).toBe('Нет на сервисе {{service}}')
   })

@@ -99,6 +99,9 @@ export default function Music({
                     </a>
                   ) : null}
                 </div>
+                {(release.streaming_links || []).some((link) => link.service === 'youtube-music') ? (
+                  <p className="mt-3 text-xs leading-5 text-zinc-500">{t('music.youtubeMusicTopic')}</p>
+                ) : null}
                 {release.description ? <p className="mt-4 text-xs leading-5 text-zinc-500">{release.description}</p> : null}
               </div>
             </article>

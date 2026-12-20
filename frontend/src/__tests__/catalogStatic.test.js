@@ -109,6 +109,7 @@ describe('catalog static HTML', () => {
             title: 'Vollständig',
             streaming_links: [
               { service: 'spotify', url: 'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl' },
+              { service: 'youtube-music', url: 'https://music.youtube.com/watch?v=TTzgTo5lWBg' },
             ],
             unavailable_services: ['zvuk'],
           },
@@ -121,6 +122,11 @@ describe('catalog static HTML', () => {
       'href',
       'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl',
     )
+    expect(screen.getByRole('link', { name: 'music.services.youtube-music' })).toHaveAttribute(
+      'href',
+      'https://music.youtube.com/watch?v=TTzgTo5lWBg',
+    )
+    expect(screen.getByText('music.youtubeMusicTopic')).toBeInTheDocument()
     expect(screen.getByText('music.notOnService')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'music.services.zvuk' })).not.toBeInTheDocument()
     expect(screen.queryByText('status.loading')).not.toBeInTheDocument()

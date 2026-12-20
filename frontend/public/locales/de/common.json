@@ -189,8 +189,10 @@
       "apple": "Apple Music",
       "deezer": "Deezer",
       "kion": "KION",
-      "zvuk": "Zvuk"
+      "zvuk": "Zvuk",
+      "youtube-music": "YouTube Music"
     },
+    "youtubeMusicTopic": "Studioaufnahme auf YouTube Music beim Kanal D.E.R.F. - Topic",
     "notOnService": "Nicht auf {{service}}"
   },
   "filters": {

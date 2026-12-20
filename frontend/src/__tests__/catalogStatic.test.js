@@ -108,7 +108,7 @@ describe('catalog static HTML', () => {
           {
             id: 1,
             title: 'Hideout',
-            playback_url: '/assets/audio/hideout.mp3',
+            playback_url: 'https://vkvideo.ru/video-211531138_456239189',
           },
           {
             id: 2,
@@ -119,7 +119,10 @@ describe('catalog static HTML', () => {
         catalogLang="en"
       />,
     )
-    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
     expect(screen.getByTitle('Vollständig')).toHaveAttribute(
       'src',
       'https://www.youtube.com/embed/TTzgTo5lWBg',

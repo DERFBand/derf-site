@@ -143,6 +143,22 @@ def _song_playback_url(seed: dict) -> Optional[str]:
     return _vk_playback_from_image(seed.get("image_url"))
 
 
+SONG_DURATION_PATTERN = re.compile(r"^\d+:\d{2}$")
+SONG_VIDEO_DURATIONS = {
+    item["thumbnail_url"]: item["caption"]
+    for item in MEDIA_SEED
+    if item.get("media_type") == "video" and SONG_DURATION_PATTERN.fullmatch(item.get("caption") or "")
+}
+
+
+def _song_duration(seed: dict) -> Optional[str]:
+    """Return the studio duration, or the published catalogue video length.
+
+    Hideout and Vollständig keep the studio-single lengths. Other songs use
+    the duration already stored as the matching gallery video caption.
+    """
+    return seed.get("duration") or SONG_VIDEO_DURATIONS.get(seed.get("image_url"))
+
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
     """Map a site locale onto the language code stored with catalog rows."""
@@ -169,7 +185,6 @@ def localized_media_caption(item: MediaItem, lang: Optional[str]) -> Optional[st
     return item.caption
 
 
-STUDIO_RECORDED_SONG_SLUGS = frozenset({"hideout", "vollstandig"})
 SONG_RECORDING_CREDITS = {
     "en": (
         "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, "
@@ -192,8 +207,8 @@ SONG_RECORDING_CREDITS = {
 
 def localized_song_recording_credit(song: Song, lang: Optional[str]) -> Optional[str]:
     """Return the studio recording credit for the requested catalogue language."""
-    if song.slug not in STUDIO_RECORDED_SONG_SLUGS:
-        return song.recording_credit
+    if not song.recording_credit:
+        return None
     catalog_lang = normalize_catalog_lang(lang) or "en"
     return SONG_RECORDING_CREDITS[catalog_lang]
 
@@ -960,6 +975,7 @@ async def seed_default_content() -> None:
             "slug": "lovets",
             "title": "Ловец",
             "language": "ru",
+            "year_label": "2026",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
             "image_url": "/assets/gallery/videos/vk-456239187.jpg",
@@ -969,6 +985,7 @@ async def seed_default_content() -> None:
             "slug": "the-flood",
             "title": "The Flood",
             "language": "en",
+            "year_label": "2026",
             "source_url": LIVE_ARCHIVE_URL,
             "is_live": True,
             "image_url": "/assets/gallery/videos/vk-456239184.jpg",
@@ -1388,7 +1405,7 @@ async def seed_default_content() -> None:
             song.year_label = seed.get("year_label")
             song.source_url = seed.get("source_url")
             song.playback_url = _song_playback_url(seed)
-            song.duration = seed.get("duration")
+            song.duration = _song_duration(seed)
             if seed.get("recording_credit"):
                 song.recording_credit = SONG_RECORDING_CREDITS["en"]
             else:

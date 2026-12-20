@@ -57,6 +57,43 @@ describe('song details', () => {
     expect(screen.getByRole('link', { name: 'music.back' })).toHaveAttribute('href', '/music')
     expect(pageTitle()).toBe('Вампир — D.E.R.F.')
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByText(/2003/)).toBeInTheDocument()
+  })
+
+  it('shows the published duration and omits a studio credit the song does not have', () => {
+    render(
+      <SongDetails
+        song={{ ...song, duration: '3:41' }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByText('music.duration: 3:41')).toBeInTheDocument()
+    expect(screen.queryByText(/Captain Drake/)).not.toBeInTheDocument()
+  })
+
+  it('shows the studio duration, year, and recording credit on a studio song page', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'hideout',
+          title: 'Hideout',
+          language: 'en',
+          year_label: '2015',
+          duration: '3:51',
+          recording_credit: (
+            'Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, '
+            + 'and Captain Drake recording studio.'
+          ),
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByText(/2015/)).toBeInTheDocument()
+    expect(screen.getByText('music.duration: 3:51')).toBeInTheDocument()
+    expect(screen.getByText(/Captain Drake recording studio/)).toBeInTheDocument()
   })
 
   it('shows the full song still instead of a cropped frame', () => {
@@ -154,6 +191,28 @@ describe('song details', () => {
 
     expect(screen.queryByLabelText('Вампир')).not.toBeInTheDocument()
     expect(screen.queryByTitle('Вампир')).not.toBeInTheDocument()
+  })
+
+  it('shows the live year and published duration on a live song page', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'lovets',
+          title: 'Ловец',
+          author: null,
+          year_label: '2026',
+          duration: '3:57',
+          is_live: true,
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByText(/2026/)).toBeInTheDocument()
+    expect(screen.getByText('music.playedLive')).toBeInTheDocument()
+    expect(screen.getByText('music.duration: 3:57')).toBeInTheDocument()
+    expect(screen.queryByText(/Captain Drake/)).not.toBeInTheDocument()
   })
 })
 

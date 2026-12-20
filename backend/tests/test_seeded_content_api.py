@@ -246,6 +246,36 @@ def test_song_catalogue_lists_published_vk_metadata(client):
     assert by_title["Ловец"]["is_live"] is True
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
+    published_durations = {
+        "Вампир": "3:41",
+        "Das Licht": "3:25",
+        "Existential Misery": "4:46",
+        "Hideout": "3:51",
+        "Memory": "3:21",
+        "Over'n'Over": "3:18",
+        "Save Your Life": "4:06",
+        "Schmerz": "5:26",
+        "Time of Requital": "4:44",
+        "Vollständig": "3:50",
+        "You": "4:30",
+        "Ловец": "3:57",
+        "The Flood": "4:49",
+    }
+    for title, duration in published_durations.items():
+        assert by_title[title]["duration"] == duration
+    assert by_title["Hideout"]["duration"] != "3:42"
+    assert by_title["Vollständig"]["duration"] != "3:47"
+    assert by_title["Das Licht"]["year_label"] is None
+    assert by_title["Over'n'Over"]["year_label"] is None
+    assert by_title["Schmerz"]["year_label"] is None
+    assert by_title["Ловец"]["year_label"] == "2026"
+    assert by_title["The Flood"]["year_label"] == "2026"
+    studio_titles = {"Hideout", "Vollständig"}
+    for song in songs:
+        if song["title"] in studio_titles:
+            assert song["recording_credit"]
+        else:
+            assert song["recording_credit"] is None
     hideout = by_title["Hideout"]
     assert hideout["playback_url"] == "https://vkvideo.ru/video-211531138_456239189"
     assert by_title["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
@@ -318,6 +348,9 @@ def test_song_by_slug_returns_catalogue_row(client):
     assert body["slug"] == "vampir"
     assert body["title"] == "Вампир"
     assert body["language"] == "ru"
+    assert body["year_label"] == "2003"
+    assert body["duration"] == "3:41"
+    assert body["recording_credit"] is None
 
 
 def test_song_by_slug_returns_not_found_for_unknown_slug(client):
@@ -1537,6 +1570,9 @@ def test_studio_songs_carry_public_recording_credits(client):
     assert "Студия" not in german_songs["vollstandig"]["recording_credit"]
     assert "le studio Captain Drake" in french_songs["hideout"]["recording_credit"]
     assert "Студия" not in french_songs["vollstandig"]["recording_credit"]
+    assert english_songs["vampir"]["recording_credit"] is None
+    assert russian_songs["lovets"]["recording_credit"] is None
+    assert german_songs["das-licht"]["recording_credit"] is None
 
 
 def test_releases_carry_public_credits(client):

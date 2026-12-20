@@ -145,6 +145,33 @@ def test_forum_thread_list_includes_reply_metadata(client):
     assert summary["starter_author_name"] == username
     assert summary["last_activity_at"] is not None
 
+    detail = client.get(f"/api/v1/forum/threads/{thread_id}")
+    assert detail.status_code == 200
+    payload = detail.json()
+    assert payload["reply_count"] == summary["reply_count"]
+    assert payload["starter_author_name"] == summary["starter_author_name"]
+    assert payload["starter_author_id"] == summary["starter_author_id"]
+    assert payload["excerpt"] == summary["excerpt"]
+    assert payload["last_activity_at"] == summary["last_activity_at"]
+
+
+def test_forum_thread_detail_matches_list_for_an_empty_thread(client):
+    username = f"forum-empty-{uuid4().hex[:8]}"
+    register_user(client, username)
+    token = login_token(client, username)
+
+    thread = client.post("/api/v1/forum/threads", json={"title": "Empty detail"}, headers=auth_headers(token))
+    thread_id = thread.json()["id"]
+
+    listed = client.get("/api/v1/forum/threads")
+    summary = next(item for item in listed.json() if item["id"] == thread_id)
+    detail = client.get(f"/api/v1/forum/threads/{thread_id}")
+    assert detail.status_code == 200
+    payload = detail.json()
+    assert payload["reply_count"] == summary["reply_count"] == 0
+    assert payload["starter_author_name"] == summary["starter_author_name"] == username
+    assert payload["starter_author_id"] == summary["starter_author_id"]
+
 
 def test_forum_empty_thread_lists_no_posts(client):
     username = f"forum-user-{uuid4().hex[:8]}"

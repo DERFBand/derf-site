@@ -31,6 +31,10 @@ def _trim_excerpt(content: str) -> str:
     return f"{collapsed[:THREAD_EXCERPT_CHARS - 1].rstrip()}…"
 
 
+def _author_name(user: User) -> str:
+    return user.display_name or user.username
+
+
 def _summaries_from_posts(posts: list[Post]) -> dict[int, dict]:
     grouped: dict[int, list[Post]] = defaultdict(list)
     for post in posts:
@@ -47,6 +51,37 @@ def _summaries_from_posts(posts: list[Post]) -> dict[int, dict]:
             'reply_count': max(0, len(ordered) - 1),
             'last_activity_at': _as_utc(last.created_at),
             'excerpt': _trim_excerpt(opener.content),
+        }
+    return summaries
+
+
+async def _summaries_for_threads(session, threads: list[Thread]) -> dict[int, dict]:
+    """Return list and detail summaries from each thread's posts, or from the creator when a thread has none."""
+    thread_ids = [thread.id for thread in threads]
+    posts_result = await session.exec(
+        select(Post).where(Post.thread_id.in_(thread_ids)).order_by(Post.created_at.asc())
+    )
+    summaries = _summaries_from_posts(posts_result.all())
+    missing_authors = {
+        thread.created_by_id
+        for thread in threads
+        if thread.id not in summaries and thread.created_by_id is not None
+    }
+    if not missing_authors:
+        return summaries
+    users_result = await session.exec(select(User).where(User.id.in_(missing_authors)))
+    users_by_id = {user.id: user for user in users_result.all()}
+    for thread in threads:
+        if thread.id in summaries or thread.created_by_id not in users_by_id:
+            continue
+        author = users_by_id[thread.created_by_id]
+        summaries[thread.id] = {
+            'starter_author_name': _author_name(author),
+            'starter_author_id': author.id,
+            'starter_vk_user_id': author.vk_user_id,
+            'reply_count': 0,
+            'last_activity_at': _as_utc(thread.created_at),
+            'excerpt': None,
         }
     return summaries
 
@@ -68,10 +103,6 @@ def _thread_read(thread: Thread, summary: dict | None = None) -> ThreadRead:
         created_at=_as_utc(thread.created_at),
         **extra,
     )
-
-
-def _author_name(user: User) -> str:
-    return user.display_name or user.username
 
 
 def _post_read(post: Post, parent: Post | None = None) -> PostRead:
@@ -126,7 +157,8 @@ async def create_thread(data: ThreadCreate, current_user: User = Depends(get_cur
 async def get_thread(thread_id: int):
     async with AsyncSessionLocal() as session:
         thread = await _load_thread(session, thread_id)
-        return _thread_read(thread)
+        summaries = await _summaries_for_threads(session, [thread])
+        return _thread_read(thread, summaries.get(thread.id))
 
 
 @router.post('/threads/{thread_id}/posts', response_model=PostRead)
@@ -181,32 +213,5 @@ async def list_threads():
         threads = result.all()
         if not threads:
             return []
-        thread_ids = [thread.id for thread in threads]
-        posts_result = await session.exec(
-            select(Post).where(Post.thread_id.in_(thread_ids)).order_by(Post.created_at.asc())
-        )
-        summaries = _summaries_from_posts(posts_result.all())
-        missing_authors = {
-            thread.created_by_id
-            for thread in threads
-            if thread.id not in summaries and thread.created_by_id is not None
-        }
-        users_by_id: dict[int, User] = {}
-        if missing_authors:
-            users_result = await session.exec(select(User).where(User.id.in_(missing_authors)))
-            users_by_id = {user.id: user for user in users_result.all()}
-        listed: list[ThreadRead] = []
-        for thread in threads:
-            summary = summaries.get(thread.id)
-            if summary is None and thread.created_by_id in users_by_id:
-                author = users_by_id[thread.created_by_id]
-                summary = {
-                    'starter_author_name': _author_name(author),
-                    'starter_author_id': author.id,
-                    'starter_vk_user_id': author.vk_user_id,
-                    'reply_count': 0,
-                    'last_activity_at': _as_utc(thread.created_at),
-                    'excerpt': None,
-                }
-            listed.append(_thread_read(thread, summary))
-        return listed
+        summaries = await _summaries_for_threads(session, threads)
+        return [_thread_read(thread, summaries.get(thread.id)) for thread in threads]

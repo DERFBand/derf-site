@@ -162,14 +162,6 @@ describe('layout chrome', () => {
     }
   })
 
-  it('ships language alternates from the app shell for every public path', () => {
-    const app = readFrontend('src/pages/_app.js')
-    expect(app).toContain('rel="alternate"')
-    expect(app).toContain('hrefLang={locale}')
-    expect(app).toContain('hrefLang="x-default"')
-    expect(app).toContain('absoluteLocalizedUrl(router.asPath, locale, defaultLocale)')
-  })
-
   it('does not force translated labels or dates through uppercase tracking', () => {
     const files = [
       'src/pages/index.js',

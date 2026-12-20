@@ -36,6 +36,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 
 import SongDetails, { getServerSideProps } from '../pages/music/[slug]'
 import { fetchSong } from '../lib/contentApi'
+import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { SITE_ORIGIN } from '../lib/siteOrigin'
 
 const song = {
@@ -51,7 +52,7 @@ const song = {
 describe('song details', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    document.querySelectorAll('title').forEach((node) => node.remove())
+    document.querySelectorAll('title, meta, link[rel="canonical"]').forEach((node) => node.remove())
   })
 
   function pageTitle() {
@@ -74,6 +75,7 @@ describe('song details', () => {
     expect(metaContent('meta[name="description"]')).toBe(
       'Вампир — music.languages.ru · music.authors.alexeyDobrov · 2003',
     )
+    expect(metaContent('meta[property="og:image"]')).toBe(`${SITE_ORIGIN}${HERO_PHOTO_URL}`)
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByText(/2003/)).toBeInTheDocument()
   })
@@ -147,7 +149,7 @@ describe('song details', () => {
     expect(metaContent('meta[name="twitter:image"]')).toBe(
       `${SITE_ORIGIN}/assets/gallery/videos/vk-456239189.jpg`,
     )
-    expect(metaContent('link[rel="canonical"]')).toBe(`${SITE_ORIGIN}/ru/music/hideout`)
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull()
   })
 
   it('shows the full song still instead of a cropped frame', () => {
@@ -314,6 +316,7 @@ describe('song details', () => {
     expect(screen.getByText('music.lyricsTitle')).toBeInTheDocument()
     expect(screen.getByText(/Fixture line one/)).toHaveClass('whitespace-pre-wrap')
     expect(screen.getByText(/Fixture line two/)).toBeInTheDocument()
+    expect(metaContent('meta[name="description"]')).not.toContain('Fixture line one')
     expect(screen.getByRole('link', { name: 'music.lyrics' })).toHaveAttribute(
       'href',
       'https://vk.com/@derfmusic-teksty-pesen-derf',

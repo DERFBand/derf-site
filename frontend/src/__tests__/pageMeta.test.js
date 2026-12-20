@@ -48,6 +48,10 @@ describe('buildSongMetaDescription', () => {
     expect(text).toBe('Вампир — Русский · Алексей Добров · 2003')
   })
 
+  it('keeps the title when the catalogue facts are empty', () => {
+    expect(buildSongMetaDescription({ title: 'Das Licht' })).toBe('Das Licht')
+  })
+
   it('adds the live label, duration, and recording credit when the catalogue has them', () => {
     const text = buildSongMetaDescription(
       {

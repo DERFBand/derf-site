@@ -2,18 +2,21 @@
  * @jest-environment node
  */
 
-import { NextRequest } from 'next/server'
-
 import { middleware } from '../middleware'
 
 function requestFor(path, headers = {}) {
-  return new NextRequest(`http://127.0.0.1:3000${path}`, {
-    headers: {
+  const url = new URL(path, 'http://127.0.0.1:3000')
+  // Next.js strips the locale prefix from nextUrl before middleware runs.
+  const strippedPath = url.pathname.replace(/^\/(de|en-GB|ru|fr)(?=\/|$)/i, '') || '/'
+  return {
+    url: url.toString(),
+    nextUrl: { pathname: strippedPath },
+    headers: new Headers({
       host: 'derfband.com',
       'x-forwarded-proto': 'https',
       ...headers,
-    },
-  })
+    }),
+  }
 }
 
 describe('default locale prefix redirects', () => {

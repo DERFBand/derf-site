@@ -807,7 +807,7 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert len(again.json()) == before
 
 
-def test_event_translation_city_column_is_added_when_missing(tmp_path):
+def test_event_translation_place_columns_are_added_when_missing(tmp_path):
     from sqlalchemy import create_engine, inspect, text
 
     from app.db.session import _ensure_event_translation_place_columns
@@ -822,6 +822,20 @@ def test_event_translation_city_column_is_added_when_missing(tmp_path):
             )
         )
         _ensure_event_translation_place_columns(conn)
+        _ensure_event_translation_place_columns(conn)
+        columns = {column["name"] for column in inspect(conn).get_columns("eventtranslation")}
+    assert "city" in columns
+    assert "venue" in columns
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'city-only.db'}")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE TABLE eventtranslation ("
+                "id INTEGER PRIMARY KEY, event_id INTEGER, lang VARCHAR, "
+                "title VARCHAR, description VARCHAR, city VARCHAR)"
+            )
+        )
         _ensure_event_translation_place_columns(conn)
         columns = {column["name"] for column in inspect(conn).get_columns("eventtranslation")}
     assert "city" in columns

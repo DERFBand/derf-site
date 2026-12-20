@@ -71,33 +71,43 @@ export default function Music({
         </div>
 
         <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {releases.map((release) => (
-            <article key={release.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl transition hover:-translate-y-1 hover:border-red-500/30">
-              <ReleaseCover src={release.cover_url} alt={release.title || t('sections.music')} />
-              <div className="p-5">
-                <h2 className="text-2xl font-semibold text-white">{release.title}</h2>
-                {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(release.release_date, i18n.language || lang)}</p> : null}
-                {canPlayOnSite(release.playback_url) ? (
-                  <div className="mt-5">
-                    <SiteEmbed url={release.playback_url} title={release.title || t('sections.music')} />
-                  </div>
-                ) : null}
-                <div className="mt-5 flex flex-wrap gap-3">
-                  {(release.streaming_links || []).map((link) => (
-                    <a key={link.service} href={link.url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
-                      {t(`music.services.${link.service}`)}
-                    </a>
-                  ))}
-                  {release.external_url ? (
-                    <a href={release.external_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
-                      {t('actions.openRelease')}
-                    </a>
+          {releases.map((release) => {
+            const streamingLinks = release.streaming_links || []
+            return (
+              <article key={release.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl transition hover:-translate-y-1 hover:border-red-500/30">
+                <ReleaseCover src={release.cover_url} alt={release.title || t('sections.music')} />
+                <div className="p-5">
+                  <h2 className="text-2xl font-semibold text-white">{release.title}</h2>
+                  {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(release.release_date, i18n.language || lang)}</p> : null}
+                  {canPlayOnSite(release.playback_url) ? (
+                    <div className="mt-5">
+                      <SiteEmbed url={release.playback_url} title={release.title || t('sections.music')} />
+                    </div>
                   ) : null}
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    {streamingLinks.map((link) => (
+                      <a key={link.service} href={link.url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
+                        {t(`music.services.${link.service}`)}
+                      </a>
+                    ))}
+                    {streamingLinks.length
+                      ? (release.unavailable_services || []).map((service) => (
+                        <span key={service} className="rounded-full border border-white/10 px-4 py-2 text-sm text-zinc-500">
+                          {t('music.notOnService', { service: t(`music.services.${service}`) })}
+                        </span>
+                      ))
+                      : null}
+                    {release.external_url ? (
+                      <a href={release.external_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
+                        {t('actions.openRelease')}
+                      </a>
+                    ) : null}
+                  </div>
+                  {release.description ? <p className="mt-4 text-xs leading-5 text-zinc-500">{release.description}</p> : null}
                 </div>
-                {release.description ? <p className="mt-4 text-xs leading-5 text-zinc-500">{release.description}</p> : null}
-              </div>
-            </article>
-          ))}
+              </article>
+            )
+          })}
           <CatalogStatus
             loading={loading}
             failed={failed}

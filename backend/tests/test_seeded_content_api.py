@@ -82,8 +82,10 @@ def _streaming_links_by_service(release: dict) -> dict:
 
 def test_seeded_releases_name_published_streaming_services(client):
     releases = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
-    vollstandig = _streaming_links_by_service(_release_by_slug(releases, "UXd3W"))
-    hideout = _streaming_links_by_service(_release_by_slug(releases, "SJMpv"))
+    vollstandig_release = _release_by_slug(releases, "UXd3W")
+    hideout_release = _release_by_slug(releases, "SJMpv")
+    vollstandig = _streaming_links_by_service(vollstandig_release)
+    hideout = _streaming_links_by_service(hideout_release)
 
     assert list(vollstandig) == ["spotify", "yandex", "vk", "apple", "deezer", "kion"]
     assert vollstandig["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
@@ -93,6 +95,8 @@ def test_seeded_releases_name_published_streaming_services(client):
     assert vollstandig["deezer"] == "https://www.deezer.com/album/806683471"
     assert vollstandig["kion"] == "https://music.mts.ru/album/37870959"
     assert "zvuk" not in vollstandig
+    assert vollstandig_release["unavailable_services"] == ["zvuk"]
+    assert hideout_release["unavailable_services"] == []
 
     assert list(hideout) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk"]
     assert hideout["spotify"] == "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y"
@@ -199,9 +203,11 @@ def test_reseed_corrects_an_existing_release_row(client):
     repaired_links = _streaming_links_by_service(repaired)
     assert repaired_links["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
     assert "zvuk" not in repaired_links
+    assert repaired["unavailable_services"] == ["zvuk"]
     assert repaired_hideout["title"] == "Hideout"
     hideout_links = _streaming_links_by_service(repaired_hideout)
     assert hideout_links["zvuk"] == "https://zvuk.com/release/39699247"
+    assert repaired_hideout["unavailable_services"] == []
     assert hideout_links["spotify"] == "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y"
     repaired_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
     assert _release_by_slug(repaired_ru, "UXd3W")["title"] == "Vollständig"

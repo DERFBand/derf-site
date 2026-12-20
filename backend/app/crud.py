@@ -68,28 +68,6 @@ RELEASE_STREAMING_URLS = {
     },
 }
 
-STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
-
-RELEASE_STREAMING_URLS = {
-    "UXd3W": {
-        "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
-        "yandex": "https://music.yandex.ru/album/37870959",
-        "vk": "https://music.vk.com/link/VVDuG",
-        "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
-        "deezer": "https://www.deezer.com/album/806683471",
-        "kion": "https://music.mts.ru/album/37870959",
-    },
-    "SJMpv": {
-        "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
-        "yandex": "https://music.yandex.ru/album/37503087",
-        "vk": "https://music.vk.com/link/VNhvF",
-        "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
-        "deezer": "https://www.deezer.com/album/791613791",
-        "kion": "https://music.mts.ru/album/37503087",
-        "zvuk": "https://zvuk.com/release/39699247",
-    },
-}
-
 SITE_LINK_LABELS = {
     "vk": {"en": "VK", "ru": "VK", "de": "VK", "fr": "VK"},
     "telegram": {"en": "Telegram", "ru": "Telegram", "de": "Telegram", "fr": "Telegram"},
@@ -131,6 +109,12 @@ def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
 def _streaming_links_payload(links: Iterable) -> List[dict]:
     ordered = sorted(links, key=lambda item: (item.sort_order, item.id or 0))
     return [{"service": item.service, "url": item.url} for item in ordered]
+
+
+def _unavailable_streaming_services(links: Iterable) -> List[str]:
+    """Return catalogue services that this single has no published URL for."""
+    published = {item.service for item in links}
+    return [service for service in STREAMING_SERVICES if service not in published]
 
 
 async def _store_release_streaming_links(session, release: Release, urls_by_service: dict) -> None:
@@ -426,6 +410,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "title": getattr(translation, "title", None),
                     "description": getattr(translation, "description", None),
                     "streaming_links": _streaming_links_payload(release.streaming_links),
+                    "unavailable_services": _unavailable_streaming_services(release.streaming_links),
                 }
             )
         return items

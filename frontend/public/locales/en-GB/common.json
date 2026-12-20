@@ -189,7 +189,8 @@
       "deezer": "Deezer",
       "kion": "KION",
       "zvuk": "Zvuk"
-    }
+    },
+    "notOnService": "Not on {{service}}"
   },
   "filters": {
     "all": "All",

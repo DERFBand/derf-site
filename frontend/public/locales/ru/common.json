@@ -191,7 +191,8 @@
       "deezer": "Deezer",
       "kion": "КИОН Музыка",
       "zvuk": "Звук"
-    }
+    },
+    "notOnService": "Нет на {{service}}"
   },
   "filters": {
     "all": "Все",

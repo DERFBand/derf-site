@@ -6,6 +6,11 @@ const acceptToken = jest.fn()
 let mockUser = null
 let mockQuery = { id: '7' }
 
+jest.mock('next/head', () => ({
+  __esModule: true,
+  default: ({ children }) => children,
+}))
+
 jest.mock('next/router', () => ({
   useRouter: () => ({
     locale: 'en',
@@ -319,5 +324,64 @@ describe('community pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'actions.send' }))
     await waitFor(() => expect(sendChatMessage).toHaveBeenCalledWith('live', 'posted without a socket'))
     expect(screen.getByText('posted without a socket')).toBeInTheDocument()
+  })
+})
+
+function metaDescription() {
+  return document.querySelector('meta[name="description"]')?.getAttribute('content') ?? ''
+}
+
+describe('community page meta descriptions', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockQuery = { id: '7' }
+    document.querySelectorAll('meta[name="description"]').forEach((node) => node.remove())
+  })
+
+  it.each([
+    [Forum, 'meta.pages.forum', fetchThreads],
+    [Chat, 'meta.pages.chat', fetchChatMessages],
+  ])('sets a written description on the community list page', async (Page, key, load) => {
+    load.mockResolvedValue([])
+    render(<Page />)
+    await waitFor(() => expect(load).toHaveBeenCalled())
+    expect(metaDescription()).toBe(key)
+  })
+
+  it('keeps a written description on a thread page before the thread loads', () => {
+    fetchThread.mockReturnValue(new Promise(() => {}))
+    fetchThreadPosts.mockReturnValue(new Promise(() => {}))
+    render(<ForumThread />)
+    expect(metaDescription()).toBe('meta.pages.forum')
+  })
+
+  it('uses the thread excerpt when the loaded thread has one', async () => {
+    fetchThread.mockResolvedValueOnce({
+      id: 7,
+      title: 'General',
+      excerpt: 'How we record metal at home.',
+    })
+    fetchThreadPosts.mockResolvedValueOnce([])
+    render(<ForumThread />)
+    await waitFor(() => expect(screen.getByText('General')).toBeInTheDocument())
+    expect(metaDescription()).toBe('How we record metal at home.')
+  })
+
+  it('falls back to the forum description when the thread has no excerpt', async () => {
+    fetchThread.mockResolvedValueOnce({ id: 7, title: 'General', excerpt: '' })
+    fetchThreadPosts.mockResolvedValueOnce([])
+    render(<ForumThread />)
+    await waitFor(() => expect(screen.getByText('General')).toBeInTheDocument())
+    expect(metaDescription()).toBe('meta.pages.forum')
+  })
+
+  it('keeps a written description on a missing thread page', async () => {
+    const missing = new Error('missing')
+    missing.response = { status: 404 }
+    fetchThread.mockRejectedValueOnce(missing)
+    fetchThreadPosts.mockRejectedValueOnce(missing)
+    render(<ForumThread />)
+    await waitFor(() => expect(screen.getByText('404')).toBeInTheDocument())
+    expect(metaDescription()).toBe('meta.pages.forum')
   })
 })

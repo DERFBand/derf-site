@@ -115,7 +115,11 @@ export default function ForumThread({ thread: loadedThread = null, posts: loaded
   if (missing) {
     return (
       <>
-        <PageHead title={buildPageTitle('404', siteName)} robots="noindex" />
+        <PageHead
+          title={buildPageTitle('404', siteName)}
+          description={t('meta.pages.forum')}
+          robots="noindex"
+        />
         <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
           <h1 className="font-heading text-5xl text-white md:text-6xl">404</h1>
           <p className="mt-4 text-sm text-zinc-400">{t('empty.page')}</p>
@@ -130,7 +134,7 @@ export default function ForumThread({ thread: loadedThread = null, posts: loaded
     <>
       <PageHead
         title={pageTitle}
-        description={thread?.excerpt || undefined}
+        description={thread?.excerpt || t('meta.pages.forum')}
         path={thread ? `/forum/${thread.id}` : undefined}
         robots="noindex"
       />

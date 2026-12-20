@@ -1,4 +1,4 @@
-import { albumTitles, groupMediaByAlbum, mediaDate, sortMedia } from '../lib/mediaOrder'
+import { albumChips, groupMediaByAlbum, mediaDate, sortMedia } from '../lib/mediaOrder'
 
 describe('sortMedia', () => {
   it('puts the newest dated item first, including day-month-year titles', () => {
@@ -42,11 +42,11 @@ describe('sortMedia', () => {
   })
 
   it('lists each album once, newest album first', () => {
-    expect(albumTitles([
+    expect(albumChips([
       { title: 'Концерт ГаражСарай 01.02.2024', source_id: '10' },
       { title: 'Community wall photos', source_id: '457239019' },
       { title: 'Community wall photos', source_id: '457239546' },
-    ])).toEqual(['Community wall photos', 'Концерт ГаражСарай 01.02.2024'])
+    ]).map((chip) => chip.key)).toEqual(['Community wall photos', 'Концерт ГаражСарай 01.02.2024'])
   })
 
   it('groups only neighbouring items that share an album title', () => {
@@ -56,10 +56,10 @@ describe('sortMedia', () => {
       { id: 3, title: 'Афиши' },
       { id: 4, title: 'D.E.R.F.' },
     ])
-    expect(groups.map((group) => [group.title, group.items.length])).toEqual([
-      ['D.E.R.F.', 2],
-      ['Афиши', 1],
-      ['D.E.R.F.', 1],
+    expect(groups.map((group) => [group.key, group.title, group.items.length])).toEqual([
+      ['D.E.R.F.', 'D.E.R.F.', 2],
+      ['Афиши', 'Афиши', 1],
+      ['D.E.R.F.', 'D.E.R.F.', 1],
     ])
   })
 
@@ -73,5 +73,43 @@ describe('sortMedia', () => {
     const wallGroups = groups.filter((group) => group.title === 'Community wall photos')
     expect(wallGroups).toHaveLength(1)
     expect(wallGroups[0].items).toHaveLength(2)
+  })
+
+  it('keeps the English album key and shows the catalogue title on the chip', () => {
+    const photos = [
+      {
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Фотографии стены сообщества',
+        source_id: '457239019',
+      },
+      {
+        media_type: 'photo',
+        album_title: 'Posters',
+        title: 'Афиши',
+        source_id: '457239546',
+      },
+    ]
+    expect(albumChips(photos)).toEqual([
+      { key: 'Posters', title: 'Афиши' },
+      { key: 'Community wall photos', title: 'Фотографии стены сообщества' },
+    ])
+    expect(groupMediaByAlbum(sortMedia(photos)).map((group) => [group.key, group.title])).toEqual([
+      ['Posters', 'Афиши'],
+      ['Community wall photos', 'Фотографии стены сообщества'],
+    ])
+  })
+
+  it('keeps an English chip when the catalogue title is English', () => {
+    expect(albumChips([
+      {
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239019',
+      },
+    ])).toEqual([
+      { key: 'Community wall photos', title: 'Community wall photos' },
+    ])
   })
 })

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.media_albums import PHOTO_ALBUM_TRANSLATIONS, PHOTO_CATALOG_LANGS
@@ -34,6 +36,7 @@ def test_home_content_includes_seeded_db_data(client):
 
     assert data["latest_release"] is not None
     assert data["latest_release"]["title"] == "Vollständig"
+    assert data["latest_release"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     assert len(data["press_items"]) > 0
     assert len(data["site_links"]) > 0
 
@@ -57,8 +60,11 @@ def test_seeded_releases_show_published_titles_covers_and_dates(client):
     assert hideout["cover_url"].endswith("6cfb325b-4913-3dfe-abff-01232daa3d5e/cover.png/500x500bb.jpg")
     assert str(vollstandig["release_date"]).startswith("2025-08-15")
     assert str(hideout["release_date"]).startswith("2024-02-02")
-    assert vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
-    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert vollstandig["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
+    assert hideout["playback_url"] == "/assets/audio/hideout.mp3"
+    hideout_audio = Path(__file__).resolve().parents[2] / "frontend" / "public" / "assets" / "audio" / "hideout.mp3"
+    assert hideout_audio.is_file()
+    assert hideout_audio.stat().st_size > 5_000_000
     assert releases[0]["title"] == "Vollständig"
     assert releases[0]["slug"] == "UXd3W"
 
@@ -113,6 +119,7 @@ def test_reseed_corrects_an_existing_release_row(client):
             release = result.first()
             release.cover_url = None
             release.release_date = None
+            release.playback_url = "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
             session.add(release)
             spotify_result = await session.exec(
                 select(ReleaseStreamingLink).where(
@@ -171,6 +178,7 @@ def test_reseed_corrects_an_existing_release_row(client):
     spoiled = client.get("/api/v1/content/releases", params={"lang": "en"}).json()
     spoiled_vollstandig = _release_by_slug(spoiled, "UXd3W")
     assert spoiled_vollstandig["title"] is None
+    assert spoiled_vollstandig["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
     spoiled_links = _streaming_links_by_service(spoiled_vollstandig)
     assert spoiled_links["spotify"] == "https://example.com/wrong-spotify"
     assert spoiled_links["zvuk"] == "https://example.com/wrong-zvuk"
@@ -186,6 +194,7 @@ def test_reseed_corrects_an_existing_release_row(client):
     repaired_hideout = _release_by_slug(repaired_rows, "SJMpv")
     assert repaired["title"] == "Vollständig"
     assert repaired["cover_url"]
+    assert repaired["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     assert str(repaired["release_date"]).startswith("2025-08-15")
     repaired_links = _streaming_links_by_service(repaired)
     assert repaired_links["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
@@ -238,7 +247,8 @@ def test_song_catalogue_lists_published_vk_metadata(client):
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
     hideout = by_title["Hideout"]
-    assert hideout["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert hideout["playback_url"] == "/assets/audio/hideout.mp3"
+    assert by_title["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
 
     lyrics_article = "https://vk.com/@derfmusic-teksty-pesen-derf"
@@ -251,6 +261,52 @@ def test_song_catalogue_lists_published_vk_metadata(client):
             assert song["source_url"] == live_archive
         else:
             assert song["source_url"] == lyrics_article
+
+
+def test_reseed_restores_song_video_playback(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import Song
+
+    async def spoil_song_playback() -> None:
+        async with AsyncSessionLocal() as session:
+            hideout = (await session.exec(select(Song).where(Song.slug == "hideout"))).first()
+            hideout.playback_url = "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+            session.add(hideout)
+            vollstandig = (await session.exec(select(Song).where(Song.slug == "vollstandig"))).first()
+            vollstandig.playback_url = "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+            session.add(vollstandig)
+            await session.commit()
+
+    asyncio.run(spoil_song_playback())
+    spoiled = {item["title"]: item for item in client.get("/api/v1/content/songs").json()}
+    assert spoiled["Hideout"]["playback_url"] == "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y"
+    assert spoiled["Vollständig"]["playback_url"] == "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl"
+
+    asyncio.run(seed_default_content())
+    repaired = {item["title"]: item for item in client.get("/api/v1/content/songs").json()}
+    assert repaired["Hideout"]["playback_url"] == "/assets/audio/hideout.mp3"
+    assert repaired["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
+
+
+OFFICIAL_SITE_LINKS = {
+    "vk": "https://vk.com/derfmusic",
+    "telegram": "https://t.me/derfmusic",
+    "youtube": "https://www.youtube.com/@D_E_R_F",
+    "vk-video": "https://vkvideo.ru/@derfmusic/all",
+    "bandlink": "https://band.link/UXd3W",
+    "bandlink-hideout": "https://band.link/SJMpv",
+    "spotify": "https://open.spotify.com/artist/1g3kmesF1yDv9H0UspSfMJ",
+    "yandex-music": "https://music.yandex.ru/artist/24485245",
+    "vk-music": "https://vk.com/artist/195301243240341639",
+    "apple-music": "https://music.apple.com/us/artist/derf/585370415",
+    "deezer": "https://www.deezer.com/artist/337054041",
+    "zvuk": "https://zvuk.com/artist/24485245",
+}
 
 
 def test_song_by_slug_returns_catalogue_row(client):
@@ -270,14 +326,106 @@ def test_song_by_slug_rejects_invalid_slug(client):
     assert client.get("/api/v1/content/songs/Vampir").status_code == 404
 
 
-def test_links_endpoint_returns_seeded_links(client):
-    response = client.get("/api/v1/content/links")
-    assert response.status_code == 200
-    links = response.json()
-    assert len(links) >= 4
+def _links_by_key(links: list[dict]) -> dict[str, dict]:
+    return {item["key"]: item for item in links}
 
-    keys = {item["key"] for item in links}
-    assert {"vk", "youtube", "vk-video", "bandlink"}.issubset(keys)
+
+def test_links_endpoint_returns_seeded_links(client):
+    response = client.get("/api/v1/content/links", params={"lang": "en"})
+    assert response.status_code == 200
+    links = _links_by_key(response.json())
+    assert set(links) == set(OFFICIAL_SITE_LINKS)
+    for key, url in OFFICIAL_SITE_LINKS.items():
+        assert links[key]["url"] == url
+
+    home = client.get("/api/v1/content/home", params={"lang": "en"})
+    assert home.status_code == 200
+    home_links = _links_by_key(home.json()["site_links"])
+    assert set(home_links) == set(OFFICIAL_SITE_LINKS)
+    for key, url in OFFICIAL_SITE_LINKS.items():
+        assert home_links[key]["url"] == url
+
+
+@pytest.mark.parametrize(
+    ("lang", "yandex_label", "vk_music_label", "vk_video_label", "zvuk_label", "hideout_label"),
+    [
+        ("en", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("en-GB", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("ru", "Яндекс Музыка", "VK Музыка", "VK Видео", "Звук", "Band.link: Hideout"),
+        ("de", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("fr", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+    ],
+)
+def test_links_endpoint_localizes_labels(
+    client, lang, yandex_label, vk_music_label, vk_video_label, zvuk_label, hideout_label
+):
+    response = client.get("/api/v1/content/links", params={"lang": lang})
+    assert response.status_code == 200
+    links = _links_by_key(response.json())
+    assert links["yandex-music"]["label"] == yandex_label
+    assert links["vk-music"]["label"] == vk_music_label
+    assert links["vk-video"]["label"] == vk_video_label
+    assert links["zvuk"]["label"] == zvuk_label
+    assert links["bandlink-hideout"]["label"] == hideout_label
+    assert links["telegram"]["label"] == "Telegram"
+    assert links["bandlink"]["label"] == "Band.link: Vollständig"
+
+
+def test_reseed_inserts_a_missing_official_link(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import SiteLink
+
+    async def drop_telegram() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(select(SiteLink).where(SiteLink.key == "telegram"))
+            item = result.first()
+            await session.delete(item)
+            await session.commit()
+
+    asyncio.run(drop_telegram())
+    missing = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert "telegram" not in missing
+
+    asyncio.run(seed_default_content())
+    restored = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert restored["telegram"]["url"] == OFFICIAL_SITE_LINKS["telegram"]
+
+
+def test_reseed_corrects_an_existing_official_link(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import SiteLink
+
+    async def spoil_bandlink() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(select(SiteLink).where(SiteLink.key == "bandlink"))
+            item = result.first()
+            item.url = "https://band.link/wrong"
+            item.label = "Band.link"
+            item.sort_order = 99
+            session.add(item)
+            await session.commit()
+
+    asyncio.run(spoil_bandlink())
+    stale = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert stale["bandlink"]["url"] == "https://band.link/wrong"
+    assert stale["bandlink"]["sort_order"] == 99
+
+    asyncio.run(seed_default_content())
+    restored = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert restored["bandlink"]["url"] == OFFICIAL_SITE_LINKS["bandlink"]
+    assert restored["bandlink"]["sort_order"] == 4
+    stored = _links_by_key(client.get("/api/v1/content/links").json())
+    assert stored["bandlink"]["label"] == "Band.link: Vollständig"
 
 
 def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
@@ -555,13 +703,19 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
 
     english = client.get("/api/v1/events", params={"lang": "en"})
     russian = client.get("/api/v1/events", params={"lang": "ru"})
+    german = client.get("/api/v1/events", params={"lang": "de"})
+    french = client.get("/api/v1/events", params={"lang": "fr"})
     assert english.status_code == 200
     assert russian.status_code == 200
+    assert german.status_code == 200
+    assert french.status_code == 200
 
     freshness = _event_starting(english.json(), "2026-12-19T19:00:00")
     fest = _event_starting(english.json(), "2026-12-30T18:00:00")
     freshness_ru = _event_starting(russian.json(), "2026-12-19T19:00:00")
     fest_ru = _event_starting(russian.json(), "2026-12-30T18:00:00")
+    fest_de = _event_starting(german.json(), "2026-12-30T18:00:00")
+    fest_fr = _event_starting(french.json(), "2026-12-30T18:00:00")
 
     assert freshness["title"] == "D.E.R.F. at Свежесть Фест, day 1"
     assert freshness["venue"] == "Fish Fabrique Craft & Music Bar"
@@ -578,21 +732,51 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert "Пушкинская, 10Ж" in freshness_ru["description"]
     assert "гитара, вокал, песни" in freshness_ru["description"]
 
+    fest_event_url = "https://vk.com/undergroundmetalfest12"
+    fest_source_url = "https://vk.com/wall-211531138_433"
+
     assert fest["title"] == "D.E.R.F. at Underground Metal Fest XII"
     assert fest["venue"] == "Ионотека"
     assert fest["city"] == "Saint Petersburg"
-    assert fest["ticket_url"] is None
+    assert fest["ticket_url"] == fest_event_url
+    assert fest["source_url"] == fest_source_url
+    assert "Ligovsky 50, building 16" in fest["description"]
     assert "синдром навязчивых грёз" in fest["description"]
     assert "Primal Dehumanisation" in fest["description"]
     assert "Strained to Break" in fest["description"]
     assert "Karburator klub" in fest["description"]
     assert "Second Try" in fest["description"]
+    assert "500 RUB" in fest["description"]
     assert "400 RUB" in fest["description"]
 
     assert fest_ru["title"] == "D.E.R.F. на Underground Metal Fest XII"
     assert fest_ru["city"] == "Санкт-Петербург"
+    assert fest_ru["ticket_url"] == fest_event_url
+    assert fest_ru["source_url"] == fest_source_url
+    assert "Лиговский 50, корпус 16" in fest_ru["description"]
+    assert "500 рублей" in fest_ru["description"]
     assert "400 рублей" in fest_ru["description"]
     assert "Underground Rock SPB" in fest_ru["description"]
+
+    assert fest_de["title"] == "D.E.R.F. beim Underground Metal Fest XII"
+    assert fest_de["city"] == "Sankt Petersburg"
+    assert fest_de["ticket_url"] == fest_event_url
+    assert fest_de["source_url"] == fest_source_url
+    assert "Ligowski 50, Gebäude 16" in fest_de["description"]
+    assert "500 Rubel" in fest_de["description"]
+    assert "400 Rubel" in fest_de["description"]
+    assert fest_de["title"] != fest["title"]
+    assert fest_de["description"] != fest["description"]
+
+    assert fest_fr["title"] == "D.E.R.F. à l'Underground Metal Fest XII"
+    assert fest_fr["city"] == "Saint-Pétersbourg"
+    assert fest_fr["ticket_url"] == fest_event_url
+    assert fest_fr["source_url"] == fest_source_url
+    assert "Ligovski 50, bâtiment 16" in fest_fr["description"]
+    assert "500 roubles" in fest_fr["description"]
+    assert "400 roubles" in fest_fr["description"]
+    assert fest_fr["title"] != fest["title"]
+    assert fest_fr["description"] != fest["description"]
 
     home = client.get("/api/v1/content/home", params={"lang": "en"})
     home_ru = client.get("/api/v1/content/home", params={"lang": "ru"})
@@ -999,8 +1183,78 @@ def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
         lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
     )
     next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+    next_show_ru = client.get("/api/v1/content/home", params={"lang": "ru"}).json()["next_event"]
+    next_show_de = client.get("/api/v1/content/home", params={"lang": "de"}).json()["next_event"]
+    next_show_fr = client.get("/api/v1/content/home", params={"lang": "fr"}).json()["next_event"]
     assert next_show["title"] == "D.E.R.F. at Underground Metal Fest XII"
     assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+    assert next_show["ticket_url"] == "https://vk.com/undergroundmetalfest12"
+    assert next_show["source_url"] == "https://vk.com/wall-211531138_433"
+    assert "Ligovsky 50, building 16" in next_show["description"]
+    assert "500 RUB" in next_show["description"]
+    assert "400 RUB" in next_show["description"]
+    assert next_show_ru["title"] == "D.E.R.F. на Underground Metal Fest XII"
+    assert "Лиговский 50, корпус 16" in next_show_ru["description"]
+    assert "500 рублей" in next_show_ru["description"]
+    assert "400 рублей" in next_show_ru["description"]
+    assert next_show_de["title"] == "D.E.R.F. beim Underground Metal Fest XII"
+    assert "Ligowski 50, Gebäude 16" in next_show_de["description"]
+    assert "500 Rubel" in next_show_de["description"]
+    assert "400 Rubel" in next_show_de["description"]
+    assert next_show_fr["title"] == "D.E.R.F. à l'Underground Metal Fest XII"
+    assert "Ligovski 50, bâtiment 16" in next_show_fr["description"]
+    assert "500 roubles" in next_show_fr["description"]
+    assert "400 roubles" in next_show_fr["description"]
+
+
+def test_december_30_concert_uses_the_festival_poster(client, monkeypatch, admin_headers):
+    """Issue #105: the 30 December card uses the Fest XII poster, not the 2025 live photo."""
+    import sqlite3
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    poster = "/assets/gallery/photos/underground-metal-fest-xii.jpg"
+    live_photo = "/assets/gallery/photos/457239375.jpg"
+
+    fest = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-30T18:00:00")
+    fest_ru = _event_starting(client.get("/api/v1/events", params={"lang": "ru"}).json(), "2026-12-30T18:00:00")
+    assert fest["image_url"] == poster
+    assert fest_ru["image_url"] == poster
+    _assert_local_image(fest["image_url"])
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+    assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+    assert next_show["image_url"] == poster
+
+    live_rows = [
+        item
+        for item in client.get("/api/v1/media/list", params={"lang": "en"}).json()
+        if item.get("source_id") == "457239375"
+    ]
+    assert len(live_rows) == 1
+    assert live_rows[0]["url"] == live_photo
+    assert live_rows[0]["title"] == "Underground Metal Fest III (2025-10-01)"
+
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "UPDATE event SET image_url = ? WHERE start_at LIKE ?",
+            (live_photo, "2026-12-30%"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    spoiled = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-30T18:00:00")
+    assert spoiled["image_url"] == live_photo
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+    restored = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-30T18:00:00")
+    assert restored["image_url"] == poster
 
 
 def test_december_30_concert_uses_the_festival_poster(client, monkeypatch, admin_headers):

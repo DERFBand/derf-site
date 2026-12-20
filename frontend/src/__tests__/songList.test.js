@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import SongList from '../components/SongList'
 import { formatSongLanguages } from '../lib/catalog'
@@ -57,5 +57,18 @@ describe('SongList language labels', () => {
     expect(formatted).toContain('Deutsch')
     expect(formatted).toContain('Russisch')
     expect(formatted).not.toMatch(/Русский|English/)
+  })
+
+  it('plays a site-hosted Hideout recording from the song list', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      { id: 1, title: 'Hideout', language: 'en', playback_url: '/assets/audio/hideout.mp3' },
+    ])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abspielen' })).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }))
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
   })
 })

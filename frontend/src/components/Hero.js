@@ -15,24 +15,21 @@ function formatEventDate(value, locale) {
   })
 }
 
-export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL }) {
+export default function Hero({ nextEvent, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL, onListen }) {
   const { t, i18n } = useTranslation('common')
   const locale = i18n.language || 'en-GB'
   const showPlace = [nextEvent?.venue, nextEvent?.city].filter(Boolean).join(' · ')
   const showDate = nextEvent?.start_at ? formatEventDate(nextEvent.start_at, locale) : ''
   const showHref = nextEvent?.id ? `/shows/${nextEvent.id}` : null
-  const releaseLink = latestRelease?.external_url || '/music'
-  const releaseIsExternal = Boolean(latestRelease?.external_url)
   const photoUrl = backgroundImage || HERO_PHOTO_URL
   const cardUrl = cardImage || HERO_CARD_PHOTO_URL
+  const listenClass = 'rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:-translate-y-0.5'
 
   return (
     <section
-      className="relative isolate overflow-hidden border-b border-white/8"
+      className="relative isolate overflow-hidden border-b border-white/8 bg-[length:100%_auto] bg-top bg-no-repeat md:bg-cover md:bg-center"
       style={{
         backgroundImage: `url(${photoUrl})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
       }}
       aria-label={t('hero.eyebrow')}
     >
@@ -56,22 +53,23 @@ export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_
               <Link href={showHref} className="mt-3 block">
                 <h2 className="text-2xl font-semibold text-white">{nextEvent.title}</h2>
               </Link>
-              {showPlace || showDate ? (
+              {showPlace || showDate || nextEvent?.description ? (
                 <div className="mt-3 space-y-1 text-sm leading-6 text-zinc-400">
                   {showPlace ? <p>{showPlace}</p> : null}
                   {showDate ? <p>{showDate}</p> : null}
+                  {nextEvent?.description ? <p>{nextEvent.description}</p> : null}
                 </div>
               ) : null}
             </div>
           ) : null}
 
           <div className="flex flex-wrap gap-3">
-            {releaseIsExternal ? (
-              <a href={releaseLink} target="_blank" rel="noreferrer" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:-translate-y-0.5">
+            {onListen ? (
+              <button type="button" onClick={onListen} className={listenClass}>
                 {t('hero.primaryCta')}
-              </a>
+              </button>
             ) : (
-              <Link href={releaseLink} className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-950/30 transition hover:-translate-y-0.5">
+              <Link href="/music" className={listenClass}>
                 {t('hero.primaryCta')}
               </Link>
             )}
@@ -87,7 +85,7 @@ export default function Hero({ latestRelease, nextEvent, backgroundImage = HERO_
             aria-label={t('actions.allMedia')}
             className="block rounded-[2rem] border border-white/10 bg-black/45 p-5 shadow-2xl shadow-black/50 backdrop-blur-xl transition hover:border-white/20 hover:bg-black/55"
           >
-            <div className="aspect-[3/4] overflow-hidden rounded-[1.5rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/0">
+            <div className="aspect-[3/2] overflow-hidden rounded-[1.5rem] border border-white/10 bg-gradient-to-b from-white/10 to-white/0">
               <img src={cardUrl} alt={t('hero.photoAlt')} className="h-full w-full object-cover" />
             </div>
             <div className="mt-4 flex items-center justify-between text-sm text-zinc-300">

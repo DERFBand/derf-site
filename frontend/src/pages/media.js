@@ -11,7 +11,7 @@ import { fetchMediaList } from '../lib/contentApi'
 import { buildCatalogStaticResult, loadMediaList } from '../lib/contentServer'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
-import { albumTitles, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
+import { albumChips, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
 import { buildPageTitle } from '../lib/pageTitle'
 import { groupVideos } from '../lib/videoGroups'
 
@@ -40,25 +40,26 @@ function groupTitle(group, t) {
   return group.label || t('filters.otherVideos')
 }
 
-function groupLibrary(items, filter, videoMode, t) {
+function groupLibrary(items, filter, videoMode, t, lang) {
   if (filter === 'video') {
-    return groupVideos(items, videoMode).map((group) => ({
+    return groupVideos(items, videoMode, lang).map((group) => ({
       key: group.key,
       title: groupTitle(group, t),
       items: group.items,
     }))
   }
   if (filter !== 'all') return groupMediaByAlbum(items).map((group) => ({
-    key: `album:${group.title}`,
+    key: `album:${group.key}`,
     title: group.title,
     items: group.items,
   }))
 
   const groups = []
   const videos = []
+  const albums = []
   const flushVideos = () => {
     if (!videos.length) return
-    for (const group of groupVideos(videos, 'concert')) {
+    for (const group of groupVideos(videos, 'concert', lang)) {
       groups.push({
         key: group.key,
         title: groupTitle(group, t),
@@ -67,17 +68,27 @@ function groupLibrary(items, filter, videoMode, t) {
     }
     videos.length = 0
   }
+  const flushAlbums = () => {
+    if (!albums.length) return
+    for (const group of groupMediaByAlbum(albums)) {
+      groups.push({
+        key: `album:${group.key}`,
+        title: group.title,
+        items: group.items,
+      })
+    }
+    albums.length = 0
+  }
   for (const item of items) {
     if (item.media_type === 'video') {
+      flushAlbums()
       videos.push(item)
       continue
     }
     flushVideos()
-    const title = item.title || item.alt_text || ''
-    const last = groups[groups.length - 1]
-    if (last && last.key === `album:${title}`) last.items.push(item)
-    else groups.push({ key: `album:${title}`, title, items: [item] })
+    albums.push(item)
   }
+  flushAlbums()
   flushVideos()
   return groups
 }
@@ -99,7 +110,8 @@ export default function Media({
   catalogFailed = false,
 }) {
   const router = useRouter()
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   const { siteName } = useSiteSettings()
   const { value: items, loading, failed } = useLocalizedCatalog({
     staticLang,
@@ -127,17 +139,14 @@ export default function Media({
   ), [filter, catalogItems])
 
   const groups = useMemo(
-    () => groupLibrary(typed, filter, videoMode, t),
-    [filter, t, typed, videoMode],
+    () => groupLibrary(typed, filter, videoMode, t, lang),
+    [filter, lang, t, typed, videoMode],
   )
 
   const chips = useMemo(() => {
     if (filter === 'video') return groups.map((group) => ({ key: group.key, title: group.title }))
-    if (filter === 'all') {
-      return albumTitles(typed.filter((item) => item.media_type !== 'video'))
-        .map((title) => ({ key: `album:${title}`, title }))
-    }
-    return albumTitles(typed).map((title) => ({ key: `album:${title}`, title }))
+    const albums = filter === 'all' ? typed.filter((item) => item.media_type !== 'video') : typed
+    return albumChips(albums).map((chip) => ({ key: `album:${chip.key}`, title: chip.title }))
   }, [filter, groups, typed])
 
   const filteredGroups = useMemo(() => {
@@ -249,7 +258,7 @@ export default function Media({
             <section key={`${group.key}-${group.items[0]?.id ?? 'empty'}`}>
               {group.title ? (
                 <h2 className="mb-4 text-2xl font-semibold text-white">
-                  {group.key?.startsWith('album:') ? (group.items[0]?.title || group.title) : group.title}
+                  {group.title}
                 </h2>
               ) : null}
               <MediaGrid items={group.items} />

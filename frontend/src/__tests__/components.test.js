@@ -15,13 +15,43 @@ jest.mock('../context/AuthContext', () => ({
   useAuth: jest.fn(),
 }))
 
+import fs from 'fs'
+import path from 'path'
 import { fireEvent, render, screen } from '@testing-library/react'
 
 import EventCard from '../components/EventCard'
 import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
+import ReleaseCover from '../components/ReleaseCover'
 import { useAuth } from '../context/AuthContext'
+import { HERO_CARD_PHOTO_URL } from '../lib/heroPhoto'
+
+function jpegPixelSize(filePath) {
+  const bytes = fs.readFileSync(filePath)
+  let offset = 2
+  while (offset + 8 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      break
+    }
+    const marker = bytes[offset + 1]
+    const length = bytes.readUInt16BE(offset + 2)
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return {
+        height: bytes.readUInt16BE(offset + 5),
+        width: bytes.readUInt16BE(offset + 7),
+      }
+    }
+    offset += 2 + length
+  }
+  throw new Error(`Could not read JPEG size from ${filePath}`)
+}
+
+function frameAspectRatio(frame) {
+  const match = frame.className.match(/aspect-\[(\d+)\/(\d+)\]/)
+  expect(match).toBeTruthy()
+  return Number(match[1]) / Number(match[2])
+}
 
 describe('components', () => {
   beforeEach(() => {
@@ -233,6 +263,34 @@ describe('components', () => {
     expect(screen.getByRole('img')).toHaveAttribute('src', 'http://localhost:8000/media/uploaded-thumb.jpg')
   })
 
+  it.each([
+    ['portrait', 'https://m/portrait.jpg'],
+    ['landscape', 'https://m/landscape.jpg'],
+  ])('shows the full %s gallery photograph without a landscape crop', (_orientation, url) => {
+    render(<MediaGrid items={[{ id: 1, url, media_type: 'photo', title: 'Show photo' }]} />)
+    const image = screen.getByRole('img')
+    expect(image).toHaveAttribute('src', url)
+    expect(image.className).toBe('h-auto w-full')
+    expect(image.parentElement.className).toBe('relative overflow-hidden bg-black')
+  })
+
+  it('keeps a framed placeholder when a gallery card has no photograph', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 2,
+          url: 'https://vkvideo.ru/video-211531138_456239124',
+          media_type: 'video',
+          title: 'Concert video',
+        }]}
+      />
+    )
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    const frame = screen.getByRole('button').firstElementChild
+    expect(frame.className).not.toMatch(/aspect-\[4\/3\]/)
+    expect(frame.firstElementChild.className).toMatch(/aspect-\[4\/3\]/)
+  })
+
   it('renders Hero primary sections', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} />)
     const heading = screen.getByRole('heading', { name: 'brand' })
@@ -245,6 +303,24 @@ describe('components', () => {
     expect(screen.queryByText('Rel')).not.toBeInTheDocument()
   })
 
+  it('keeps Listen on the site when the latest release has a Band.link URL', () => {
+    const onListen = jest.fn()
+    render(
+      <Hero
+        latestRelease={{ title: 'Rel', external_url: 'https://band.link/UXd3W' }}
+        onListen={onListen}
+      />,
+    )
+    expect(screen.queryByRole('link', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
+    expect(onListen).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not send Listen to Band.link when the homepage has not attached a player', () => {
+    render(<Hero latestRelease={{ title: 'Rel', external_url: 'https://band.link/UXd3W' }} />)
+    expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toHaveAttribute('href', '/music')
+  })
+
   it('names the next concert in the hero and links to its page', () => {
     render(
       <Hero
@@ -255,6 +331,7 @@ describe('components', () => {
           venue: 'Ионотека',
           city: 'Moscow',
           start_at: '2026-12-30T19:00:00',
+          description: 'Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB.',
         }}
       />,
     )
@@ -263,6 +340,7 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'Underground Metal Fest XII' })).toHaveAttribute('href', '/shows/7')
     expect(screen.getByText('Ионотека · Moscow')).toBeInTheDocument()
     expect(screen.getByText('30 December 2026 at 19:00')).toBeInTheDocument()
+    expect(screen.getByText('Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB.')).toBeInTheDocument()
   })
 
   it('keeps a shows link without inventing a concert when no next event is set', () => {
@@ -277,6 +355,18 @@ describe('components', () => {
     expect(painted.some((style) => style.includes('/assets/bg-hero.jpg'))).toBe(true)
     expect(painted.some((style) => style.includes('logo-placeholder'))).toBe(false)
     expect(screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')).toHaveAttribute('src', '/assets/gallery/photos/457239530.jpg')
+  })
+
+  it('fits the hero photograph to the full band on a narrow screen', () => {
+    const { container } = render(<Hero latestRelease={{ title: 'Rel' }} />)
+    const hero = container.querySelector('section')
+    expect(hero).toHaveClass('bg-[length:100%_auto]')
+    expect(hero).toHaveClass('bg-top')
+    expect(hero).toHaveClass('bg-no-repeat')
+    expect(hero).toHaveClass('md:bg-cover')
+    expect(hero).toHaveClass('md:bg-center')
+    expect(hero.getAttribute('style') || '').not.toMatch(/background-size:\s*cover/)
+    expect(hero.getAttribute('style') || '').not.toMatch(/background-position:\s*center/)
   })
 
   it('gives the hero card photograph a translated alt that is not empty', () => {
@@ -295,6 +385,16 @@ describe('components', () => {
     expect(card).toHaveTextContent('actions.allMedia')
   })
 
+  it('keeps the landscape hero card photograph wide enough to show every musician', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} />)
+    const photo = screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')
+    const photoFile = path.join(__dirname, '../../public', HERO_CARD_PHOTO_URL)
+    const { width, height } = jpegPixelSize(photoFile)
+    expect(width).toBeGreaterThan(height)
+    expect(photo).toHaveClass('object-cover')
+    expect(frameAspectRatio(photo.parentElement)).toBeGreaterThanOrEqual(width / height - 0.01)
+  })
+
   it('renders Header and switches to text logo on image error', () => {
     render(<Header />)
     const img = screen.getByRole('img')
@@ -311,6 +411,27 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'English' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Русский' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Français' })).toBeInTheDocument()
+  })
+
+  it('keeps every public section in a wrapping header nav', () => {
+    render(<Header />)
+    const publicSections = [
+      ['/music', 'nav.music'],
+      ['/shows', 'nav.shows'],
+      ['/media', 'nav.media'],
+      ['/press', 'nav.press'],
+      ['/forum', 'nav.forum'],
+      ['/chat', 'nav.chat'],
+    ]
+    const nav = screen.getByRole('link', { name: 'nav.music' }).closest('nav')
+    expect(nav).toHaveClass('flex-wrap')
+    expect(nav).not.toHaveClass('overflow-x-auto')
+    for (const [href, label] of publicSections) {
+      const link = screen.getByRole('link', { name: label })
+      expect(link).toHaveAttribute('href', href)
+      expect(link).toHaveClass('whitespace-nowrap')
+      expect(nav).toContainElement(link)
+    }
   })
 
   it('publishes the measured header height for the page offset', () => {
@@ -344,5 +465,21 @@ describe('components', () => {
     rerender(<Header />)
     expect(screen.queryByRole('link', { name: 'nav.login' })).not.toBeInTheDocument()
     expect(screen.getByText('actions.logout')).toBeInTheDocument()
+  })
+
+  it('shows a release cover in a square frame without cropping', () => {
+    render(<ReleaseCover src="https://example.com/hideout-cover.jpg" alt="Hideout" />)
+    const cover = screen.getByRole('img', { name: 'Hideout' })
+    expect(cover).toHaveAttribute('src', 'https://example.com/hideout-cover.jpg')
+    expect(cover).toHaveClass('object-contain')
+    expect(cover).not.toHaveClass('object-cover')
+    expect(cover.parentElement).toHaveClass('aspect-square')
+    expect(cover.parentElement).not.toHaveClass('aspect-[16/10]')
+  })
+
+  it('keeps the square release frame when the cover URL is missing', () => {
+    const { container } = render(<ReleaseCover alt="Hideout" />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(container.firstChild).toHaveClass('aspect-square')
   })
 })

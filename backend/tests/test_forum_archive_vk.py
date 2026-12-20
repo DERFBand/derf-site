@@ -37,6 +37,20 @@ def test_startup_seeds_the_six_vk_threads(client):
     assert reply["parent_author_name"] == "Павел Филиппов"
 
 
+def test_archive_thread_detail_matches_the_list_summary(client):
+    listed = _archive_threads(client)
+    lovets = next(thread for thread in listed if thread["title"] == "Что за образ в «Ловце»")
+    detail = client.get(f"/api/v1/forum/threads/{lovets['id']}")
+    assert detail.status_code == 200
+    payload = detail.json()
+    assert payload["reply_count"] == lovets["reply_count"]
+    assert payload["reply_count"] > 0
+    assert payload["starter_author_name"] == lovets["starter_author_name"]
+    assert payload["starter_author_name"]
+    assert payload["starter_author_id"] == lovets["starter_author_id"]
+    assert payload["starter_vk_user_id"] == lovets["starter_vk_user_id"]
+
+
 def test_seed_forum_archive_is_idempotent(client):
     async def seed_again() -> int:
         from sqlmodel import select

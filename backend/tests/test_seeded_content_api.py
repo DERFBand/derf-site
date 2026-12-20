@@ -289,8 +289,8 @@ def test_reseed_restores_song_video_playback(client):
 
     asyncio.run(seed_default_content())
     repaired = {item["title"]: item for item in client.get("/api/v1/content/songs").json()}
-    assert repaired["Hideout"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239189"
-    assert repaired["Vollständig"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239183"
+    assert repaired["Hideout"]["playback_url"] == "/assets/audio/hideout.mp3"
+    assert repaired["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
 
 
 OFFICIAL_SITE_LINKS = {

@@ -160,6 +160,11 @@ async def _store_release_streaming_links(session, release: Release, urls_by_serv
 
 
 def _song_playback_url(seed: dict) -> Optional[str]:
+    slug = seed.get("slug")
+    if slug == "hideout":
+        return "/assets/audio/hideout.mp3"
+    if slug == "vollstandig":
+        return "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     return _vk_playback_from_image(seed.get("image_url"))
 
 

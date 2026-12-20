@@ -65,6 +65,9 @@ describe('song details', () => {
     expect(screen.getByText('music.languages.ru')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'music.back' })).toHaveAttribute('href', '/music')
     expect(pageTitle()).toBe('Вампир — D.E.R.F.')
+    expect(metaContent('meta[name="description"]')).toBe(
+      'Вампир — music.languages.ru · music.authors.alexeyDobrov · 2003',
+    )
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByText(/2003/)).toBeInTheDocument()
   })
@@ -108,26 +111,36 @@ describe('song details', () => {
   it('ships a song description with Open Graph and Twitter tags', () => {
     render(
       <SongDetails
-        song={{ ...song, image_url: '/assets/gallery/videos/vk-456239185.jpg' }}
+        song={{
+          ...song,
+          slug: 'hideout',
+          title: 'Hideout',
+          language: 'en',
+          year_label: '2015',
+          duration: '3:51',
+          is_live: true,
+          recording_credit: 'Recorded at Captain Drake.',
+          image_url: '/assets/gallery/videos/vk-456239189.jpg',
+        }}
         failed={false}
       />,
     )
 
-    const description = 'Вампир — music.languages.ru · music.authors.alexeyDobrov · 2003'
+    const description = 'Hideout — music.languages.en · music.authors.alexeyDobrov · 2015. music.playedLive. music.duration: 3:51. Recorded at Captain Drake.'
     expect(metaContent('meta[name="description"]')).toBe(description)
-    expect(metaContent('meta[property="og:title"]')).toBe('Вампир — D.E.R.F.')
+    expect(metaContent('meta[property="og:title"]')).toBe('Hideout — D.E.R.F.')
     expect(metaContent('meta[property="og:description"]')).toBe(description)
-    expect(metaContent('meta[property="og:url"]')).toBe(`${SITE_ORIGIN}/music/vampir`)
+    expect(metaContent('meta[property="og:url"]')).toBe(`${SITE_ORIGIN}/music/hideout`)
     expect(metaContent('meta[property="og:image"]')).toBe(
-      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239185.jpg`,
+      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239189.jpg`,
     )
     expect(metaContent('meta[name="twitter:card"]')).toBe('summary_large_image')
-    expect(metaContent('meta[name="twitter:title"]')).toBe('Вампир — D.E.R.F.')
+    expect(metaContent('meta[name="twitter:title"]')).toBe('Hideout — D.E.R.F.')
     expect(metaContent('meta[name="twitter:description"]')).toBe(description)
     expect(metaContent('meta[name="twitter:image"]')).toBe(
-      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239185.jpg`,
+      `${SITE_ORIGIN}/assets/gallery/videos/vk-456239189.jpg`,
     )
-    expect(metaContent('link[rel="canonical"]')).toBe(`${SITE_ORIGIN}/music/vampir`)
+    expect(metaContent('link[rel="canonical"]')).toBe(`${SITE_ORIGIN}/music/hideout`)
   })
 
   it('shows the full song still instead of a cropped frame', () => {

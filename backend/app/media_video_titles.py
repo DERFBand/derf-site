@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 # Longest published phrases first so "Money Honey Concert Hall" wins over a
-# shorter leftover, and "Saint-Petersburg" is not split by a later city form.
+# shorter leftover, "Live in St. Petersburg" keeps the Russian prepositional
+# city form, and "Saint-Petersburg" is not split by a later city form.
 VIDEO_TITLE_PHRASES: tuple[tuple[str, dict[str, str]], ...] = (
     (
         "heavy metal and hard rock club",
@@ -51,6 +52,14 @@ VIDEO_TITLE_PHRASES: tuple[tuple[str, dict[str, str]], ...] = (
             "ru": "Премьерный концерт",
             "de": "Premierenkonzert",
             "fr": "Concert inaugural",
+        },
+    ),
+    (
+        "Live in St. Petersburg",
+        {
+            "ru": "Концерт в Санкт-Петербурге",
+            "de": "Live in Sankt Petersburg",
+            "fr": "Live à Saint-Pétersbourg",
         },
     ),
     (

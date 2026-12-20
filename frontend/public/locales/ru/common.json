@@ -192,7 +192,7 @@
       "kion": "КИОН Музыка",
       "zvuk": "Звук"
     },
-    "notOnService": "Нет на {{service}}"
+    "notOnService": "Нет на сервисе {{service}}"
   },
   "filters": {
     "all": "Все",

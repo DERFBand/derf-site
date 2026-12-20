@@ -150,6 +150,7 @@ describe('locale dictionaries', () => {
     expect(services.kion).toBe('KION')
     expect(services.zvuk).toBe('Zvuk')
     expect(read('en-GB').music.notOnService).toBe('Not on {{service}}')
+    expect(read('ru').music.notOnService).toBe('Нет на сервисе {{service}}')
   })
 
   it.each(locales)('ships a %s translated press kind for articles and interviews', (locale) => {

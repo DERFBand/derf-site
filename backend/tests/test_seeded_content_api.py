@@ -1109,6 +1109,56 @@ def test_december_30_concert_uses_the_festival_poster(client, monkeypatch, admin
     assert restored["image_url"] == poster
 
 
+def test_december_30_concert_uses_the_festival_poster(client, monkeypatch, admin_headers):
+    """Issue #105: the 30 December card uses the Fest XII poster, not the 2025 live photo."""
+    import sqlite3
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    poster = "/assets/gallery/photos/underground-metal-fest-xii.jpg"
+    live_photo = "/assets/gallery/photos/457239375.jpg"
+
+    fest = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-30T18:00:00")
+    fest_ru = _event_starting(client.get("/api/v1/events", params={"lang": "ru"}).json(), "2026-12-30T18:00:00")
+    assert fest["image_url"] == poster
+    assert fest_ru["image_url"] == poster
+    _assert_local_image(fest["image_url"])
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
+    assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+    assert next_show["image_url"] == poster
+
+    live_rows = [
+        item
+        for item in client.get("/api/v1/media/list", params={"lang": "en"}).json()
+        if item.get("source_id") == "457239375"
+    ]
+    assert len(live_rows) == 1
+    assert live_rows[0]["url"] == live_photo
+    assert live_rows[0]["title"] == "Underground Metal Fest III (2025-10-01)"
+
+    connection = sqlite3.connect(_sqlite_path())
+    try:
+        connection.execute(
+            "UPDATE event SET image_url = ? WHERE start_at LIKE ?",
+            (live_photo, "2026-12-30%"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    spoiled = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-30T18:00:00")
+    assert spoiled["image_url"] == live_photo
+    assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
+    restored = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-30T18:00:00")
+    assert restored["image_url"] == poster
+
+
 def test_cancelled_show_is_not_the_next_show(client, monkeypatch, admin_headers):
     import sqlite3
     from datetime import datetime

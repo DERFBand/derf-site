@@ -71,4 +71,33 @@ describe('SongList language labels', () => {
     expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
     expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
   })
+
+  it('links a song title to its song page and keeps Listen on the list', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'hideout',
+        title: 'Hideout',
+        language: 'en',
+        playback_url: '/assets/audio/hideout.mp3',
+      },
+    ])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Hideout' })).toHaveAttribute('href', '/music/hideout'))
+    fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }))
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+  })
+
+  it('does not invent a song-page link when the catalogue row has no slug', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      { id: 1, title: 'Hideout', language: 'en' },
+    ])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByText('Hideout')).toBeInTheDocument())
+    expect(screen.queryByRole('link', { name: 'Hideout' })).not.toBeInTheDocument()
+  })
 })

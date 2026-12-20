@@ -1,5 +1,5 @@
 import { absoluteLocalizedUrl, SITE_LOCALES, SITE_ORIGIN } from './locale'
-import { isSongSlug } from './songSlug'
+import { songHref } from './songSlug'
 
 const PUBLIC_PATHS = ['/', '/music', '/shows', '/media', '/press']
 
@@ -20,12 +20,6 @@ function recordPath(prefix, record) {
   return `${prefix}/${id}`
 }
 
-function songPath(song) {
-  const slug = song?.slug
-  if (!isSongSlug(slug)) return null
-  return `/music/${slug}`
-}
-
 function sitemapPaths(events, songs) {
   const paths = [...PUBLIC_PATHS]
   events.forEach((event) => {
@@ -33,7 +27,7 @@ function sitemapPaths(events, songs) {
     if (path) paths.push(path)
   })
   songs.forEach((song) => {
-    const path = songPath(song)
+    const path = songHref(song?.slug)
     if (path) paths.push(path)
   })
   return paths

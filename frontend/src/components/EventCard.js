@@ -23,11 +23,9 @@ export default function EventCard({ event, locale = 'en-GB' }) {
   const summary = (
     <>
       {event.image_url ? (
-        <ShowImage
-          src={event.image_url}
-          alt={event.title}
-          className="max-h-64 shrink-0 rounded-2xl md:w-48"
-        />
+        <div className="aspect-[3/4] w-full shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-zinc-900 via-zinc-950 to-black md:w-48">
+          <ShowImage src={event.image_url} alt={event.title} className="h-full w-full rounded-2xl" />
+        </div>
       ) : null}
       <div className="space-y-2">
         <div className="text-xs text-zinc-500">{eventDate}</div>

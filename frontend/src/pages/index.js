@@ -163,7 +163,7 @@ export default function Home({
                 <ShowImage
                   src={nextShow.image_url}
                   alt={nextShow.title || t('sections.nextShow')}
-                  className="max-h-[80vh]"
+                  className="mx-auto h-auto w-full max-h-[80vh]"
                 />
               </div>
             ) : null}

@@ -3,7 +3,7 @@ export default function ShowImage({ src, alt, className }) {
     <img
       src={src}
       alt={alt}
-      className={`mx-auto h-auto w-full object-contain ${className}`}
+      className={`object-contain ${className}`}
     />
   )
 }

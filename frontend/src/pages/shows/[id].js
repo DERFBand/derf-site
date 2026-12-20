@@ -54,7 +54,7 @@ export default function ShowDetails({ event, failed, metaDescription }) {
         {event ? (
           <article className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
             {event.image_url ? (
-              <ShowImage src={event.image_url} alt={event.title} className="max-h-[80vh]" />
+              <ShowImage src={event.image_url} alt={event.title} className="mx-auto h-auto w-full max-h-[80vh]" />
             ) : null}
             <div className="p-6 md:p-8">
               <p className="text-sm text-zinc-500">{formatDate(event.start_at, i18n.language || lang)}</p>

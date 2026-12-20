@@ -203,6 +203,36 @@ describe('components', () => {
     expect(image).not.toHaveClass('object-cover')
   })
 
+  it.each([
+    ['portrait poster', '/assets/gallery/photos/underground-metal-fest-xii.jpg'],
+    ['tall portrait poster', '/assets/gallery/photos/457239503.jpg'],
+    ['square flyer', '/assets/gallery/photos/457239546.jpg'],
+    ['video still', '/assets/gallery/videos/vk-456239191.jpg'],
+  ])('places a %s in the shared concert thumbnail frame', (_kind, image_url) => {
+    render(
+      <EventCard
+        event={{
+          title: 'Show',
+          venue: 'Club',
+          city: 'City',
+          start_at: '2030-01-01T10:00:00',
+          image_url,
+        }}
+      />
+    )
+    const image = screen.getByRole('img', { name: 'Show' })
+    const frame = image.parentElement
+    expect(image).toHaveAttribute('src', image_url)
+    expect(image).toHaveClass('object-contain')
+    expect(image).toHaveClass('h-full')
+    expect(image).toHaveClass('w-full')
+    expect(image).not.toHaveClass('object-cover')
+    expect(frame).toHaveClass('aspect-[3/4]')
+    expect(frame).toHaveClass('w-full')
+    expect(frame).toHaveClass('md:w-48')
+    expect(frameAspectRatio(frame)).toBeCloseTo(3 / 4)
+  })
+
   it('marks a cancelled concert on the event card', () => {
     render(
       <EventCard

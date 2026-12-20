@@ -55,7 +55,11 @@ const PREMIERE = {
   fr: 'Concert inaugural',
 }
 
-function albumItems(lang) {
+function albumByEnglishTitle(lang, englishTitle) {
+  return ALBUMS[lang].find(([albumTitle]) => albumTitle === englishTitle)
+}
+
+function buildAlbumItems(lang) {
   return ALBUMS[lang].map(([albumTitle, title, sourceId], index) => ({
     id: index + 1,
     media_type: 'photo',
@@ -72,7 +76,7 @@ describe.each(['ru', 'de', 'fr'])('media filters on /%s', (lang) => {
   })
 
   it('shows album chips that match the section headings', async () => {
-    fetchMediaList.mockResolvedValueOnce(albumItems(lang))
+    fetchMediaList.mockResolvedValueOnce(buildAlbumItems(lang))
     render(<Media />)
     await waitFor(() => expect(screen.queryByText('status.loading')).not.toBeInTheDocument())
     expect(fetchMediaList).toHaveBeenCalledWith({ lang })
@@ -81,9 +85,11 @@ describe.each(['ru', 'de', 'fr'])('media filters on /%s', (lang) => {
       expect(screen.getByRole('button', { name: title })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: albumTitle })).not.toBeInTheDocument()
     }
-    fireEvent.click(screen.getByRole('button', { name: ALBUMS[lang][3][1] }))
-    expect(screen.getByRole('heading', { name: ALBUMS[lang][3][1] })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: ALBUMS[lang][0][1] })).not.toBeInTheDocument()
+    const [, postersTitle] = albumByEnglishTitle(lang, 'Posters')
+    const [, wallTitle] = albumByEnglishTitle(lang, 'Community wall photos')
+    fireEvent.click(screen.getByRole('button', { name: postersTitle }))
+    expect(screen.getByRole('heading', { name: postersTitle })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: wallTitle })).not.toBeInTheDocument()
   })
 
   it('shows a premiere concert chip beside the other concert chips', async () => {
@@ -112,14 +118,14 @@ describe.each(['ru', 'de', 'fr'])('media filters on /%s', (lang) => {
   })
 
   it('keeps album chips on the all filter', async () => {
-    const wall = ALBUMS[lang][0]
+    const [wallAlbumTitle, wallTitle, wallSourceId] = albumByEnglishTitle(lang, 'Community wall photos')
     fetchMediaList.mockResolvedValueOnce([
       {
         id: 1,
         media_type: 'photo',
-        album_title: wall[0],
-        title: wall[1],
-        source_id: wall[2],
+        album_title: wallAlbumTitle,
+        title: wallTitle,
+        source_id: wallSourceId,
       },
       {
         id: 5,
@@ -131,10 +137,10 @@ describe.each(['ru', 'de', 'fr'])('media filters on /%s', (lang) => {
     render(<Media />)
     await waitFor(() => expect(screen.queryByText('status.loading')).not.toBeInTheDocument())
     fireEvent.click(screen.getByText('filters.all'))
-    expect(screen.getByRole('button', { name: wall[1] })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: wall[0] })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: wall[1] }))
-    expect(screen.getByRole('heading', { name: wall[1] })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: wallTitle })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: wallAlbumTitle })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: wallTitle }))
+    expect(screen.getByRole('heading', { name: wallTitle })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: '2025-07-13 · ГаражСарай' })).not.toBeInTheDocument()
   })
 })

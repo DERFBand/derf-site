@@ -9,6 +9,7 @@ import { dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { songHref } from '../lib/songSlug'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import SiteEmbed from './SiteEmbed'
+import SongStill from './SongStill'
 
 const EMPTY_SONGS = []
 
@@ -36,7 +37,7 @@ export default function SongList({ initialSongs = EMPTY_SONGS, catalogLang: stat
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="flex min-w-0 items-center gap-3">
                 {song.image_url ? (
-                  <img src={song.image_url} alt={song.title} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                  <SongStill src={song.image_url} alt={song.title} layout="thumbnail" />
                 ) : null}
                 {href ? (
                   <Link href={href} className="text-sm font-semibold text-white transition hover:text-red-300">

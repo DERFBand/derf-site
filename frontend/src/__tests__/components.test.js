@@ -24,6 +24,7 @@ import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
 import ReleaseCover from '../components/ReleaseCover'
+import ShowImage from '../components/ShowImage'
 import SongStill from '../components/SongStill'
 import { useAuth } from '../context/AuthContext'
 import { HERO_CARD_PHOTO_URL } from '../lib/heroPhoto'
@@ -526,5 +527,46 @@ describe('components', () => {
     expect(still).toHaveClass('object-contain')
     expect(still).not.toHaveClass('object-cover')
     expect(still).not.toHaveClass('aspect-[16/10]')
+  })
+
+  it('keeps a landscape song still readable in the compact list thumbnail', () => {
+    render(<SongStill src="/assets/gallery/videos/vk-456239185.jpg" alt="Вампир" layout="thumbnail" />)
+    const still = screen.getByRole('img', { name: 'Вампир' })
+    expect(still).toHaveClass('object-contain')
+    expect(still).not.toHaveClass('object-cover')
+    expect(still).toHaveClass('h-12')
+    expect(still).toHaveClass('w-auto')
+    expect(still).not.toHaveClass('w-12')
+  })
+
+  it('fits a portrait concert poster into a square frame without cropping', () => {
+    render(
+      <ShowImage
+        src="/assets/gallery/photos/underground-metal-fest-xii.jpg"
+        alt="Underground Metal Fest XII"
+        layout="square"
+      />,
+    )
+    const poster = screen.getByRole('img', { name: 'Underground Metal Fest XII' })
+    expect(poster).toHaveClass('object-contain')
+    expect(poster).not.toHaveClass('object-cover')
+    expect(poster).not.toHaveClass('h-auto')
+    expect(poster.parentElement).toHaveClass('aspect-square')
+  })
+
+  it('keeps a natural-height concert poster on the show page', () => {
+    render(
+      <ShowImage
+        src="/assets/gallery/photos/underground-metal-fest-xii.jpg"
+        alt="Underground Metal Fest XII"
+        className="max-h-[80vh]"
+      />,
+    )
+    const poster = screen.getByRole('img', { name: 'Underground Metal Fest XII' })
+    expect(poster).toHaveClass('object-contain')
+    expect(poster).toHaveClass('h-auto')
+    expect(poster).toHaveClass('w-full')
+    expect(poster).toHaveClass('max-h-[80vh]')
+    expect(poster.parentElement).not.toHaveClass('aspect-square')
   })
 })

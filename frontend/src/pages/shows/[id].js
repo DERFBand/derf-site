@@ -8,6 +8,7 @@ import JsonLd from '../../components/JsonLd'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
 import { fetchEvents } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
+import { buildShowMetaDescription } from '../../lib/pageMeta'
 import { buildPageTitle } from '../../lib/pageTitle'
 import { buildMusicEventJsonLd } from '../../lib/structuredData'
 import { formatShowDate, offersShowTickets } from '../../lib/showTime'
@@ -22,7 +23,7 @@ function formatDate(value, locale) {
   })
 }
 
-export default function ShowDetails({ event, failed }) {
+export default function ShowDetails({ event, failed, metaDescription }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
@@ -35,7 +36,7 @@ export default function ShowDetails({ event, failed }) {
     <>
       <PageHead
         title={pageTitle}
-        description={event?.description || undefined}
+        description={metaDescription || (event ? buildShowMetaDescription(event) : t('meta.pages.shows'))}
         image={event?.image_url || undefined}
         path={event ? `/shows/${event.id}` : undefined}
       />
@@ -104,6 +105,7 @@ export async function getServerSideProps({ params, locale }) {
     props: {
       event,
       failed,
+      metaDescription: event ? buildShowMetaDescription(event) : '',
       ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }

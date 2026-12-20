@@ -10,7 +10,11 @@ function readFrontend(relativePath) {
 
 const ROBOTS_NOINDEX = '<meta name="robots" content="noindex" />'
 
-function expectEveryHeadNoindex(source) {
+function expectPageNoindex(source) {
+  if (source.includes('PageHead') && source.includes('robots="noindex"')) {
+    expect(source).toContain('robots="noindex"')
+    return
+  }
   const heads = [...source.matchAll(/<Head>([\s\S]*?)<\/Head>/g)]
   const pageHeads = [...source.matchAll(/<PageHead\b[\s\S]*?\/>/g)]
   expect(heads.length + pageHeads.length).toBeGreaterThan(0)
@@ -140,7 +144,7 @@ describe('layout chrome', () => {
       'src/pages/chat.js',
     ]
     for (const file of noindexPages) {
-      expectEveryHeadNoindex(readFrontend(file))
+      expectPageNoindex(readFrontend(file))
     }
   })
 

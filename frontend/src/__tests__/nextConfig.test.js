@@ -1,22 +1,8 @@
 const config = require('../../next.config.js')
 
 describe('next.config redirects', () => {
-  it('sends explicit British English prefixes to the bare English URL', async () => {
-    const rules = await config.redirects()
-    expect(rules).toEqual([
-      {
-        source: '/en-GB',
-        destination: '/',
-        permanent: true,
-        locale: false,
-      },
-      {
-        source: '/en-GB/:path*',
-        destination: '/:path*',
-        permanent: true,
-        locale: false,
-      },
-    ])
+  it('leaves English prefix redirects out of next.config so / does not loop', () => {
+    expect(config.redirects).toBeUndefined()
   })
 })
 

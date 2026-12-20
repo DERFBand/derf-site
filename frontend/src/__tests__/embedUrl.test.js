@@ -11,6 +11,9 @@ describe('embedSrc', () => {
     expect(embedSrc('https://www.youtube.com/watch?v=ct5OkX1hUqU')).toBe(
       'https://www.youtube.com/embed/ct5OkX1hUqU',
     )
+    expect(embedSrc('https://www.youtube.com/watch?v=_8eiORZbt0I')).toBe(
+      'https://www.youtube.com/embed/_8eiORZbt0I',
+    )
   })
 
   it('keeps Spotify embed URLs unchanged', () => {

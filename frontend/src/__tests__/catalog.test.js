@@ -126,6 +126,30 @@ describe('locale dictionaries', () => {
     expect(dictionary.about.email).toBeUndefined()
   })
 
+  it.each(locales)('ships a %s heading for the song catalogue', (locale) => {
+    expect(read(locale).sections.songs).toBeTruthy()
+    expect(read(locale).sections.songs).not.toBe('sections.songs')
+  })
+
+  it.each(locales)('ships a %s name for each published streaming service', (locale) => {
+    const dictionary = read(locale)
+    expect(dictionary.music.services.spotify).toBe('Spotify')
+    expect(dictionary.music.services.apple).toBe('Apple Music')
+    expect(dictionary.music.services.deezer).toBe('Deezer')
+    expect(dictionary.music.services.yandex).toBeTruthy()
+    expect(dictionary.music.services.vk).toBeTruthy()
+    expect(dictionary.music.services.kion).toBeTruthy()
+    expect(dictionary.music.services.zvuk).toBeTruthy()
+  })
+
+  it('names Yandex Music, VK Music, KION, and Zvuk in British English', () => {
+    const services = read('en-GB').music.services
+    expect(services.yandex).toBe('Yandex Music')
+    expect(services.vk).toBe('VK Music')
+    expect(services.kion).toBe('KION')
+    expect(services.zvuk).toBe('Zvuk')
+  })
+
   it.each(locales)('ships a %s translated press kind for articles and interviews', (locale) => {
     const dictionary = read(locale)
     expect(dictionary.press.kinds.article).toBeTruthy()
@@ -201,6 +225,13 @@ describe('locale dictionaries', () => {
     expect(english.meta.suffix).toBe('Official')
     expect(russian.meta.description).toBe('D.E.R.F. — официальный сайт группы')
     expect(english.meta.description).toBe('D.E.R.F. official band website')
+    expect(english.meta.pages.home).toContain('DERF')
+    expect(english.meta.pages.home).toContain('Saint Petersburg')
+    expect(russian.meta.pages.home).toContain('DERF')
+    expect(russian.meta.pages.home).toContain('Санкт-Петербург')
+    expect(english.meta.pages.music).not.toBe(english.meta.pages.home)
+    expect(english.meta.pages.shows).not.toBe(english.meta.pages.media)
+    expect(russian.meta.pages.press).not.toBe(russian.meta.description)
     expect(russian.footer.copyright).toBe('© {{year}} {{brand}} Все права защищены.')
     expect(english.footer.copyright).toBe('© {{year}} {{brand}} All rights reserved.')
   })

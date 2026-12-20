@@ -49,7 +49,10 @@ export default function Shows({
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('sections.shows'), siteName)} />
+      <PageHead
+        title={buildPageTitle(t('sections.shows'), siteName)}
+        description={t('meta.pages.shows')}
+      />
       {musicEventsJsonLd ? <JsonLd data={musicEventsJsonLd} /> : null}
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">

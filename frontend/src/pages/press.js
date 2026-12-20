@@ -31,7 +31,10 @@ export default function Press({
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('sections.press'), siteName)} />
+      <PageHead
+        title={buildPageTitle(t('sections.press'), siteName)}
+        description={t('meta.pages.press')}
+      />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('brand')}</div>

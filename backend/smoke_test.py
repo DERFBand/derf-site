@@ -29,7 +29,7 @@ def main() -> None:
         links = client.get("/api/v1/content/links", params={"lang": "en"})
         assert links.status_code == 200
         keys = {item["key"] for item in links.json()}
-        assert {"telegram", "bandlink", "bandlink-hideout", "spotify", "zvuk"}.issubset(keys)
+        assert {"telegram", "bandlink", "bandlink-hideout", "spotify", "zvuk", "youtube-music"}.issubset(keys)
 
         settings = client.get("/api/v1/content/settings", params={"lang": "en"})
         assert settings.status_code == 200

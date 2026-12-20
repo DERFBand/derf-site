@@ -49,7 +49,7 @@ RELEASE_PLAYBACK_URLS = {
     "SJMpv": "/assets/audio/hideout.mp3",
 }
 
-STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
+STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk", "youtube-music")
 
 RELEASE_STREAMING_URLS = {
     "UXd3W": {
@@ -59,6 +59,7 @@ RELEASE_STREAMING_URLS = {
         "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
         "deezer": "https://www.deezer.com/album/806683471",
         "kion": "https://music.mts.ru/album/37870959",
+        "youtube-music": "https://music.youtube.com/watch?v=TTzgTo5lWBg",
     },
     "SJMpv": {
         "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
@@ -68,6 +69,7 @@ RELEASE_STREAMING_URLS = {
         "deezer": "https://www.deezer.com/album/791613791",
         "kion": "https://music.mts.ru/album/37503087",
         "zvuk": "https://zvuk.com/release/39699247",
+        "youtube-music": "https://music.youtube.com/watch?v=JsUwmc7IghY",
     },
 }
 
@@ -99,6 +101,7 @@ SITE_LINK_LABELS = {
     "apple-music": {"en": "Apple Music", "ru": "Apple Music", "de": "Apple Music", "fr": "Apple Music"},
     "deezer": {"en": "Deezer", "ru": "Deezer", "de": "Deezer", "fr": "Deezer"},
     "zvuk": {"en": "Zvuk", "ru": "Звук", "de": "Zvuk", "fr": "Zvuk"},
+    "youtube-music": {"en": "YouTube Music", "ru": "YouTube Music", "de": "YouTube Music", "fr": "YouTube Music"},
 }
 
 
@@ -1358,6 +1361,12 @@ async def seed_default_content() -> None:
         },
         {"key": "deezer", "label": "Deezer", "url": "https://www.deezer.com/artist/337054041", "sort_order": 10},
         {"key": "zvuk", "label": "Zvuk", "url": "https://zvuk.com/artist/24485245", "sort_order": 11},
+        {
+            "key": "youtube-music",
+            "label": "YouTube Music",
+            "url": "https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw",
+            "sort_order": 12,
+        },
     ]
     site_setting_seed = [
         {"key": "site_name", "lang": None, "value": "D.E.R.F."},

@@ -191,8 +191,10 @@
       "apple": "Apple Music",
       "deezer": "Deezer",
       "kion": "КИОН Музыка",
-      "zvuk": "Звук"
+      "zvuk": "Звук",
+      "youtube-music": "YouTube Music"
     },
+    "youtubeMusicTopic": "Студийная запись YouTube Music на канале D.E.R.F. - Topic",
     "notOnService": "Нет на сервисе {{service}}"
   },
   "filters": {

@@ -128,6 +128,7 @@ describe('pages data loading', () => {
         { service: 'apple', url: 'https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509' },
         { service: 'deezer', url: 'https://www.deezer.com/album/806683471' },
         { service: 'kion', url: 'https://music.mts.ru/album/37870959' },
+        { service: 'youtube-music', url: 'https://music.youtube.com/watch?v=TTzgTo5lWBg' },
       ],
       unavailable_services: ['zvuk'],
       description: 'Recording, mixing, mastering, and distribution: Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio.',
@@ -197,6 +198,11 @@ describe('pages data loading', () => {
       'href',
       'https://music.mts.ru/album/37870959',
     )
+    expect(screen.getByRole('link', { name: 'music.services.youtube-music' })).toHaveAttribute(
+      'href',
+      'https://music.youtube.com/watch?v=TTzgTo5lWBg',
+    )
+    expect(screen.getByText('music.youtubeMusicTopic')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'music.services.zvuk' })).not.toBeInTheDocument()
     expect(screen.getByText('music.notOnService')).toBeInTheDocument()
     const studioCredits = screen.getAllByText(/Captain Drake recording studio/)
@@ -361,6 +367,7 @@ describe('pages data loading', () => {
       streaming_links: [
         { service: 'spotify', url: 'https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y' },
         { service: 'zvuk', url: 'https://zvuk.com/release/39699247' },
+        { service: 'youtube-music', url: 'https://music.youtube.com/watch?v=JsUwmc7IghY' },
       ],
       unavailable_services: [],
     }])
@@ -375,6 +382,11 @@ describe('pages data loading', () => {
       'href',
       'https://zvuk.com/release/39699247',
     )
+    expect(screen.getByRole('link', { name: 'music.services.youtube-music' })).toHaveAttribute(
+      'href',
+      'https://music.youtube.com/watch?v=JsUwmc7IghY',
+    )
+    expect(screen.getByText('music.youtubeMusicTopic')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'music.services.kion' })).not.toBeInTheDocument()
     expect(screen.queryByText('music.notOnService')).not.toBeInTheDocument()
     screen.getAllByRole('link', { name: 'actions.openRelease' }).forEach((link) => {
@@ -430,6 +442,42 @@ describe('pages data loading', () => {
     render(<Music />)
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
     expect(screen.queryByRole('link', { name: 'actions.openRelease' })).not.toBeInTheDocument()
+  })
+
+  it('names the YouTube Music Topic recording only when that service is linked', async () => {
+    fetchReleases.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'UXd3W',
+        title: 'Vollständig',
+        streaming_links: [
+          { service: 'youtube-music', url: 'https://music.youtube.com/watch?v=TTzgTo5lWBg' },
+        ],
+        unavailable_services: [],
+      },
+      {
+        id: 2,
+        slug: 'SJMpv',
+        title: 'Hideout',
+        streaming_links: [
+          { service: 'spotify', url: 'https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y' },
+        ],
+        unavailable_services: [],
+      },
+    ])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    const vollstandigCard = screen.getByRole('heading', { name: 'Vollständig' }).closest('article')
+    const hideoutCard = screen.getByRole('heading', { name: 'Hideout' }).closest('article')
+    expect(vollstandigCard).toHaveTextContent('music.youtubeMusicTopic')
+    expect(vollstandigCard.querySelector('a[href="https://music.youtube.com/watch?v=TTzgTo5lWBg"]')).toHaveAttribute(
+      'href',
+      'https://music.youtube.com/watch?v=TTzgTo5lWBg',
+    )
+    expect(hideoutCard).not.toHaveTextContent('music.youtubeMusicTopic')
+    expect(hideoutCard.querySelector('a[href*="music.youtube.com"]')).toBeNull()
+    expect(hideoutCard.querySelector('a[href="https://www.youtube.com/@D_E_R_F"]')).toBeNull()
   })
 
   it('embeds the published clip on Hideout and Vollständig song cards', async () => {

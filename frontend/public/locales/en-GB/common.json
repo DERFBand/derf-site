@@ -189,8 +189,10 @@
       "apple": "Apple Music",
       "deezer": "Deezer",
       "kion": "KION",
-      "zvuk": "Zvuk"
+      "zvuk": "Zvuk",
+      "youtube-music": "YouTube Music"
     },
+    "youtubeMusicTopic": "YouTube Music studio recording on D.E.R.F. - Topic",
     "notOnService": "Not on {{service}}"
   },
   "filters": {

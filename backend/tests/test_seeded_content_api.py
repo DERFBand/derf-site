@@ -103,18 +103,19 @@ def test_seeded_releases_name_published_streaming_services(client):
     vollstandig = _streaming_links_by_service(vollstandig_release)
     hideout = _streaming_links_by_service(hideout_release)
 
-    assert list(vollstandig) == ["spotify", "yandex", "vk", "apple", "deezer", "kion"]
+    assert list(vollstandig) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "youtube-music"]
     assert vollstandig["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
     assert vollstandig["yandex"] == "https://music.yandex.ru/album/37870959"
     assert vollstandig["vk"] == "https://music.vk.com/link/VVDuG"
     assert vollstandig["apple"] == "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509"
     assert vollstandig["deezer"] == "https://www.deezer.com/album/806683471"
     assert vollstandig["kion"] == "https://music.mts.ru/album/37870959"
+    assert vollstandig["youtube-music"] == "https://music.youtube.com/watch?v=TTzgTo5lWBg"
     assert "zvuk" not in vollstandig
     assert vollstandig_release["unavailable_services"] == ["zvuk"]
     assert hideout_release["unavailable_services"] == []
 
-    assert list(hideout) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk"]
+    assert list(hideout) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk", "youtube-music"]
     assert hideout["spotify"] == "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y"
     assert hideout["yandex"] == "https://music.yandex.ru/album/37503087"
     assert hideout["vk"] == "https://music.vk.com/link/VNhvF"
@@ -122,6 +123,7 @@ def test_seeded_releases_name_published_streaming_services(client):
     assert hideout["deezer"] == "https://www.deezer.com/album/791613791"
     assert hideout["kion"] == "https://music.mts.ru/album/37503087"
     assert hideout["zvuk"] == "https://zvuk.com/release/39699247"
+    assert hideout["youtube-music"] == "https://music.youtube.com/watch?v=JsUwmc7IghY"
 
 
 def test_reseed_corrects_an_existing_release_row(client):
@@ -218,11 +220,13 @@ def test_reseed_corrects_an_existing_release_row(client):
     assert str(repaired["release_date"]).startswith("2025-08-15")
     repaired_links = _streaming_links_by_service(repaired)
     assert repaired_links["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
+    assert repaired_links["youtube-music"] == "https://music.youtube.com/watch?v=TTzgTo5lWBg"
     assert "zvuk" not in repaired_links
     assert repaired["unavailable_services"] == ["zvuk"]
     assert repaired_hideout["title"] == "Hideout"
     hideout_links = _streaming_links_by_service(repaired_hideout)
     assert hideout_links["zvuk"] == "https://zvuk.com/release/39699247"
+    assert hideout_links["youtube-music"] == "https://music.youtube.com/watch?v=JsUwmc7IghY"
     assert repaired_hideout["unavailable_services"] == []
     assert hideout_links["spotify"] == "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y"
     repaired_ru = client.get("/api/v1/content/releases", params={"lang": "ru"}).json()
@@ -389,6 +393,7 @@ OFFICIAL_SITE_LINKS = {
     "apple-music": "https://music.apple.com/us/artist/derf/585370415",
     "deezer": "https://www.deezer.com/artist/337054041",
     "zvuk": "https://zvuk.com/artist/24485245",
+    "youtube-music": "https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw",
 }
 
 
@@ -474,6 +479,10 @@ def test_links_endpoint_localizes_labels(
     assert links["bandlink-hideout"]["label"] == hideout_label
     assert links["telegram"]["label"] == "Telegram"
     assert links["bandlink"]["label"] == "Band.link: Vollständig"
+    assert links["youtube"]["url"] == OFFICIAL_SITE_LINKS["youtube"]
+    assert links["youtube-music"]["label"] == "YouTube Music"
+    assert links["youtube-music"]["url"] == OFFICIAL_SITE_LINKS["youtube-music"]
+    assert links["youtube-music"]["url"] != links["youtube"]["url"]
 
 
 def test_reseed_inserts_a_missing_official_link(client):

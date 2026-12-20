@@ -4,11 +4,17 @@ jest.mock('next/head', () => ({
 }))
 
 jest.mock('next/router', () => ({
-  useRouter: () => ({ locale: 'en-GB', query: { slug: 'vampir' }, isReady: true }),
+  useRouter: () => ({
+    locale: 'ru',
+    defaultLocale: 'en-GB',
+    asPath: '/music/vampir',
+    query: { slug: 'vampir' },
+    isReady: true,
+  }),
 }))
 
 jest.mock('next-i18next', () => ({
-  useTranslation: () => ({ t: (key) => key, i18n: { language: 'en-GB' } }),
+  useTranslation: () => ({ t: (key) => key, i18n: { language: 'ru' } }),
 }))
 
 jest.mock('next-i18next/serverSideTranslations', () => ({
@@ -130,7 +136,8 @@ describe('song details', () => {
     expect(metaContent('meta[name="description"]')).toBe(description)
     expect(metaContent('meta[property="og:title"]')).toBe('Hideout — D.E.R.F.')
     expect(metaContent('meta[property="og:description"]')).toBe(description)
-    expect(metaContent('meta[property="og:url"]')).toBe(`${SITE_ORIGIN}/music/hideout`)
+    expect(metaContent('meta[property="og:url"]')).toBe(`${SITE_ORIGIN}/ru/music/hideout`)
+    expect(metaContent('meta[property="og:locale"]')).toBe('ru_RU')
     expect(metaContent('meta[property="og:image"]')).toBe(
       `${SITE_ORIGIN}/assets/gallery/videos/vk-456239189.jpg`,
     )
@@ -140,7 +147,7 @@ describe('song details', () => {
     expect(metaContent('meta[name="twitter:image"]')).toBe(
       `${SITE_ORIGIN}/assets/gallery/videos/vk-456239189.jpg`,
     )
-    expect(metaContent('link[rel="canonical"]')).toBe(`${SITE_ORIGIN}/music/hideout`)
+    expect(metaContent('link[rel="canonical"]')).toBe(`${SITE_ORIGIN}/ru/music/hideout`)
   })
 
   it('shows the full song still instead of a cropped frame', () => {

@@ -154,7 +154,6 @@ describe('layout chrome', () => {
       'src/pages/music.js',
       'src/pages/music/[slug].js',
       'src/pages/shows.js',
-      'src/pages/shows/[id].js',
       'src/pages/press.js',
       'src/pages/media.js',
     ]

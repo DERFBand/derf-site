@@ -361,6 +361,10 @@ if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://d
   echo "https://derfband.com:8443/media is not the Next.js gallery. Merge deploy/derf-tls-media.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
   exit 1
 fi
+if ! grep -q 'location /api/v1/ws/' "${NGINX_SITE}"; then
+  echo "Live chat websocket is not proxied. Merge deploy/derf-tls-ws.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
 
 PHASE=idle
 NGINX_AFTER="$(nginx_hash)"

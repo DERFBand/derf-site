@@ -1,12 +1,13 @@
 jest.mock('../lib/contentApi', () => ({
   fetchEvents: jest.fn(),
+  fetchSongs: jest.fn(),
 }))
 
 jest.mock('../lib/forumApi', () => ({
   fetchThreads: jest.fn(),
 }))
 
-import { fetchEvents } from '../lib/contentApi'
+import { fetchEvents, fetchSongs } from '../lib/contentApi'
 import { fetchThreads } from '../lib/forumApi'
 import { buildRobotsTxt, buildSitemapXml } from '../lib/crawl'
 import { getServerSideProps as getRobotsProps } from '../pages/robots.txt'
@@ -60,6 +61,13 @@ describe('crawl files', () => {
     expect(sitemap).not.toContain('/en-GB/')
   })
 
+  it('lists each published song slug under music', () => {
+    const sitemap = buildSitemapXml({ songs: [{ slug: 'vampir' }, { slug: 'bad slug' }] })
+    expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/music/vampir</loc>`)
+    expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/de/music/vampir</loc>`)
+    expect(sitemap).not.toContain('/music/bad')
+  })
+
   it('keeps the static public pages when a catalog row has no usable id', () => {
     const sitemap = buildSitemapXml({
       events: [{ id: null }, { title: 'No id' }, { id: 'backstage' }],
@@ -80,16 +88,19 @@ describe('crawl files', () => {
     expect(res.ended).toBe(true)
   })
 
-  it('writes sitemap.xml from the live concert and forum lists', async () => {
+  it('writes sitemap.xml from the live concert, forum, and song lists', async () => {
     fetchEvents.mockResolvedValueOnce([{ id: 7 }])
     fetchThreads.mockResolvedValueOnce([{ id: 3 }])
+    fetchSongs.mockResolvedValueOnce([{ slug: 'schmerz' }])
     const res = createResponse()
     await getSitemapProps({ res })
     expect(fetchEvents).toHaveBeenCalledWith()
     expect(fetchThreads).toHaveBeenCalledWith()
+    expect(fetchSongs).toHaveBeenCalledWith()
     expect(res.headers['Content-Type']).toBe('application/xml; charset=utf-8')
     expect(res.body).toContain(`<loc>${SITE_ORIGIN}/shows/7</loc>`)
     expect(res.body).toContain(`<loc>${SITE_ORIGIN}/de/forum/3</loc>`)
+    expect(res.body).toContain(`<loc>${SITE_ORIGIN}/music/schmerz</loc>`)
     expect(res.ended).toBe(true)
   })
 

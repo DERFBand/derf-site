@@ -14,7 +14,8 @@
     "eyebrow": "Official band site",
     "body": "D.E.R.F. is named for the four languages of the songs: Deutsch, English, Русский and Français. Hard rock with classic heavy metal, doom, thrash, industrial and gothic. Emotional stories about despair and catharsis.",
     "primaryCta": "Listen now",
-    "secondaryCta": "View shows"
+    "secondaryCta": "View shows",
+    "photoAlt": "D.E.R.F. with bass, guitar and drumsticks in front of a stone arch"
   },
   "sections": {
     "latestRelease": "Latest release",
@@ -28,6 +29,7 @@
     "press": "Press",
     "forum": "Forum",
     "chat": "Live chat",
+    "songs": "Songs",
     "upcomingShows": "Upcoming shows",
     "pastShows": "Past shows",
     "threads": "Threads",
@@ -93,7 +95,8 @@
     "placeholder": "Write a message",
     "connected": "Connected to the live room.",
     "reconnecting": "Reconnecting to the live room…",
-    "polling": "Messages refresh on their own. The live connection is unavailable.",
+    "refreshing": "Messages refresh on their own.",
+    "loadFailed": "Messages could not be loaded.",
     "signInToPost": "Sign in to write in the chat."
   },
   "empty": {
@@ -157,6 +160,8 @@
     "notFound": "This page could not be found."
   },
   "music": {
+    "back": "Back to music",
+    "missing": "This song is not in the catalogue.",
     "language": "Language",
     "author": "Author",
     "year": "Year",
@@ -175,6 +180,15 @@
     "authors": {
       "alexeyDobrov": "Alexey Dobrov",
       "andreyFilippov": "Andrey Filippov"
+    },
+    "services": {
+      "spotify": "Spotify",
+      "yandex": "Yandex Music",
+      "vk": "VK Music",
+      "apple": "Apple Music",
+      "deezer": "Deezer",
+      "kion": "KION",
+      "zvuk": "Zvuk"
     }
   },
   "filters": {
@@ -205,7 +219,14 @@
   "meta": {
     "suffix": "Official",
     "description": "D.E.R.F. official band website",
-    "homeTitle": "D.E.R.F. — Official site of the Saint Petersburg metal band (DERF)"
+    "homeTitle": "D.E.R.F. — Official site of the Saint Petersburg metal band (DERF)",
+    "pages": {
+      "home": "D.E.R.F. (DERF) — heavy rock band from Saint Petersburg. Songs in Deutsch, English, Русский and Français: classic heavy metal, doom, thrash, industrial and gothic.",
+      "music": "Releases and songs by D.E.R.F. — heavy rock and metal from Saint Petersburg, in four languages.",
+      "shows": "Upcoming and past concerts by D.E.R.F. in Saint Petersburg and beyond. Dates, venues and tickets.",
+      "media": "Photos, videos and audio from D.E.R.F. — concerts, rehearsals and studio sessions.",
+      "press": "Press articles and interviews about D.E.R.F., the Saint Petersburg heavy rock band."
+    }
   },
   "songs": {
     "mixed": "Deutsch, English, Русский and Français",

@@ -1,14 +1,17 @@
-import Head from 'next/head'
+import PageHead from '../../components/PageHead'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
+import JsonLd from '../../components/JsonLd'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
 import { fetchEvents } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
+import { buildShowMetaDescription } from '../../lib/pageMeta'
 import { buildPageTitle } from '../../lib/pageTitle'
-import { formatShowDate } from '../../lib/showTime'
+import { buildMusicEventJsonLd } from '../../lib/structuredData'
+import { formatShowDate, offersShowTickets } from '../../lib/showTime'
 
 function formatDate(value, locale) {
   return formatShowDate(value, dateLocale(locale), {
@@ -20,18 +23,24 @@ function formatDate(value, locale) {
   })
 }
 
-export default function ShowDetails({ event, failed }) {
+export default function ShowDetails({ event, failed, metaDescription }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
   const place = event ? [event.venue, event.city].filter(Boolean).join(' · ') : ''
+  const pageTitle = buildPageTitle(event?.title || t('sections.shows'), siteName)
+  const musicEventJsonLd = event ? buildMusicEventJsonLd(event) : null
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(event?.title || t('sections.shows'), siteName)}</title>
-      </Head>
+      <PageHead
+        title={pageTitle}
+        description={metaDescription || (event ? buildShowMetaDescription(event) : t('meta.pages.shows'))}
+        image={event?.image_url || undefined}
+        path={event ? `/shows/${event.id}` : undefined}
+      />
+      {musicEventJsonLd ? <JsonLd data={musicEventJsonLd} /> : null}
 
       <section className="mx-auto max-w-4xl px-4 py-12 md:px-6">
         <Link href="/shows" className="text-sm text-zinc-400 underline decoration-white/20 underline-offset-4">
@@ -55,7 +64,7 @@ export default function ShowDetails({ event, failed }) {
               {place ? <p className="mt-4 text-base text-zinc-300">{place}</p> : null}
               {event.description ? <p className="mt-5 max-w-3xl text-base leading-7 text-zinc-300">{event.description}</p> : null}
               <div className="mt-6 flex flex-wrap gap-3">
-                {event.ticket_url ? (
+                {offersShowTickets(event) ? (
                   <a href={event.ticket_url} target="_blank" rel="noreferrer" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
                     {t('actions.tickets')}
                   </a>
@@ -96,6 +105,7 @@ export async function getServerSideProps({ params, locale }) {
     props: {
       event,
       failed,
+      metaDescription: event ? buildShowMetaDescription(event) : '',
       ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }

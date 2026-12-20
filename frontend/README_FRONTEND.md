@@ -21,7 +21,7 @@ The app uses the Next.js Pages Router. Pages are JavaScript modules under `src/p
 
 ```
 src/
-  pages/        # routes: index, music, shows, shows/[id], press, media, forum, forum/[id], chat, login, stats, admin, 404
+  pages/        # routes: index, music, music/[slug], shows, shows/[id], press, media, forum, forum/[id], chat, login, stats, admin, 404
   components/   # reusable UI
   context/      # auth and site settings
   lib/          # API helpers
@@ -74,6 +74,11 @@ The development server listens on port 3000.
 ### Music (`/music`)
 
 * release catalog
+* song list with links to each song page
+
+### Song detail (`/music/[slug]`)
+
+* one published song from `GET /api/v1/content/songs/{slug}`
 
 ### Shows (`/shows`)
 

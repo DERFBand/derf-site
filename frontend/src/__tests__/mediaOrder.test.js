@@ -49,17 +49,61 @@ describe('sortMedia', () => {
     ]).map((chip) => chip.key)).toEqual(['Community wall photos', 'Концерт ГаражСарай 01.02.2024'])
   })
 
-  it('groups only neighbouring items that share an album title', () => {
+  it('keeps every photo of an album together when other albums sit between them', () => {
     const groups = groupMediaByAlbum([
       { id: 1, title: 'D.E.R.F.' },
       { id: 2, title: 'D.E.R.F.' },
       { id: 3, title: 'Афиши' },
       { id: 4, title: 'D.E.R.F.' },
     ])
-    expect(groups.map((group) => [group.key, group.title, group.items.length])).toEqual([
-      ['D.E.R.F.', 'D.E.R.F.', 2],
-      ['Афиши', 'Афиши', 1],
-      ['D.E.R.F.', 'D.E.R.F.', 1],
+    expect(groups.map((group) => [group.key, group.title, group.items.map((item) => item.id)])).toEqual([
+      ['D.E.R.F.', 'D.E.R.F.', [1, 2, 4]],
+      ['Афиши', 'Афиши', [3]],
+    ])
+  })
+
+  it('lists each dated album once after photos are sorted newest first', () => {
+    const groups = groupMediaByAlbum(sortMedia([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: 'Posters',
+        title: 'Афиши',
+        source_id: '457239546',
+      },
+      {
+        id: 2,
+        media_type: 'photo',
+        album_title: 'D.E.R.F.',
+        title: 'D.E.R.F.',
+        source_id: '457239542',
+      },
+      {
+        id: 3,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Фотографии стены сообщества',
+        source_id: '457239540',
+      },
+      {
+        id: 4,
+        media_type: 'photo',
+        album_title: 'Posters',
+        title: 'Афиши',
+        source_id: '457239080',
+      },
+      {
+        id: 5,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Фотографии стены сообщества',
+        source_id: '457239019',
+      },
+    ]))
+    expect(groups.map((group) => [group.key, group.title, group.items.map((item) => item.id)])).toEqual([
+      ['Posters', 'Афиши', [1, 4]],
+      ['D.E.R.F.', 'D.E.R.F.', [2]],
+      ['Community wall photos', 'Фотографии стены сообщества', [3, 5]],
     ])
   })
 

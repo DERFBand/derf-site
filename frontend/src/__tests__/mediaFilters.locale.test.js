@@ -92,6 +92,87 @@ describe.each(['ru', 'de', 'fr'])('media filters on /%s', (lang) => {
     expect(screen.queryByRole('heading', { name: wallTitle })).not.toBeInTheDocument()
   })
 
+  it('shows each album heading once when later photos of that album are not neighbours', async () => {
+    const [postersAlbum, postersTitle] = albumByEnglishTitle(lang, 'Posters')
+    const [wallAlbum, wallTitle] = albumByEnglishTitle(lang, 'Community wall photos')
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: postersAlbum,
+        title: postersTitle,
+        source_id: '457239546',
+      },
+      {
+        id: 2,
+        media_type: 'photo',
+        album_title: 'D.E.R.F.',
+        title: 'D.E.R.F.',
+        source_id: '457239542',
+      },
+      {
+        id: 3,
+        media_type: 'photo',
+        album_title: wallAlbum,
+        title: wallTitle,
+        source_id: '457239540',
+      },
+      {
+        id: 4,
+        media_type: 'photo',
+        album_title: postersAlbum,
+        title: postersTitle,
+        source_id: '457239080',
+      },
+      {
+        id: 5,
+        media_type: 'photo',
+        album_title: wallAlbum,
+        title: wallTitle,
+        source_id: '457239019',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: postersTitle })).toBeInTheDocument())
+    expect(screen.getAllByRole('heading', { name: postersTitle })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'D.E.R.F.' })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: wallTitle })).toHaveLength(1)
+    expect(screen.getByText(`${postersTitle},${postersTitle}`)).toBeInTheDocument()
+    expect(screen.getByText(`${wallTitle},${wallTitle}`)).toBeInTheDocument()
+  })
+
+  it('keeps one album heading on the all filter when a video sits between photos of that album', async () => {
+    const [wallAlbum, wallTitle] = albumByEnglishTitle(lang, 'Community wall photos')
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: wallAlbum,
+        title: wallTitle,
+        source_id: '457239540',
+      },
+      {
+        id: 2,
+        media_type: 'video',
+        title: 'D.E.R.F. - Vollständig (Underground Rock SPB Fest 3, 2026-03-26)',
+        source_id: '456239164',
+      },
+      {
+        id: 3,
+        media_type: 'photo',
+        album_title: wallAlbum,
+        title: wallTitle,
+        source_id: '457239019',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: wallTitle })).toBeInTheDocument())
+    fireEvent.click(screen.getByText('filters.all'))
+    expect(screen.getAllByRole('heading', { name: wallTitle })).toHaveLength(1)
+    expect(screen.getByText(`${wallTitle},${wallTitle}`)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '2026-03-26 · Underground' })).toBeInTheDocument()
+  })
+
   it('shows a premiere concert chip beside the other concert chips', async () => {
     fetchMediaList.mockResolvedValueOnce([
       {

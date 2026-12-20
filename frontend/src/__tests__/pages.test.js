@@ -770,6 +770,84 @@ describe('pages data loading', () => {
     expect(fetchMediaList).toHaveBeenCalledWith({ lang: 'en' })
   })
 
+  it('shows each album heading once when later photos of that album are not neighbours', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: 'Posters',
+        title: 'Posters',
+        source_id: '457239546',
+      },
+      {
+        id: 2,
+        media_type: 'photo',
+        album_title: 'D.E.R.F.',
+        title: 'D.E.R.F.',
+        source_id: '457239542',
+      },
+      {
+        id: 3,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239540',
+      },
+      {
+        id: 4,
+        media_type: 'photo',
+        album_title: 'Posters',
+        title: 'Posters',
+        source_id: '457239080',
+      },
+      {
+        id: 5,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239019',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Posters' })).toBeInTheDocument())
+    expect(screen.getAllByRole('heading', { name: 'Posters' })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'D.E.R.F.' })).toHaveLength(1)
+    expect(screen.getAllByRole('heading', { name: 'Community wall photos' })).toHaveLength(1)
+    expect(screen.getByText('Posters,Posters')).toBeInTheDocument()
+    expect(screen.getByText('Community wall photos,Community wall photos')).toBeInTheDocument()
+  })
+
+  it('keeps one album heading on the all filter when a video sits between photos of that album', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239540',
+      },
+      {
+        id: 2,
+        media_type: 'video',
+        title: 'D.E.R.F. - Vollständig (Underground Rock SPB Fest 3, 2026-03-26)',
+        source_id: '456239164',
+      },
+      {
+        id: 3,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239019',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Community wall photos' })).toBeInTheDocument())
+    fireEvent.click(screen.getByText('filters.all'))
+    expect(screen.getAllByRole('heading', { name: 'Community wall photos' })).toHaveLength(1)
+    expect(screen.getByText('Community wall photos,Community wall photos')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '2026-03-26 · Underground' })).toBeInTheDocument()
+  })
+
   it('shows the album name the catalogue returned for the page language', async () => {
     fetchMediaList.mockResolvedValueOnce([
       { id: 1, media_type: 'photo', title: 'Posters', source_id: '457239080' },

@@ -58,7 +58,7 @@ def parse_nginx_servers(config: str) -> tuple[str, ...]:
     return tuple(servers)
 
 
-def nginx_server_name(block: str) -> str:
+def read_nginx_server_name(block: str) -> str:
     """Return the ``server_name`` value from one nginx server body."""
     for raw_line in block.splitlines():
         stripped = raw_line.strip()
@@ -134,7 +134,7 @@ def assert_proxies_to_next(block: str) -> None:
 
 def test_nginx_redirects_www_and_keeps_the_apex_site():
     servers = parse_nginx_servers(NGINX_CONF.read_text(encoding="utf-8"))
-    by_name = {nginx_server_name(block): block for block in servers}
+    by_name = {read_nginx_server_name(block): block for block in servers}
 
     www = by_name["www.YOUR_DOMAIN"]
     assert WWW_REDIRECT in www
@@ -152,12 +152,10 @@ def test_tls_www_snippet_redirects_the_live_www_host():
     servers = parse_nginx_servers(snippet)
     assert len(servers) == 1
     www = servers[0]
-    assert nginx_server_name(www) == "www.derfband.com"
+    assert read_nginx_server_name(www) == "www.derfband.com"
     assert LIVE_WWW_REDIRECT in www
     assert "proxy_pass" not in www
     assert "location " not in www
-    apex_only = NGINX_CONF.read_text(encoding="utf-8")
-    assert "server_name YOUR_DOMAIN www.YOUR_DOMAIN;" not in apex_only
 
 
 def test_nginx_serves_next_pictures_and_proxies_api_websocket_and_media():

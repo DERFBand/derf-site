@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import re
+from json import JSONDecodeError
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
+from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.security import create_access_token, get_current_user, get_password_hash, verify_password
@@ -23,6 +26,8 @@ from app.vk_oauth import (
 )
 
 router = APIRouter()
+_LOGIN_PAGE = re.compile(r"^/(?:(?:en-GB|de|ru|fr)/)?login$")
+_FORM_CONTENT_TYPES = ("application/x-www-form-urlencoded", "multipart/form-data")
 
 
 def _to_user_read(user: User) -> UserRead:
@@ -39,6 +44,27 @@ def _to_user_read(user: User) -> UserRead:
 
 def _frontend_login_url(fragment: str) -> str:
     return f"{settings.FRONTEND_URL.rstrip('/')}/login#{fragment}"
+
+
+def _login_page_path(request: Request) -> str:
+    path = urlparse(request.headers.get("referer") or "").path
+    if _LOGIN_PAGE.fullmatch(path):
+        return path
+    return "/login"
+
+
+async def _user_for_credentials(username: str, password: str) -> Optional[User]:
+    if not username or not password:
+        return None
+    user = await get_user_by_username(username)
+    if not user or not user.is_active or not verify_password(password, user.hashed_password):
+        return None
+    return user
+
+
+def _is_form_login(request: Request) -> bool:
+    content_type = request.headers.get("content-type", "")
+    return content_type.startswith(_FORM_CONTENT_TYPES)
 
 
 async def _unique_vk_username(vk_user_id: int) -> str:
@@ -91,12 +117,26 @@ async def register(data: UserCreate):
 
 
 @router.post("/login", response_model=Token)
-async def login(data: UserLogin):
-    user = await get_user_by_username(data.username)
-    if not user or not user.is_active or not verify_password(data.password, user.hashed_password):
+async def login(request: Request):
+    if _is_form_login(request):
+        form = await request.form()
+        page = _login_page_path(request)
+        user = await _user_for_credentials(str(form.get("username") or ""), str(form.get("password") or ""))
+        if user is None:
+            return RedirectResponse(f"{page}?signin=failed", status_code=status.HTTP_303_SEE_OTHER)
+        token = create_access_token(str(user.id))
+        return RedirectResponse(
+            f"{page}#access_token={quote(token, safe='')}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    try:
+        data = UserLogin(**(await request.json()))
+    except (ValidationError, JSONDecodeError, TypeError, ValueError):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid login payload")
+    user = await _user_for_credentials(data.username, data.password)
+    if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
-    token = create_access_token(str(user.id))
-    return Token(access_token=token)
+    return Token(access_token=create_access_token(str(user.id)))
 
 
 @router.get("/me", response_model=UserRead)

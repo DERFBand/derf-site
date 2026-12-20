@@ -31,11 +31,15 @@ export default function Login() {
   }, [])
 
   useEffect(() => {
+    if (router.query.signin === 'failed') setError(t('auth.failed'))
+  }, [router.query.signin, t])
+
+  useEffect(() => {
     if (typeof window === 'undefined' || !acceptToken) return undefined
     const hash = window.location.hash.replace(/^#/, '')
     if (!hash) return undefined
     const params = new URLSearchParams(hash)
-    const token = params.get('vk_token')
+    const token = params.get('vk_token') || params.get('access_token')
     const vkError = params.get('vk_error')
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
     if (vkError) {
@@ -46,20 +50,28 @@ export default function Login() {
     setPending(true)
     acceptToken(token)
       .then(() => router.push('/'))
-      .catch(() => setError(t('auth.vkFailed')))
+      .catch(() => setError(params.get('vk_token') ? t('auth.vkFailed') : t('auth.failed')))
       .finally(() => setPending(false))
     return undefined
   }, [acceptToken, router, t])
 
   const submit = async (event) => {
     event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const submittedUsername = String(fields.get('username') || '')
+    const submittedEmail = String(fields.get('email') || '')
+    const submittedPassword = String(fields.get('password') || '')
     setPending(true)
     setError('')
     try {
       if (mode === 'signUp') {
-        await register({ username, email: email || null, password })
+        await register({
+          username: submittedUsername,
+          email: submittedEmail || null,
+          password: submittedPassword,
+        })
       } else {
-        await login(username, password)
+        await login(submittedUsername, submittedPassword)
       }
       await router.push('/')
     } catch {
@@ -122,11 +134,17 @@ export default function Login() {
               </button>
             </div>
 
-            <form className="mt-8 space-y-4" onSubmit={submit}>
+            <form
+              className="mt-8 space-y-4"
+              method={mode === 'signIn' ? 'post' : undefined}
+              action={mode === 'signIn' ? '/api/v1/auth/login' : undefined}
+              onSubmit={submit}
+            >
               <label className="block text-sm text-zinc-300">
                 {t('auth.username')}
                 <input
                   className="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white"
+                  name="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
                   autoComplete="username"
@@ -139,6 +157,7 @@ export default function Login() {
                   <input
                     className="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white"
                     type="email"
+                    name="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     autoComplete="email"
@@ -150,6 +169,7 @@ export default function Login() {
                 <input
                   className="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white"
                   type="password"
+                  name="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}

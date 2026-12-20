@@ -11,6 +11,10 @@ describe('next.config rewrites', () => {
     const rules = await config.rewrites()
     expect(rules).toEqual([
       {
+        source: '/api/:path*',
+        destination: expect.stringMatching(/\/api\/:path\*$/),
+      },
+      {
         source: '/media/:path+',
         destination: expect.stringMatching(/\/media\/:path\+$/),
       },

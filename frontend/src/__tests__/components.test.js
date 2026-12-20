@@ -356,6 +356,9 @@ describe('components', () => {
     fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Posters' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('keeps a video that cannot play on the site as an outbound link', () => {

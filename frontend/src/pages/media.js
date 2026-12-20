@@ -11,7 +11,7 @@ import { fetchMediaList } from '../lib/contentApi'
 import { buildCatalogStaticResult, loadMediaList } from '../lib/contentServer'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
-import { albumChips, albumGroup, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
+import { albumChips, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
 import { buildPageTitle } from '../lib/pageTitle'
 import { groupVideos } from '../lib/videoGroups'
 
@@ -56,6 +56,7 @@ function groupLibrary(items, filter, videoMode, t, lang) {
 
   const groups = []
   const videos = []
+  const albums = []
   const albumIndex = new Map()
   const flushVideos = () => {
     if (!videos.length) return
@@ -68,23 +69,31 @@ function groupLibrary(items, filter, videoMode, t, lang) {
     }
     videos.length = 0
   }
+  const flushAlbums = () => {
+    if (!albums.length) return
+    for (const group of groupMediaByAlbum(albums)) {
+      const key = `album:${group.key}`
+      const existing = albumIndex.get(key)
+      if (existing) {
+        existing.items.push(...group.items)
+        continue
+      }
+      const next = { key, title: group.title, items: group.items }
+      albumIndex.set(key, next)
+      groups.push(next)
+    }
+    albums.length = 0
+  }
   for (const item of items) {
     if (item.media_type === 'video') {
+      flushAlbums()
       videos.push(item)
       continue
     }
     flushVideos()
-    const album = albumGroup(item)
-    const key = `album:${album.key}`
-    const existing = albumIndex.get(key)
-    if (existing) {
-      existing.items.push(item)
-      continue
-    }
-    const next = { key, title: album.title, items: [item] }
-    albumIndex.set(key, next)
-    groups.push(next)
+    albums.push(item)
   }
+  flushAlbums()
   flushVideos()
   return groups
 }

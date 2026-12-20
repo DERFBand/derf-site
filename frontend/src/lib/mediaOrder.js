@@ -188,7 +188,7 @@ function albumDisplayTitle(item) {
   return item?.title || item?.album_title || item?.alt_text || ''
 }
 
-export function albumGroup(item) {
+function albumGroup(item) {
   return { key: albumTitle(item), title: albumDisplayTitle(item) }
 }
 

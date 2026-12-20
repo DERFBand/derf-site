@@ -43,17 +43,17 @@ function itemTitle(item, t) {
 export default function MediaGrid({ items = [] }) {
   const { t } = useTranslation('common')
   const [activeId, setActiveId] = useState(null)
-  const [openPhotoId, setOpenPhotoId] = useState(null)
-  const openPhoto = items.find((item) => item.id === openPhotoId && item.media_type === 'photo')
+  const openPhoto = items.find((item) => item.id === activeId && item.media_type === 'photo') || null
+  const photoOpen = Boolean(openPhoto)
 
   useEffect(() => {
-    if (!openPhoto) return undefined
+    if (!photoOpen) return undefined
     const closeOnEscape = (event) => {
-      if (event.key === 'Escape') setOpenPhotoId(null)
+      if (event.key === 'Escape') setActiveId(null)
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [openPhoto])
+  }, [photoOpen])
 
   if (!items.length) return null
 
@@ -100,10 +100,7 @@ export default function MediaGrid({ items = [] }) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  if (item.media_type === 'photo') setOpenPhotoId(item.id)
-                  else setActiveId(item.id)
-                }}
+                onClick={() => setActiveId(item.id)}
                 className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] text-left transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]"
               >
                 <MediaThumbnail src={src} title={title} badge={badge} showPlay={canEmbed} />
@@ -136,7 +133,7 @@ export default function MediaGrid({ items = [] }) {
           aria-modal="true"
           aria-label={openPhotoTitle}
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setOpenPhotoId(null)}
+          onClick={() => setActiveId(null)}
         >
           <div
             className="relative max-h-full w-full max-w-5xl overflow-auto rounded-3xl border border-white/10 bg-zinc-950 p-4"
@@ -151,7 +148,7 @@ export default function MediaGrid({ items = [] }) {
               <LinkMeta title={openPhotoTitle} caption={openPhoto.caption} />
               <button
                 type="button"
-                onClick={() => setOpenPhotoId(null)}
+                onClick={() => setActiveId(null)}
                 className="shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200 hover:border-white/20"
               >
                 {t('actions.closePhoto')}

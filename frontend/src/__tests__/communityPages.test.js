@@ -334,12 +334,7 @@ function metaDescription() {
 describe('community page meta descriptions', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockUser = null
     mockQuery = { id: '7' }
-    fetchVkLoginStatus.mockResolvedValue({ configured: false })
-    FakeSocket.instances = []
-    global.WebSocket = FakeSocket
-    global.WebSocket.OPEN = 1
     document.querySelectorAll('meta[name="description"]').forEach((node) => node.remove())
   })
 

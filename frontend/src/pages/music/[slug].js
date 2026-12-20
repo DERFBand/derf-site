@@ -5,6 +5,7 @@ import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import SiteEmbed from '../../components/SiteEmbed'
+import SongStill from '../../components/SongStill'
 import { embedSrc } from '../../lib/embedUrl'
 import { formatSongLanguages } from '../../lib/catalog'
 import { fetchSong } from '../../lib/contentApi'
@@ -40,9 +41,7 @@ function SongDetails({ song, failed }) {
 
         {song ? (
           <article className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
-            {song.image_url ? (
-              <img src={song.image_url} alt={song.title} className="aspect-[16/10] w-full object-cover" />
-            ) : null}
+            {song.image_url ? <SongStill src={song.image_url} alt={song.title} /> : null}
             <div className="p-6 md:p-8">
               <div className="text-xs text-zinc-500">{t('brand')}</div>
               <h1 className="mt-3 font-heading text-4xl text-white md:text-5xl">{song.title}</h1>

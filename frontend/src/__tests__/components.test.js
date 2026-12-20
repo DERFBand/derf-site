@@ -380,6 +380,27 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'Français' })).toBeInTheDocument()
   })
 
+  it('keeps every public section in a wrapping header nav', () => {
+    render(<Header />)
+    const publicSections = [
+      ['/music', 'nav.music'],
+      ['/shows', 'nav.shows'],
+      ['/media', 'nav.media'],
+      ['/press', 'nav.press'],
+      ['/forum', 'nav.forum'],
+      ['/chat', 'nav.chat'],
+    ]
+    const nav = screen.getByRole('link', { name: 'nav.music' }).closest('nav')
+    expect(nav).toHaveClass('flex-wrap')
+    expect(nav).not.toHaveClass('overflow-x-auto')
+    for (const [href, label] of publicSections) {
+      const link = screen.getByRole('link', { name: label })
+      expect(link).toHaveAttribute('href', href)
+      expect(link).toHaveClass('whitespace-nowrap')
+      expect(nav).toContainElement(link)
+    }
+  })
+
   it('publishes the measured header height for the page offset', () => {
     jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       height: 168,

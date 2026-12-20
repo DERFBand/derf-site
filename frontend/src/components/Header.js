@@ -88,7 +88,7 @@ export default function Header() {
           </div>
         </div>
 
-        <nav className="flex items-center gap-3 overflow-x-auto pb-1 text-sm text-zinc-300">
+        <nav className="flex flex-wrap items-center gap-3 text-sm text-zinc-300">
           {user?.is_superuser ? (
             <Link
               href="/admin"

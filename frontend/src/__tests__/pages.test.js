@@ -549,10 +549,13 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('img', { name: 'Press' })).toBeInTheDocument())
     const image = screen.getByRole('img', { name: 'Press' })
     expect(image).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
-    expect(image).toHaveClass('h-auto')
+    expect(image).toHaveClass('h-full')
     expect(image).toHaveClass('w-full')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('h-auto')
     expect(image).not.toHaveClass('object-cover')
-    expect(image).not.toHaveClass('aspect-[16/10]')
+    expect(image.parentElement).toHaveClass('aspect-square')
+    expect(image.parentElement).not.toHaveClass('aspect-[16/10]')
     expect(screen.getByText('Press')).toBeInTheDocument()
     expect(screen.getByText('press.kinds.article')).toBeInTheDocument()
     expect(screen.queryByText('article')).not.toBeInTheDocument()
@@ -560,6 +563,34 @@ describe('pages data loading', () => {
     expect(screen.getByText(/2025/)).toBeInTheDocument()
     expect(screen.getByText('Interview notes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
+  })
+
+  it('puts neighbouring press pictures in the same square frame', async () => {
+    fetchPressItems.mockResolvedValueOnce([
+      {
+        id: 1,
+        title: 'Thanks',
+        url: 'https://example.com/thanks',
+        kind: 'article',
+        image_url: '/assets/press/credits-post-1.jpg',
+      },
+      {
+        id: 2,
+        title: 'Lyrics',
+        url: 'https://example.com/lyrics',
+        kind: 'article',
+        image_url: '/assets/press/song-lyrics.jpg',
+      },
+    ])
+    render(<Press />)
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Thanks' })).toBeInTheDocument())
+    const thanks = screen.getByRole('img', { name: 'Thanks' })
+    const lyrics = screen.getByRole('img', { name: 'Lyrics' })
+    expect(thanks.parentElement.className).toBe(lyrics.parentElement.className)
+    expect(thanks.parentElement).toHaveClass('aspect-square')
+    expect(lyrics.parentElement).toHaveClass('aspect-square')
+    expect(thanks).toHaveClass('object-contain')
+    expect(lyrics).toHaveClass('object-contain')
   })
 
   it('renders no press card image when image_url is missing', async () => {
@@ -628,6 +659,7 @@ describe('pages data loading', () => {
     expect(image).toHaveClass('object-contain')
     expect(image).not.toHaveClass('object-cover')
     expect(image).not.toHaveClass('w-20')
+    expect(image.parentElement).not.toHaveClass('aspect-square')
     expect(screen.getByText('Press')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
   })

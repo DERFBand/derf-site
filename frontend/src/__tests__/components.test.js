@@ -23,6 +23,7 @@ import EventCard from '../components/EventCard'
 import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
+import PressPicture from '../components/PressPicture'
 import ReleaseCover from '../components/ReleaseCover'
 import ShowImage from '../components/ShowImage'
 import SongStill from '../components/SongStill'
@@ -539,6 +540,31 @@ describe('components', () => {
     const { container } = render(<ReleaseCover alt="Hideout" />)
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(container.firstChild).toHaveClass('aspect-square')
+  })
+
+  it('shows a press card picture in a square frame without cropping', () => {
+    render(<PressPicture imageUrl="/assets/press/credits-post-1.jpg" title="Thanks" />)
+    const picture = screen.getByRole('img', { name: 'Thanks' })
+    expect(picture).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
+    expect(picture).toHaveClass('object-contain')
+    expect(picture).not.toHaveClass('object-cover')
+    expect(picture).not.toHaveClass('h-auto')
+    expect(picture.parentElement).toHaveClass('aspect-square')
+    expect(picture.parentElement).not.toHaveClass('aspect-[16/10]')
+  })
+
+  it('keeps a homepage press thumbnail outside the square card frame', () => {
+    render(<PressPicture imageUrl="/assets/press/song-lyrics.jpg" title="Lyrics" layout="thumbnail" />)
+    const picture = screen.getByRole('img', { name: 'Lyrics' })
+    expect(picture).toHaveClass('h-20')
+    expect(picture).toHaveClass('object-contain')
+    expect(picture.parentElement).not.toHaveClass('aspect-square')
+  })
+
+  it('renders no press picture when the image URL is missing', () => {
+    const { container } = render(<PressPicture title="Thanks" />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(container.firstChild).toBeNull()
   })
 
   it('shows a song still in full without a cropped frame', () => {

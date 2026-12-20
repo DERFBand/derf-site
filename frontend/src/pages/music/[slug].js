@@ -5,6 +5,7 @@ import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import SiteEmbed from '../../components/SiteEmbed'
+import SongLyrics from '../../components/SongLyrics'
 import SongPlayback from '../../components/SongPlayback'
 import { playsAudioOnSite } from '../../lib/embedUrl'
 import { formatSongLanguages } from '../../lib/catalog'
@@ -57,6 +58,14 @@ function SongDetails({ song, failed }) {
               ) : null}
               {song.recording_credit ? (
                 <p className="mt-4 text-xs leading-5 text-zinc-500">{song.recording_credit}</p>
+              ) : null}
+              {song.lyrics ? (
+                <div className="mt-6">
+                  <h2 className="text-xs text-zinc-500">{t('music.lyricsTitle')}</h2>
+                  <div className="mt-3">
+                    <SongLyrics lyrics={song.lyrics} />
+                  </div>
+                </div>
               ) : null}
               <div className="mt-6 flex flex-wrap gap-3">
                 {song.source_url ? (

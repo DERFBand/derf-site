@@ -58,4 +58,13 @@ describe('locale links', () => {
     expect(screen.getByRole('link', { name: 'Русский' })).toHaveAttribute('href', '/ru/media')
     expect(screen.getByRole('link', { name: 'Français' })).toHaveAttribute('href', '/fr/media')
   })
+
+  it('keeps the server path on language links until the router is ready', () => {
+    routerState.isReady = false
+    routerState.asPath = `/media?${jamfestQuery}`
+    window.history.replaceState({}, '', '/ru/media')
+    render(<LocaleLinks />)
+    expect(screen.getByRole('link', { name: 'Deutsch' })).toHaveAttribute('href', `/de/media?${jamfestQuery}`)
+    expect(screen.getByRole('link', { name: 'English' })).toHaveAttribute('href', `/media?${jamfestQuery}`)
+  })
 })

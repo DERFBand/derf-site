@@ -212,6 +212,26 @@ describe('homepage layout', () => {
     expect(screen.getByText('Schmerz')).toBeInTheDocument()
   })
 
+  it('links a homepage song title to its song page', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([{
+      id: 3,
+      slug: 'schmerz',
+      title: 'Schmerz',
+      language: 'de',
+    }])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Schmerz' })).toHaveAttribute('href', '/music/schmerz'))
+  })
+
   it('links the community shortcuts to the forum and live chat pages', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: null,

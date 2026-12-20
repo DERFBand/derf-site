@@ -15,6 +15,7 @@ import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
 import { authorLabel } from '../lib/songAuthors'
+import { songHref } from '../lib/songSlug'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
 const EMPTY_RELEASES = []
@@ -113,6 +114,7 @@ export default function Music({
           {songs.map((song) => {
             const language = formatSongLanguages(song.language, t, dateLocale(i18n.language || lang))
             const author = authorLabel(song.author, t)
+            const href = songHref(song.slug)
             return (
               <article key={song.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
                 {song.image_url ? (
@@ -124,12 +126,14 @@ export default function Music({
                   <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div>
                       <h3 className="text-2xl font-semibold text-white">
-                        <Link
-                          href={`/music/${song.slug}`}
-                          className="text-white transition hover:text-red-300"
-                        >
-                          {song.title}
-                        </Link>
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="text-white transition hover:text-red-300"
+                          >
+                            {song.title}
+                          </Link>
+                        ) : song.title}
                       </h3>
                       <p className="mt-2 text-sm text-zinc-400">
                         {[language, author, song.year_label].filter(Boolean).join(' · ')}

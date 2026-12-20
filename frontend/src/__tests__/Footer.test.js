@@ -53,6 +53,27 @@ describe('Footer', () => {
     expect(fetchSiteLinks).toHaveBeenCalledWith('ru')
   })
 
+  it('links the official YouTube artist channel and keeps YouTube Music on Topic', async () => {
+    fetchSiteLinks.mockResolvedValueOnce([
+      { id: 2, label: 'YouTube', url: 'https://www.youtube.com/@D_E_R_F' },
+      {
+        id: 13,
+        label: 'YouTube Music',
+        url: 'https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw',
+      },
+    ])
+
+    render(<Footer />)
+
+    const youtube = await screen.findByRole('link', { name: 'YouTube' })
+    expect(youtube).toHaveAttribute('href', 'https://www.youtube.com/@D_E_R_F')
+    const youtubeMusic = screen.getByRole('link', { name: 'YouTube Music' })
+    expect(youtubeMusic).toHaveAttribute(
+      'href',
+      'https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw',
+    )
+  })
+
   it('prints one period after D.E.R.F. in the copyright line', async () => {
     fetchSiteLinks.mockResolvedValueOnce([])
 

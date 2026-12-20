@@ -110,7 +110,8 @@ export default function Media({
   catalogFailed = false,
 }) {
   const router = useRouter()
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   const { siteName } = useSiteSettings()
   const { value: items, loading, failed } = useLocalizedCatalog({
     staticLang,

@@ -1,5 +1,11 @@
 const config = require('../../next.config.js')
 
+describe('next.config redirects', () => {
+  it('leaves English prefix redirects out of next.config so / does not loop', () => {
+    expect(config.redirects).toBeUndefined()
+  })
+})
+
 describe('next.config rewrites', () => {
   it('proxies uploaded file paths but not the bare gallery URL', async () => {
     const rules = await config.rewrites()

@@ -27,6 +27,7 @@ describe('locale switch chrome', () => {
       expect(app).toContain(`hrefLang={locale}`)
     }
     expect(app).toContain('hrefLang="x-default"')
+    expect(app).toContain('rel="canonical"')
     expect(app).toContain('absoluteLocalizedUrl')
   })
 

@@ -39,6 +39,9 @@ describe('site locales', () => {
     expect(absoluteLocalizedUrl('/', 'en-GB')).toBe('https://derfband.com/')
     expect(absoluteLocalizedUrl('/ru/shows', 'en-GB')).toBe('https://derfband.com/shows')
     expect(absoluteLocalizedUrl('/shows', 'ru')).toBe('https://derfband.com/ru/shows')
+    expect(absoluteLocalizedUrl('/shows', 'en-GB')).toBe('https://derfband.com/shows')
+    expect(absoluteLocalizedUrl('/en-GB/shows', 'en-GB')).toBe('https://derfband.com/shows')
+    expect(absoluteLocalizedUrl('/de/music', 'de')).toBe('https://derfband.com/de/music')
   })
 })
 

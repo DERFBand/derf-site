@@ -1,24 +1,31 @@
-import Head from 'next/head'
 import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
+import JsonLd from '../components/JsonLd'
+import PageHead from '../components/PageHead'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
-import { useSiteSettings } from '../context/SiteSettingsContext'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
+import {
+  buildCatalogStaticResult,
+  loadHomeContent,
+  loadMediaList as loadMediaListServer,
+  loadSongs,
+} from '../lib/contentServer'
 import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
+import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
-import { buildPageTitle } from '../lib/pageTitle'
 import { formatReleaseDate } from '../lib/releaseDate'
+import { fetchSiteLinksOnServer } from '../lib/serverFetch'
+import { buildMusicGroupJsonLd, sameAsFromSiteLinks } from '../lib/structuredData'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
 
@@ -33,69 +40,55 @@ function formatDate(value, locale) {
   })
 }
 
-export default function Home() {
-  const router = useRouter()
+const EMPTY_MEDIA = []
+const EMPTY_SONGS = []
+
+async function fetchFeaturedMedia(lang) {
+  return fetchMediaList({ featured_only: true, lang })
+}
+
+export default function Home({
+  siteLinks = [],
+  initialHome = null,
+  initialFeaturedMedia = EMPTY_MEDIA,
+  initialSongs = EMPTY_SONGS,
+  catalogLang: staticLang = null,
+  catalogFailed = false,
+}) {
   const { t, i18n } = useTranslation('common')
-  const { siteName } = useSiteSettings()
-  const [home, setHome] = useState(null)
-  const [featuredMedia, setFeaturedMedia] = useState([])
-  const [homeLoading, setHomeLoading] = useState(true)
-  const [mediaLoading, setMediaLoading] = useState(true)
-  const [homeFailed, setHomeFailed] = useState(false)
-  const [mediaFailed, setMediaFailed] = useState(false)
+  const { value: home, loading: homeLoading, failed: homeFailed } = useLocalizedCatalog({
+    staticLang,
+    initialValue: initialHome,
+    fetchValue: fetchHomeContent,
+    initiallyFailed: catalogFailed,
+  })
+  const { value: featuredMedia, loading: mediaLoading, failed: mediaFailed } = useLocalizedCatalog({
+    staticLang,
+    initialValue: initialFeaturedMedia,
+    fetchValue: fetchFeaturedMedia,
+    initiallyFailed: catalogFailed,
+  })
   const [featuredMediaId, setFeaturedMediaId] = useState(null)
 
-  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
-
-  useEffect(() => {
-    let cancelled = false
-    setHomeLoading(true)
-    setMediaLoading(true)
-    setHomeFailed(false)
-    setMediaFailed(false)
-
-    fetchHomeContent(lang)
-      .then((homeData) => {
-        if (cancelled) return
-        setHome(homeData)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setHome(null)
-        setHomeFailed(true)
-      })
-      .finally(() => {
-        if (!cancelled) setHomeLoading(false)
-      })
-
-    fetchMediaList({ featured_only: true, lang })
-      .then((mediaData) => {
-        if (cancelled) return
-        setFeaturedMedia(mediaData)
-      })
-      .catch(() => {
-        if (cancelled) return
-        setFeaturedMedia([])
-        setMediaFailed(true)
-      })
-      .finally(() => {
-        if (!cancelled) setMediaLoading(false)
-      })
-
-    return () => { cancelled = true }
-  }, [lang])
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
 
   const latestRelease = home?.latest_release || null
   const nextShow = home?.next_event || null
   const heroBackground = HERO_PHOTO_URL
 
   const locale = i18n.language || lang
+  const musicGroupJsonLd = buildMusicGroupJsonLd({
+    sameAs: sameAsFromSiteLinks(siteLinks),
+  })
 
   return (
     <>
-      <Head>
-        <title>{buildPageTitle(t('brand'), siteName)}</title>
-      </Head>
+      <PageHead
+        title={t('meta.homeTitle')}
+        description={t('meta.pages.home')}
+        image={heroBackground}
+      />
+      <JsonLd data={musicGroupJsonLd} />
 
       <Hero latestRelease={latestRelease} nextEvent={nextShow} backgroundImage={heroBackground} />
 
@@ -189,7 +182,7 @@ export default function Home() {
           <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <div className="text-xs text-zinc-500">{t('sections.featuredMedia')}</div>
             <div className="mt-3 space-y-4">
-              {featuredMedia.slice(0, 3).map((item) => {
+              {(featuredMedia || []).slice(0, 3).map((item) => {
                 const title = item.title || item.alt_text || item.caption || t('fallback.media')
                 const canEmbed = (item.media_type === 'video' || item.media_type === 'audio') && embedSrc(item.url)
                 const isPlaying = featuredMediaId === item.id
@@ -247,7 +240,7 @@ export default function Home() {
               <CatalogStatus
                 loading={mediaLoading}
                 failed={mediaFailed}
-                empty={!featuredMedia.length}
+                empty={!(featuredMedia || []).length}
                 loadingLabel={t('status.loading')}
                 failedLabel={t('status.failed')}
                 emptyLabel={t('empty.media')}
@@ -296,7 +289,7 @@ export default function Home() {
             <h2 className="text-2xl font-semibold text-white">{t('sections.music')}</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{t('hero.body')}</p>
             <h3 className="mt-6 text-sm font-semibold text-white">{t('sections.songs')}</h3>
-            <SongList />
+            <SongList initialSongs={initialSongs} catalogLang={staticLang} />
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/music" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
                 {t('sections.music')}
@@ -316,9 +309,29 @@ export default function Home() {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
+  const pageLocale = locale || DEFAULT_LOCALE
+  const lang = catalogLang(pageLocale)
+  const translations = await serverSideTranslations(pageLocale, ['common'])
+  try {
+    const [initialHome, initialFeaturedMedia, initialSongs, siteLinks] = await Promise.all([
+      loadHomeContent(lang),
+      loadMediaListServer({ featured_only: true, lang }),
+      loadSongs(lang),
+      fetchSiteLinksOnServer(),
+    ])
+    return buildCatalogStaticResult(translations, lang, {
+      initialHome,
+      initialFeaturedMedia,
+      initialSongs,
+      siteLinks,
+    })
+  } catch {
+    return buildCatalogStaticResult(translations, lang, {
+      initialHome: null,
+      initialFeaturedMedia: [],
+      initialSongs: [],
+      siteLinks: [],
+      catalogFailed: true,
+    }, true)
   }
 }

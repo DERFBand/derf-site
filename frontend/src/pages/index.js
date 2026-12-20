@@ -7,11 +7,8 @@ import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
 import JsonLd from '../components/JsonLd'
 import PageHead from '../components/PageHead'
-<<<<<<< HEAD
 import PressPicture from '../components/PressPicture'
-=======
 import ReleaseCover from '../components/ReleaseCover'
->>>>>>> upstream/main
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
 import { canPlayOnSite, embedSrc } from '../lib/embedUrl'

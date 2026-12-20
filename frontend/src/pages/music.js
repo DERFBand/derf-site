@@ -4,6 +4,7 @@ import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
+import ReleaseCover from '../components/ReleaseCover'
 import SiteEmbed from '../components/SiteEmbed'
 import { canPlayOnSite } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
@@ -70,9 +71,7 @@ export default function Music({
         <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {releases.map((release) => (
             <article key={release.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl transition hover:-translate-y-1 hover:border-red-500/30">
-              <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
-                {release.cover_url ? <img src={release.cover_url} alt={release.title || t('sections.music')} className="h-full w-full object-cover" /> : null}
-              </div>
+              <ReleaseCover src={release.cover_url} alt={release.title || t('sections.music')} />
               <div className="p-5">
                 <h2 className="text-2xl font-semibold text-white">{release.title}</h2>
                 {release.release_date ? <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(release.release_date, i18n.language || lang)}</p> : null}

@@ -1170,32 +1170,34 @@ async def seed_default_content() -> None:
             "D.E.R.F. на Underground Metal Fest XII",
             "Ионотека",
             "2026-12-30T18:00:00",
+            ticket_url="https://vk.com/undergroundmetalfest12",
+            source_url="https://vk.com/wall-211531138_433",
             image_url="/assets/gallery/photos/underground-metal-fest-xii.jpg",
             description_en=(
-                "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
-                "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                "Karburator klub and Second Try. "
-                "Entry is 400 RUB for people subscribed to Underground Rock SPB."
+                "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека, "
+                "Ligovsky 50, building 16, with синдром навязчивых грёз, "
+                "Primal Dehumanisation, Strained to Break, Karburator klub and Second Try. "
+                "Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB."
             ),
             description_ru=(
-                "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке» "
-                "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
-                "Strained to Break, Karburator klub и Second Try. "
-                "Вход — 400 рублей для подписчиков Underground Rock SPB."
+                "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке», "
+                "Лиговский 50, корпус 16, вместе с группой «синдром навязчивых грёз», "
+                "Primal Dehumanisation, Strained to Break, Karburator klub и Second Try. "
+                "Вход — 500 рублей, для подписчиков Underground Rock SPB — 400 рублей."
             ),
             title_de="D.E.R.F. beim Underground Metal Fest XII",
             title_fr="D.E.R.F. à l'Underground Metal Fest XII",
             description_de=(
-                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ионотека "
-                "mit синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                "Karburator klub und Second Try. "
-                "Der Eintritt beträgt 400 Rubel für Abonnenten von Underground Rock SPB."
+                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ионотека, "
+                "Ligowski 50, Gebäude 16, mit синдром навязчивых грёз, Primal Dehumanisation, "
+                "Strained to Break, Karburator klub und Second Try. "
+                "Der Eintritt beträgt 500 Rubel, für Abonnenten von Underground Rock SPB 400 Rubel."
             ),
             description_fr=(
-                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ионотека "
-                "avec синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                "Karburator klub et Second Try. "
-                "L'entrée coûte 400 roubles pour les abonnés d'Underground Rock SPB."
+                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ионотека, "
+                "Ligovski 50, bâtiment 16, avec синдром навязчивых грёз, Primal Dehumanisation, "
+                "Strained to Break, Karburator klub et Second Try. "
+                "L'entrée coûte 500 roubles, ou 400 roubles pour les abonnés d'Underground Rock SPB."
             ),
         ),
     ]

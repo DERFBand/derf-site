@@ -16,9 +16,13 @@ function expectPageNoindex(source) {
     return
   }
   const heads = [...source.matchAll(/<Head>([\s\S]*?)<\/Head>/g)]
-  expect(heads.length).toBeGreaterThan(0)
+  const pageHeads = [...source.matchAll(/<PageHead\b[\s\S]*?\/>/g)]
+  expect(heads.length + pageHeads.length).toBeGreaterThan(0)
   for (const [, body] of heads) {
     expect(body).toContain(ROBOTS_NOINDEX)
+  }
+  for (const [tag] of pageHeads) {
+    expect(tag).toContain('robots="noindex"')
   }
 }
 

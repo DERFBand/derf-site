@@ -172,6 +172,11 @@ export default function Home({
                     {t('actions.tickets')}
                   </a>
                 ) : null}
+                {nextShow?.source_url ? (
+                  <a href={nextShow.source_url} target="_blank" rel="noreferrer" className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
+                    {t('actions.source')}
+                  </a>
+                ) : null}
                 <Link href="/shows" className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
                   {t('sections.shows')}
                 </Link>

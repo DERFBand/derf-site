@@ -471,7 +471,13 @@ async def create_event(
         await session.commit()
         await session.refresh(event)
 
-        translation = EventTranslation(event_id=event.id, lang=lang, title=title, description=description)
+        translation = EventTranslation(
+            event_id=event.id,
+            lang=lang,
+            title=title,
+            description=description,
+            venue=venue,
+        )
         session.add(translation)
         await session.commit()
         return event
@@ -488,17 +494,19 @@ async def list_events(lang: Optional[str] = None) -> List[dict]:
             translation = _pick_translation(event.translations, lang)
             if lang:
                 title = getattr(translation, "title", None) or ""
+                venue = getattr(translation, "venue", None)
                 city = getattr(translation, "city", None)
                 description = getattr(translation, "description", None)
             else:
                 title = getattr(translation, "title", None) or event.title
+                venue = getattr(translation, "venue", None) or event.venue
                 city = getattr(translation, "city", None) or event.city
                 description = getattr(translation, "description", None)
             items.append(
                 {
                     "id": event.id,
                     "title": title,
-                    "venue": event.venue,
+                    "venue": venue,
                     "city": city,
                     "start_at": event.start_at.isoformat() if event.start_at else None,
                     "ticket_url": event.ticket_url,
@@ -720,6 +728,13 @@ def _normalize_event_seed(seed: dict) -> dict:
     return {**seed, "translations": translations}
 
 
+LATIN_CONCERT_VENUES = {
+    "Ионотека": "Ionoteka",
+    "ГаражСарай": "GarazhSaray",
+    "Страсть Фест": "Strast Fest",
+}
+
+
 def _show(
     title_en: str,
     title_ru: str,
@@ -735,7 +750,8 @@ def _show(
     description_fr: Optional[str] = None,
     image_url: Optional[str] = None,
 ) -> dict:
-    """Build one concert seed with titles and city names in all four site languages."""
+    """Build one concert seed with titles, venues, and city names in all four site languages."""
+    latin_venue = LATIN_CONCERT_VENUES.get(venue, venue)
     return {
         "title": title_en,
         "venue": venue,
@@ -747,21 +763,25 @@ def _show(
         "translations": {
             "en": {
                 "title": title_en,
+                "venue": venue,
                 "city": "Saint Petersburg",
                 "description": description_en,
             },
             "ru": {
                 "title": title_ru,
+                "venue": venue,
                 "city": "Санкт-Петербург",
                 "description": description_ru,
             },
             "de": {
                 "title": title_de,
+                "venue": latin_venue,
                 "city": "Sankt Petersburg",
                 "description": description_de,
             },
             "fr": {
                 "title": title_fr,
+                "venue": latin_venue,
                 "city": "Saint-Pétersbourg",
                 "description": description_fr,
             },
@@ -963,8 +983,8 @@ async def seed_default_content() -> None:
             "2024-02-01T19:00:00",
             source_url="https://vk.com/event224271480",
             image_url="/assets/gallery/videos/yt-m2gLL2wddSQ.jpg",
-            title_de="Solokonzert von D.E.R.F. im ГаражСарай",
-            title_fr="Concert solo de D.E.R.F. au ГаражСарай",
+            title_de="Solokonzert von D.E.R.F. im GarazhSaray",
+            title_fr="Concert solo de D.E.R.F. au GarazhSaray",
         ),
         _show(
             "Concert by D.E.R.F. at ГаражСарай",
@@ -973,8 +993,8 @@ async def seed_default_content() -> None:
             "2024-05-25T19:00:00",
             source_url="http://www.heavymusic.ru/article/1009/",
             image_url="/assets/gallery/photos/457239057.jpg",
-            title_de="Konzert von D.E.R.F. im ГаражСарай",
-            title_fr="Concert de D.E.R.F. au ГаражСарай",
+            title_de="Konzert von D.E.R.F. im GarazhSaray",
+            title_fr="Concert de D.E.R.F. au GarazhSaray",
         ),
         _show(
             "D.E.R.F. at JamFest in Money Honey",
@@ -1013,8 +1033,8 @@ async def seed_default_content() -> None:
             "2025-07-13T19:00:00",
             source_url="https://vkvideo.ru/video-211531138_456239119",
             image_url="/assets/gallery/videos/vk-456239119.jpg",
-            title_de="Konzert von D.E.R.F. im ГаражСарай",
-            title_fr="Concert de D.E.R.F. au ГаражСарай",
+            title_de="Konzert von D.E.R.F. im GarazhSaray",
+            title_fr="Concert de D.E.R.F. au GarazhSaray",
         ),
         _show(
             "D.E.R.F. in Money Honey",
@@ -1113,8 +1133,8 @@ async def seed_default_content() -> None:
             "2026-08-21T17:00:00",
             source_url="https://vk.com/wall-211531138_386",
             image_url="/assets/gallery/videos/vk-456239181.jpg",
-            title_de="D.E.R.F. beim Страсть Фест",
-            title_fr="D.E.R.F. au Страсть Фест",
+            title_de="D.E.R.F. beim Strast Fest",
+            title_fr="D.E.R.F. au Strast Fest",
         ),
         _show(
             "D.E.R.F. at Underground Metal Fest XI",
@@ -1190,14 +1210,14 @@ async def seed_default_content() -> None:
             title_de="D.E.R.F. beim Underground Metal Fest XII",
             title_fr="D.E.R.F. à l'Underground Metal Fest XII",
             description_de=(
-                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ионотека, "
-                "Ligowski 50, Gebäude 16, mit синдром навязчивых грёз, Primal Dehumanisation, "
+                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ionoteka, "
+                "Ligowski 50, Gebäude 16, mit Sindrom navyazchivyh gryoz, Primal Dehumanisation, "
                 "Strained to Break, Karburator klub und Second Try. "
                 "Der Eintritt beträgt 500 Rubel, für Abonnenten von Underground Rock SPB 400 Rubel."
             ),
             description_fr=(
-                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ионотека, "
-                "Ligovski 50, bâtiment 16, avec синдром навязчивых грёз, Primal Dehumanisation, "
+                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ionoteka, "
+                "Ligovski 50, bâtiment 16, avec Sindrom navyazchivyh gryoz, Primal Dehumanisation, "
                 "Strained to Break, Karburator klub et Second Try. "
                 "L'entrée coûte 500 roubles, ou 400 roubles pour les abonnés d'Underground Rock SPB."
             ),
@@ -1456,6 +1476,7 @@ async def seed_default_content() -> None:
                 translation.title = fields.get("title")
                 translation.description = fields.get("description")
                 translation.city = fields.get("city")
+                translation.venue = fields.get("venue")
                 session.add(translation)
                 await session.commit()
 

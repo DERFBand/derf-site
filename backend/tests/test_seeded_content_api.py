@@ -761,9 +761,14 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert "Underground Rock SPB" in fest_ru["description"]
 
     assert fest_de["title"] == "D.E.R.F. beim Underground Metal Fest XII"
+    assert fest_de["venue"] == "Ionoteka"
     assert fest_de["city"] == "Sankt Petersburg"
     assert fest_de["ticket_url"] == fest_event_url
     assert fest_de["source_url"] == fest_source_url
+    assert "Ionoteka" in fest_de["description"]
+    assert "Sindrom navyazchivyh gryoz" in fest_de["description"]
+    assert "Ионотека" not in fest_de["description"]
+    assert "синдром навязчивых грёз" not in fest_de["description"]
     assert "Ligowski 50, Gebäude 16" in fest_de["description"]
     assert "500 Rubel" in fest_de["description"]
     assert "400 Rubel" in fest_de["description"]
@@ -771,9 +776,14 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert fest_de["description"] != fest["description"]
 
     assert fest_fr["title"] == "D.E.R.F. à l'Underground Metal Fest XII"
+    assert fest_fr["venue"] == "Ionoteka"
     assert fest_fr["city"] == "Saint-Pétersbourg"
     assert fest_fr["ticket_url"] == fest_event_url
     assert fest_fr["source_url"] == fest_source_url
+    assert "Ionoteka" in fest_fr["description"]
+    assert "Sindrom navyazchivyh gryoz" in fest_fr["description"]
+    assert "Ионотека" not in fest_fr["description"]
+    assert "синдром навязчивых грёз" not in fest_fr["description"]
     assert "Ligovski 50, bâtiment 16" in fest_fr["description"]
     assert "500 roubles" in fest_fr["description"]
     assert "400 roubles" in fest_fr["description"]
@@ -799,10 +809,10 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert len(again.json()) == before
 
 
-def test_event_translation_city_column_is_added_when_missing(tmp_path):
+def test_event_translation_place_columns_are_added_when_missing(tmp_path):
     from sqlalchemy import create_engine, inspect, text
 
-    from app.db.session import _ensure_event_translation_city
+    from app.db.session import _ensure_event_translation_place_columns
 
     engine = create_engine(f"sqlite:///{tmp_path / 'legacy.db'}")
     with engine.begin() as conn:
@@ -813,10 +823,25 @@ def test_event_translation_city_column_is_added_when_missing(tmp_path):
                 "title VARCHAR, description VARCHAR)"
             )
         )
-        _ensure_event_translation_city(conn)
-        _ensure_event_translation_city(conn)
+        _ensure_event_translation_place_columns(conn)
+        _ensure_event_translation_place_columns(conn)
         columns = {column["name"] for column in inspect(conn).get_columns("eventtranslation")}
     assert "city" in columns
+    assert "venue" in columns
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'city-only.db'}")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE TABLE eventtranslation ("
+                "id INTEGER PRIMARY KEY, event_id INTEGER, lang VARCHAR, "
+                "title VARCHAR, description VARCHAR, city VARCHAR)"
+            )
+        )
+        _ensure_event_translation_place_columns(conn)
+        columns = {column["name"] for column in inspect(conn).get_columns("eventtranslation")}
+    assert "city" in columns
+    assert "venue" in columns
 
 
 def test_user_email_unique_index_is_added_when_missing(tmp_path):
@@ -893,6 +918,9 @@ def test_catalog_follows_the_requested_language(client):
     assert "de la perspective Ligovski" in freshness_fr["description"]
     assert freshness_en["city"] == "Saint Petersburg"
     assert freshness_en["title"] == "D.E.R.F. at Свежесть Фест, day 1"
+    assert freshness_en["venue"] == "Fish Fabrique Craft & Music Bar"
+    assert freshness_de["venue"] == "Fish Fabrique Craft & Music Bar"
+    assert freshness_fr["venue"] == "Fish Fabrique Craft & Music Bar"
 
     german_by_start = {item["start_at"]: item for item in german_events}
     french_by_start = {item["start_at"]: item for item in french_events}
@@ -908,6 +936,13 @@ def test_catalog_follows_the_requested_language(client):
         assert " at " not in french["title"]
         assert not german["title"].startswith("Concert by ")
         assert not french["title"].startswith("Concert by ")
+        assert german["venue"]
+        assert french["venue"]
+        assert not any("\u0400" <= char <= "\u04ff" for char in german["venue"])
+        assert not any("\u0400" <= char <= "\u04ff" for char in french["venue"])
+        if english["venue"] in {"ГаражСарай", "Ионотека", "Страсть Фест"}:
+            assert english["venue"] not in german["title"]
+            assert english["venue"] not in french["title"]
 
     russian_press = client.get("/api/v1/content/press", params={"lang": "ru"}).json()
     english_press = client.get("/api/v1/content/press", params={"lang": "en"}).json()
@@ -1130,9 +1165,9 @@ def test_reseed_updates_the_existing_concert_instead_of_inserting_a_duplicate(cl
             ("Concert by D.E.R.F.", "Saint Petersburg", "Saint Petersburg", "2024-02-01%"),
         )
         connection.execute(
-            "UPDATE eventtranslation SET title = ?, city = ? WHERE event_id = ("
+            "UPDATE eventtranslation SET title = ?, venue = ?, city = ? WHERE event_id = ("
             "SELECT id FROM event WHERE start_at LIKE ?) AND lang = ?",
-            ("Concert by D.E.R.F.", None, "2024-02-01%", "en"),
+            ("Concert by D.E.R.F.", "Saint Petersburg", None, "2024-02-01%", "en"),
         )
         connection.commit()
         before = connection.execute("SELECT COUNT(*) FROM event").fetchone()[0]
@@ -1199,11 +1234,18 @@ def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
     assert "Лиговский 50, корпус 16" in next_show_ru["description"]
     assert "500 рублей" in next_show_ru["description"]
     assert "400 рублей" in next_show_ru["description"]
+    assert next_show["venue"] == "Ионотека"
     assert next_show_de["title"] == "D.E.R.F. beim Underground Metal Fest XII"
+    assert next_show_de["venue"] == "Ionoteka"
+    assert "Ionoteka" in next_show_de["description"]
+    assert "Sindrom navyazchivyh gryoz" in next_show_de["description"]
     assert "Ligowski 50, Gebäude 16" in next_show_de["description"]
     assert "500 Rubel" in next_show_de["description"]
     assert "400 Rubel" in next_show_de["description"]
     assert next_show_fr["title"] == "D.E.R.F. à l'Underground Metal Fest XII"
+    assert next_show_fr["venue"] == "Ionoteka"
+    assert "Ionoteka" in next_show_fr["description"]
+    assert "Sindrom navyazchivyh gryoz" in next_show_fr["description"]
     assert "Ligovski 50, bâtiment 16" in next_show_fr["description"]
     assert "500 roubles" in next_show_fr["description"]
     assert "400 roubles" in next_show_fr["description"]

@@ -375,6 +375,10 @@ if printf '%s\n' "${missing_asset_headers}" | grep -qi '^x-powered-by: Next.js';
   echo "https://derfband.com:8443/assets/ is still served by Next.js. Merge deploy/derf-tls-assets.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
   exit 1
 fi
+if ! grep -q 'location /api/v1/ws/' "${NGINX_SITE}"; then
+  echo "Live chat websocket is not proxied. Merge deploy/derf-tls-ws.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
 
 PHASE=idle
 NGINX_AFTER="$(nginx_hash)"

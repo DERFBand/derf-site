@@ -8,20 +8,20 @@ import Analytics from '../components/Analytics'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { AuthProvider } from '../context/AuthContext'
-import { SiteSettingsProvider, useSiteSettings } from '../context/SiteSettingsContext'
+import { SiteSettingsProvider } from '../context/SiteSettingsContext'
 import { DEFAULT_LOCALE, SITE_LOCALES, absoluteLocalizedUrl } from '../lib/locale'
 
 function AppShell({ Component, pageProps }) {
   const router = useRouter()
-  const { siteDescription } = useSiteSettings()
   const defaultLocale = router.defaultLocale || DEFAULT_LOCALE
+  const locale = router.locale || defaultLocale
 
   return (
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0b0b0b" />
-        <meta name="description" content={siteDescription} />
+        <link rel="canonical" href={absoluteLocalizedUrl(router.asPath, locale, defaultLocale)} />
         {SITE_LOCALES.map((locale) => (
           <link
             key={locale}

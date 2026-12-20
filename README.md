@@ -10,6 +10,7 @@ The pages that exist in `frontend/src/pages/` are:
 
 * Home (`/`)
 * Music and discography (`/music`)
+* Song detail (`/music/[slug]`)
 * Concerts (`/shows`)
 * Concert detail (`/shows/[id]`)
 * Press (`/press`)
@@ -24,6 +25,8 @@ The pages that exist in `frontend/src/pages/` are:
 English and Russian come from `next-i18next`. Content is stored in the database and requested with the page locale.
 
 The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/chat/messages/{room}`, and `WS /api/v1/ws/{room}`). Login uses `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/me` through `AuthContext`.
+
+The brand kit and copy pack for the official accounts live in `brand/`. That pack does not post anything.
 
 ---
 
@@ -92,7 +95,7 @@ A reverse proxy in front of this tree serves the Next.js process, the picture fi
 * `location ^~ /media/` serves uploaded files from `MEDIA_ROOT` (paths with a filename under `/media/…`)
 * `location ^~ /assets/` serves pictures from `frontend/public` (gallery, press, song, and concert images)
 
-`deploy/derf-tls-media.locations.conf` and `deploy/derf-tls-assets.locations.conf` are the exact-location blocks for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. Neither file is applied by `deploy/derfband.sh`.
+`deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, and `deploy/derf-tls-ws.locations.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 
@@ -151,7 +154,7 @@ The Next.js development server listens on port 3000 and calls the API at `NEXT_P
 
 ### Real-time Chat
 
-* `WS /api/v1/ws/{room}?token=<access_token>` (the live nginx answers 403 for this path)
+* `WS /api/v1/ws/{room}?token=<access_token>` (merge `deploy/derf-tls-ws.locations.conf` on the live host so nginx proxies the upgrade)
 
 ---
 

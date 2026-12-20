@@ -93,6 +93,7 @@ describe('community pages', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUser = null
+    window.localStorage.clear()
     fetchVkLoginStatus.mockResolvedValue({ configured: false })
     FakeSocket.instances = []
     global.WebSocket = FakeSocket
@@ -230,8 +231,22 @@ describe('community pages', () => {
     expect(screen.getByText('Reply')).toBeInTheDocument()
   })
 
+  it('shows refreshing for guests without opening a websocket', async () => {
+    fetchChatMessages.mockResolvedValue([])
+    render(<Chat />)
+    await waitFor(() => expect(screen.getByText('chat.refreshing')).toBeInTheDocument())
+    expect(FakeSocket.instances).toHaveLength(0)
+  })
+
+  it('shows load failed when history cannot be read', async () => {
+    fetchChatMessages.mockRejectedValue(new Error('network'))
+    render(<Chat />)
+    await waitFor(() => expect(screen.getByText('chat.loadFailed')).toBeInTheDocument())
+  })
+
   it('loads chat history and stays on the websocket', async () => {
     mockUser = { username: 'listener' }
+    window.localStorage.setItem('derf_access_token', 'listener-token')
     fetchChatMessages.mockResolvedValue([{ id: 1, content: 'hello live room', sent_at: '2026-01-01T10:00:00' }])
     render(<Chat />)
     await waitFor(() => expect(screen.getByText('hello live room')).toBeInTheDocument())
@@ -249,6 +264,7 @@ describe('community pages', () => {
 
   it('sends a chat message over HTTP when the websocket is closed', async () => {
     mockUser = { username: 'listener' }
+    window.localStorage.setItem('derf_access_token', 'listener-token')
     fetchChatMessages.mockResolvedValue([])
     sendChatMessage.mockResolvedValueOnce({ id: 3, content: 'posted without a socket' })
     render(<Chat />)

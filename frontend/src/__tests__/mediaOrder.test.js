@@ -16,6 +16,17 @@ describe('sortMedia', () => {
     expect(mediaDate({ title: 'Fish Fabrique, 2024 11 17' })).toBe('2024-11-17')
   })
 
+  it('dates the Heavy Metal Live YouTube uploads from their source ids', () => {
+    expect(mediaDate({
+      source_id: 'ct5OkX1hUqU',
+      title: 'Heavy Metal Live: Speed, drive, anger, and pain - Save Your Life - D.E.R.F. | St. Petersburg',
+    })).toBe('2025-10-01')
+    expect(mediaDate({
+      source_id: 'yCVuKnw-mR0',
+      title: 'Heavy Metal Live: Save Your Life - D.E.R.F. Full Concert Performance | St. Petersburg',
+    })).toBe('2025-09-28')
+  })
+
   it('keeps album dates after the title follows the page language', () => {
     expect(mediaDate({ title: 'Musicians of D.E.R.F.' })).toBe('2024-06-01')
     expect(mediaDate({ title: 'Музыканты группы D.E.R.F.' })).toBe('2024-06-01')

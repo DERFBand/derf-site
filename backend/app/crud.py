@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 import re
 from datetime import datetime, timedelta
 from typing import Iterable, List, Optional
@@ -16,6 +17,7 @@ from app.models import (
     PressItem,
     PressItemTranslation,
     Release,
+    ReleaseStreamingLink,
     ReleaseTranslation,
     SiteLink,
     SiteSetting,
@@ -44,6 +46,28 @@ RELEASE_PLAYBACK_URLS = {
     "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
 }
 
+STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
+
+RELEASE_STREAMING_URLS = {
+    "UXd3W": {
+        "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
+        "yandex": "https://music.yandex.ru/album/37870959",
+        "vk": "https://music.vk.com/link/VVDuG",
+        "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
+        "deezer": "https://www.deezer.com/album/806683471",
+        "kion": "https://music.mts.ru/album/37870959",
+    },
+    "SJMpv": {
+        "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
+        "yandex": "https://music.yandex.ru/album/37503087",
+        "vk": "https://music.vk.com/link/VNhvF",
+        "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
+        "deezer": "https://www.deezer.com/album/791613791",
+        "kion": "https://music.mts.ru/album/37503087",
+        "zvuk": "https://zvuk.com/release/39699247",
+    },
+}
+
 SONG_RELEASE_PLAYBACK = {
     "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
     "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
@@ -55,6 +79,37 @@ def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
     if not match:
         return None
     return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
+
+
+def _streaming_links_payload(links: Iterable) -> List[dict]:
+    ordered = sorted(links, key=lambda item: (item.sort_order, item.id or 0))
+    return [{"service": item.service, "url": item.url} for item in ordered]
+
+
+async def _store_release_streaming_links(session, release: Release, urls_by_service: dict) -> None:
+    """Write the published streaming URLs for one seeded single.
+
+    A service missing from urls_by_service is removed, so a later seed cannot
+    keep a stale destination such as Zvuk on Vollständig.
+    """
+    result = await session.exec(
+        select(ReleaseStreamingLink).where(ReleaseStreamingLink.release_id == release.id)
+    )
+    existing = {row.service: row for row in result.all()}
+    published = set(urls_by_service)
+    for service, row in existing.items():
+        if service not in published:
+            await session.delete(row)
+    for sort_order, service in enumerate(STREAMING_SERVICES):
+        url = urls_by_service.get(service)
+        if not url:
+            continue
+        row = existing.get(service)
+        if row is None:
+            row = ReleaseStreamingLink(release_id=release.id, service=service)
+        row.url = url
+        row.sort_order = sort_order
+        session.add(row)
 
 
 def _song_playback_url(seed: dict) -> Optional[str]:
@@ -303,7 +358,7 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(Release)
-            .options(selectinload(Release.translations))
+            .options(selectinload(Release.translations), selectinload(Release.streaming_links))
             .order_by(Release.release_date.desc().nullslast(), Release.id.desc())
         )
         items = []
@@ -320,33 +375,50 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "sort_order": release.sort_order,
                     "title": getattr(translation, "title", None),
                     "description": getattr(translation, "description", None),
+                    "streaming_links": _streaming_links_payload(release.streaming_links),
                 }
             )
         return items
+
+
+SONG_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _public_song_dict(song: Song, lang: Optional[str]) -> dict:
+    return {
+        "id": song.id,
+        "slug": song.slug,
+        "title": song.title,
+        "language": song.language,
+        "author": song.author,
+        "year_label": song.year_label,
+        "source_url": song.source_url,
+        "playback_url": song.playback_url,
+        "duration": song.duration,
+        "recording_credit": localized_song_recording_credit(song, lang),
+        "is_live": song.is_live,
+        "sort_order": song.sort_order,
+        "image_url": song.image_url,
+    }
 
 
 async def list_songs(lang: Optional[str] = None) -> List[dict]:
     """Return the public song catalogue in published order."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
-        return [
-            {
-                "id": song.id,
-                "slug": song.slug,
-                "title": song.title,
-                "language": song.language,
-                "author": song.author,
-                "year_label": song.year_label,
-                "source_url": song.source_url,
-                "playback_url": song.playback_url,
-                "duration": song.duration,
-                "recording_credit": localized_song_recording_credit(song, lang),
-                "is_live": song.is_live,
-                "sort_order": song.sort_order,
-                "image_url": song.image_url,
-            }
-            for song in result.all()
-        ]
+        return [_public_song_dict(song, lang) for song in result.all()]
+
+
+async def get_song_by_slug(slug: str, lang: Optional[str] = None) -> Optional[dict]:
+    """Return one published song when the slug matches the catalogue."""
+    if not SONG_SLUG_PATTERN.fullmatch(slug):
+        return None
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(Song).where(Song.slug == slug))
+        song = result.first()
+        if not song:
+            return None
+        return _public_song_dict(song, lang)
 
 
 async def create_event(
@@ -989,7 +1061,7 @@ async def seed_default_content() -> None:
             "D.E.R.F. at Wolfram Fest",
             "D.E.R.F. на Wolfram Fest",
             "ГаражСарай",
-            "2026-05-30T19:00:00",
+            "2026-07-19T19:00:00",
             source_url="https://vk.com/wall-211531138_379",
             image_url="/assets/gallery/photos/457239508.jpg",
             title_de="D.E.R.F. beim Wolfram Fest",
@@ -1061,7 +1133,7 @@ async def seed_default_content() -> None:
             "D.E.R.F. на Underground Metal Fest XII",
             "Ионотека",
             "2026-12-30T18:00:00",
-            image_url="/assets/gallery/photos/457239375.jpg",
+            image_url="/assets/gallery/photos/underground-metal-fest-xii.jpg",
             description_en=(
                 "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
                 "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
@@ -1209,6 +1281,11 @@ async def seed_default_content() -> None:
                 translation.title = seed["title"]
                 translation.description = seed["descriptions"][lang]
                 session.add(translation)
+            await _store_release_streaming_links(
+                session,
+                release,
+                RELEASE_STREAMING_URLS.get(seed["slug"], {}),
+            )
             await session.commit()
 
         for seed in song_seed:
@@ -1233,6 +1310,14 @@ async def seed_default_content() -> None:
             session.add(song)
             await session.commit()
 
+        unique_event_source_urls = {
+            source_url
+            for source_url, count in Counter(
+                raw_seed.get("source_url") for raw_seed in event_seed if raw_seed.get("source_url")
+            ).items()
+            if count == 1
+        }
+
         for raw_seed in event_seed:
             seed = _normalize_event_seed(raw_seed)
             start_at = datetime.fromisoformat(seed["start_at"])
@@ -1253,6 +1338,19 @@ async def seed_default_content() -> None:
                 await session.delete(duplicate)
             if same_day[1:]:
                 await session.commit()
+            source_url = seed.get("source_url")
+            if not event and source_url and source_url in unique_event_source_urls:
+                source_matches = list(
+                    (
+                        await session.exec(
+                            select(Event)
+                            .where(Event.source_url == source_url)
+                            .order_by(Event.id.asc())
+                        )
+                    ).all()
+                )
+                if len(source_matches) == 1:
+                    event = source_matches[0]
             if not event:
                 event = Event(
                     title=seed["title"],
@@ -1260,7 +1358,7 @@ async def seed_default_content() -> None:
                     city=seed["city"],
                     start_at=start_at,
                     ticket_url=seed.get("ticket_url"),
-                    source_url=seed.get("source_url"),
+                    source_url=source_url,
                     image_url=seed.get("image_url"),
                 )
                 session.add(event)

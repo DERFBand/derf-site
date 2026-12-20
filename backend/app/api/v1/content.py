@@ -2,10 +2,20 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.security import get_current_superuser
-from app.crud import create_release_with_translation, get_site_settings, list_events, list_media, list_press_items, list_releases, list_site_links, list_songs
+from app.crud import (
+    create_release_with_translation,
+    get_site_settings,
+    get_song_by_slug,
+    list_events,
+    list_media,
+    list_press_items,
+    list_releases,
+    list_site_links,
+    list_songs,
+)
 from app.models import User
 from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead, SongRead
 from app.show_time import is_upcoming_show
@@ -25,6 +35,14 @@ async def api_get_releases(lang: Optional[str] = Query(default=None)):
 @router.get('/songs', response_model=list[SongRead])
 async def api_get_songs(lang: Optional[str] = Query(default=None)):
     return _as_model_list(await list_songs(lang=lang), SongRead)
+
+
+@router.get('/songs/{slug}', response_model=SongRead)
+async def api_get_song(slug: str, lang: Optional[str] = Query(default=None)):
+    item = await get_song_by_slug(slug, lang=lang)
+    if item is None:
+        raise HTTPException(status_code=404, detail='Song not found')
+    return SongRead(**item)
 
 
 @router.post('/releases', response_model=ReleaseRead)

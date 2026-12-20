@@ -97,4 +97,28 @@ describe('videoGroups', () => {
   it('keeps a one-song concert video with the other songs of that night', () => {
     expect(videoConcert(hideout).key).toBe('concert:2024-11-27')
   })
+
+  it('keeps VK and YouTube copies of the same concert night together', () => {
+    const vkHideout = {
+      id: 10,
+      media_type: 'video',
+      source_id: '456239076',
+      title: 'D.E.R.F. — Hideout — 2024-11-17, Fish Fabrique Nouvelle',
+    }
+    const youtubeHideout = {
+      id: 11,
+      media_type: 'video',
+      source_id: '_8eiORZbt0I',
+      title: 'D.E.R.F. -- Hideout, 2024-11-17, Fish Fabrique Nouvelle',
+    }
+    expect(videoConcert(vkHideout).key).toBe('concert:2024-11-17')
+    expect(videoConcert(youtubeHideout).key).toBe(videoConcert(vkHideout).key)
+    expect(groupVideos([vkHideout, youtubeHideout], 'concert')).toEqual([
+      expect.objectContaining({
+        key: 'concert:2024-11-17',
+        label: '2024-11-17 · Fish Fabrique',
+        items: [vkHideout, youtubeHideout],
+      }),
+    ])
+  })
 })

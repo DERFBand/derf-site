@@ -1,4 +1,4 @@
-import { formatShowDate, isUpcomingShow, parseShowStart } from '../lib/showTime'
+import { formatShowDate, isUpcomingShow, offersShowTickets, parseShowStart } from '../lib/showTime'
 
 describe('showTime', () => {
   it('reads a naive concert start as Saint Petersburg wall clock', () => {
@@ -9,6 +9,13 @@ describe('showTime', () => {
     const now = new Date('2026-12-19T17:00:00.000Z')
     expect(isUpcomingShow('2026-12-19T19:00:00', now)).toBe(false)
     expect(isUpcomingShow('2026-12-19T21:00:00', now)).toBe(true)
+  })
+
+  it('offers tickets only while the concert is still upcoming', () => {
+    const now = new Date('2026-12-19T17:00:00.000Z')
+    expect(offersShowTickets({ start_at: '2026-12-19T21:00:00', ticket_url: 'https://vk.cc/d0pF1t' }, now)).toBe(true)
+    expect(offersShowTickets({ start_at: '2026-12-19T19:00:00', ticket_url: 'https://vk.cc/d0pF1t' }, now)).toBe(false)
+    expect(offersShowTickets({ start_at: '2026-12-19T21:00:00' }, now)).toBe(false)
   })
 
   it('returns no date when the start is missing or unreadable', () => {

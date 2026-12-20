@@ -12,6 +12,7 @@ FRONTEND_SRC = REPO_ROOT / "frontend" / "src"
 NGINX_CONF = REPO_ROOT / "frontend" / "nginx.conf"
 TLS_MEDIA_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-media.locations.conf"
 TLS_ASSETS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-assets.locations.conf"
+TLS_WS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-ws.locations.conf"
 DEPLOY_SCRIPT = REPO_ROOT / "deploy" / "derfband.sh"
 PUBLIC_ROOT = "/var/www/derf-site/frontend/public"
 ROOT_README = REPO_ROOT / "README.md"
@@ -157,6 +158,13 @@ def test_deploy_script_requires_nginx_to_serve_picture_files():
     assert "https://derfband.com:8443/assets/missing-derf-picture.jpg" in script
     assert "is still served by Next.js" in script
     assert "deploy/derf-tls-assets.locations.conf" in script
+
+
+def test_tls_ws_snippet_matches_nginx_websocket_location():
+    nginx = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
+    snippet = parse_nginx_locations(TLS_WS_LOCATIONS.read_text(encoding="utf-8"))
+    key = "/api/v1/ws/"
+    assert normalized_location_body(nginx[key]) == normalized_location_body(snippet[key])
 
 
 def test_root_readme_lists_every_page_and_the_next_proxy_layout():

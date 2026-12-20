@@ -206,7 +206,12 @@ def _script_for_sandbox(tmp_path: Path, server: Path) -> Path:
     build = tmp_path / "build"
     snap = tmp_path / "snap"
     nginx = tmp_path / "nginx-site"
-    nginx.write_text("server { listen 8443; }\n")
+    nginx.write_text(
+        "server {\n"
+        "  listen 8443;\n"
+        "  location /api/v1/ws/ { proxy_pass http://127.0.0.1:8000; }\n"
+        "}\n",
+    )
     meminfo = tmp_path / "meminfo"
     text = SCRIPT.read_text()
     replacements = {

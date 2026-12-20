@@ -121,6 +121,16 @@ describe('videoGroups', () => {
     expect(videoConcert(saveYourLife, 'ru').venue).toBe('Премьерный концерт')
   })
 
+  it('groups a localized premiere title by the published album title', () => {
+    const localized = {
+      ...saveYourLife,
+      album_title: saveYourLife.title,
+      title: 'D.E.R.F. - Save your life - Премьерный концерт, Санкт-Петербург, 2024-02-01',
+    }
+    expect(videoConcert(localized, 'ru').key).toBe('concert:2024-02-01')
+    expect(groupVideos([localized], 'concert', 'ru')[0].label).toBe('2024-02-01 · Премьерный концерт')
+  })
+
   it('keeps VK and YouTube copies of the same concert night together', () => {
     const vkHideout = {
       id: 10,

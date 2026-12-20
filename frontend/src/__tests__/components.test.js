@@ -90,7 +90,6 @@ describe('components', () => {
   it('opens an upcoming concert from the card', () => {
     render(
       <EventCard
-        openDetails
         event={{
           id: 18,
           title: 'Fresh fest',
@@ -103,6 +102,42 @@ describe('components', () => {
     )
     expect(screen.getByRole('link', { name: /Fresh fest/ })).toHaveAttribute('href', '/shows/18')
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://ticket')
+  })
+
+  it('opens a past concert from the card', () => {
+    render(
+      <EventCard
+        event={{
+          id: 13,
+          title: 'D.E.R.F. на «Свежесть Фест», день 1',
+          venue: 'Fish Fabrique Craft & Music Bar',
+          city: 'Saint Petersburg',
+          start_at: '2026-12-19T19:00:00',
+          image_url: '/assets/gallery/photos/457239546.jpg',
+          source_url: 'https://source',
+        }}
+      />
+    )
+    expect(screen.getByRole('link', { name: /Свежесть Фест/ })).toHaveAttribute('href', '/shows/13')
+    expect(screen.getByRole('img', { name: 'D.E.R.F. на «Свежесть Фест», день 1' }).closest('a')).toHaveAttribute(
+      'href',
+      '/shows/13',
+    )
+    expect(screen.getByRole('link', { name: 'actions.source' })).toHaveAttribute('href', 'https://source')
+  })
+
+  it('does not invent a show page when the concert has no id', () => {
+    render(
+      <EventCard
+        event={{
+          title: 'Show',
+          venue: 'Club',
+          city: 'City',
+          start_at: '2030-01-01T10:00:00',
+        }}
+      />
+    )
+    expect(screen.queryByRole('link', { name: /Show/ })).not.toBeInTheDocument()
   })
 
   it('hides tickets on a concert that has already started', () => {

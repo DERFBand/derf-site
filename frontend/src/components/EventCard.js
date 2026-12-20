@@ -15,11 +15,11 @@ function formatDate(value, locale) {
   })
 }
 
-export default function EventCard({ event, locale = 'en-GB', openDetails = false }) {
+export default function EventCard({ event, locale = 'en-GB' }) {
   const { t } = useTranslation('common')
   const eventDate = formatDate(event.start_at, locale)
   const place = [event.venue, event.city].filter(Boolean).join(' · ')
-  const detailsHref = openDetails && event.id ? `/shows/${event.id}` : null
+  const detailsHref = event.id ? `/shows/${event.id}` : null
   const summary = (
     <>
       {event.image_url ? (

@@ -68,11 +68,6 @@ RELEASE_STREAMING_URLS = {
     },
 }
 
-SONG_RELEASE_PLAYBACK = {
-    "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
-    "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
-}
-
 SITE_LINK_LABELS = {
     "vk": {"en": "VK", "ru": "VK", "de": "VK", "fr": "VK"},
     "telegram": {"en": "Telegram", "ru": "Telegram", "de": "Telegram", "fr": "Telegram"},
@@ -143,10 +138,8 @@ async def _store_release_streaming_links(session, release: Release, urls_by_serv
 
 
 def _song_playback_url(seed: dict) -> Optional[str]:
-    slug = seed["slug"]
-    if slug in SONG_RELEASE_PLAYBACK:
-        return SONG_RELEASE_PLAYBACK[slug]
     return _vk_playback_from_image(seed.get("image_url"))
+
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:

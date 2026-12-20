@@ -1,9 +1,24 @@
 {
-  "/_app": "pages/_app.js",
   "/_error": "pages/_error.js",
+  "/_app": "pages/_app.js",
+  "/chat": "pages/chat.js",
+  "/admin": "pages/admin.js",
+  "/404": "pages/404.js",
   "/_document": "pages/_document.js",
-  "/shows": "pages/shows.js",
+  "/forum": "pages/forum.js",
+  "/login": "pages/login.js",
+  "/": "pages/index.js",
   "/music": "pages/music.js",
+  "/forum/[id]": "pages/forum/[id].js",
+  "/robots.txt": "pages/robots.txt.js",
+  "/sitemap.xml": "pages/sitemap.xml.js",
   "/press": "pages/press.js",
-  "/media": "pages/media.js"
+  "/media": "pages/media.js",
+  "/shows": "pages/shows.js",
+  "/shows/[id]": "pages/shows/[id].js",
+  "/stats": "pages/stats.js",
+  "/en-GB/500": "pages/en-GB/500.html",
+  "/de/500": "pages/de/500.html",
+  "/ru/500": "pages/ru/500.html",
+  "/fr/500": "pages/fr/500.html"
 }

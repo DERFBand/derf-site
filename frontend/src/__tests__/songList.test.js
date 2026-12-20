@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import SongList from '../components/SongList'
 import { formatSongLanguages } from '../lib/catalog'
@@ -57,5 +57,32 @@ describe('SongList language labels', () => {
     expect(formatted).toContain('Deutsch')
     expect(formatted).toContain('Russisch')
     expect(formatted).not.toMatch(/Русский|English/)
+  })
+})
+
+describe('SongList playback', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it.each([
+    ['Hideout', 'en', 'https://vkvideo.ru/video-211531138_456239189', '456239189'],
+    ['Vollständig', 'de', 'https://vkvideo.ru/video-211531138_456239183', '456239183'],
+  ])('plays the %s clip when Play is chosen', async (title, language, playback_url, videoId) => {
+    fetchSongs.mockResolvedValueOnce([{
+      id: 2,
+      title,
+      language,
+      playback_url,
+    }])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByText(title)).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }))
+    expect(screen.getByTitle(title)).toHaveAttribute(
+      'src',
+      `https://vk.com/video_ext.php?oid=-211531138&id=${videoId}&hd=2`,
+    )
   })
 })

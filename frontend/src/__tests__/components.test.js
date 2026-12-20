@@ -24,6 +24,7 @@ import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
 import ReleaseCover from '../components/ReleaseCover'
+import SongStill from '../components/SongStill'
 import { useAuth } from '../context/AuthContext'
 import { HERO_CARD_PHOTO_URL } from '../lib/heroPhoto'
 
@@ -481,5 +482,14 @@ describe('components', () => {
     const { container } = render(<ReleaseCover alt="Hideout" />)
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(container.firstChild).toHaveClass('aspect-square')
+  })
+
+  it('shows a song still in full without a cropped frame', () => {
+    render(<SongStill src="/assets/gallery/videos/vk-456239185.jpg" alt="Вампир" />)
+    const still = screen.getByRole('img', { name: 'Вампир' })
+    expect(still).toHaveAttribute('src', '/assets/gallery/videos/vk-456239185.jpg')
+    expect(still).toHaveClass('object-contain')
+    expect(still).not.toHaveClass('object-cover')
+    expect(still).not.toHaveClass('aspect-[16/10]')
   })
 })

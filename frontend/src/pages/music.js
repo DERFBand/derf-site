@@ -6,6 +6,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 import CatalogStatus from '../components/CatalogStatus'
 import ReleaseCover from '../components/ReleaseCover'
 import SiteEmbed from '../components/SiteEmbed'
+import SongStill from '../components/SongStill'
 import { canPlayOnSite } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
@@ -115,11 +116,7 @@ export default function Music({
             const author = authorLabel(song.author, t)
             return (
               <article key={song.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
-                {song.image_url ? (
-                  <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
-                    <img src={song.image_url} alt={song.title} className="h-full w-full object-cover" />
-                  </div>
-                ) : null}
+                {song.image_url ? <SongStill src={song.image_url} alt={song.title} /> : null}
                 <div className="p-5">
                   <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div>

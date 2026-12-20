@@ -56,6 +56,22 @@ describe('song details', () => {
     expect(screen.getByText('music.languages.ru')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'music.back' })).toHaveAttribute('href', '/music')
     expect(pageTitle()).toBe('Вампир — D.E.R.F.')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+
+  it('shows the full song still instead of a cropped frame', () => {
+    render(
+      <SongDetails
+        song={{ ...song, image_url: '/assets/gallery/videos/vk-456239185.jpg' }}
+        failed={false}
+      />,
+    )
+
+    const image = screen.getByRole('img', { name: 'Вампир' })
+    expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239185.jpg')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image).not.toHaveClass('aspect-[16/10]')
   })
 
   it('keeps the music list title when the song is not in the catalogue', () => {

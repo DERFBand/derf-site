@@ -1,9 +1,14 @@
+import Head from 'next/head'
+
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { DEFAULT_LOCALE } from '../lib/locale'
 import { absoluteSiteUrl, openGraphLocale, socialImageUrl } from '../lib/socialMeta'
 
 /**
  * Open Graph and Twitter Card meta tags for a public page.
+ *
+ * Tags are direct children of Head so the client head manager can keep them
+ * after hydration. The document canonical link stays in the app shell.
  *
  * @param {{ title: string, description?: string, image?: string, path: string, locale: string, defaultLocale?: string }} props
  */
@@ -22,8 +27,7 @@ export default function SocialMeta({
   const ogLocale = openGraphLocale(locale)
 
   return (
-    <>
-      <link rel="canonical" href={canonicalUrl} />
+    <Head>
       <meta name="description" content={metaDescription} />
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content={siteName} />
@@ -36,6 +40,6 @@ export default function SocialMeta({
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={metaDescription} />
       <meta name="twitter:image" content={imageUrl} />
-    </>
+    </Head>
   )
 }

@@ -2,6 +2,24 @@ from __future__ import annotations
 
 import pytest
 
+from app.media_albums import PHOTO_ALBUM_TRANSLATIONS, PHOTO_CATALOG_LANGS
+
+PUBLISHED_YOUTUBE_VIDEO_IDS = {
+    "ct5OkX1hUqU",
+    "yCVuKnw-mR0",
+    "7ExGPZ115b0",
+    "bvlR_zhgGik",
+    "GUPDm2I2Kp4",
+    "JuXqh1KmCv8",
+    "eMpmmPSUY9M",
+    "_8eiORZbt0I",
+    "9kMDQy3pPz8",
+    "KdHPYvII7Ic",
+    "6JrZkotzIro",
+    "NQl_Bsry7dA",
+    "m2gLL2wddSQ",
+}
+
 
 def test_engine_uses_the_sqlite_url_set_before_import():
     from app.db.session import engine
@@ -284,7 +302,39 @@ def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
         assert (public_root / thumb.lstrip("/")).is_file(), thumb
 
 
-from app.media_albums import PHOTO_ALBUM_TRANSLATIONS, PHOTO_CATALOG_LANGS
+def test_gallery_matches_the_published_youtube_catalog_and_keeps_vk_copies(client):
+    videos = [
+        item
+        for item in client.get("/api/v1/media/list", params={"lang": "en"}).json()
+        if item["media_type"] == "video"
+    ]
+    youtube_videos = [item for item in videos if item["source"] == "youtube"]
+    rutube_videos = [
+        item
+        for item in videos
+        if item["source"] == "rutube" or "rutube.ru" in item["url"]
+    ]
+    youtube_ids = {item["source_id"] for item in youtube_videos}
+
+    assert youtube_ids == PUBLISHED_YOUTUBE_VIDEO_IDS
+    assert all(item["title"] for item in youtube_videos)
+    assert all(
+        item["url"] == f"https://www.youtube.com/watch?v={item['source_id']}"
+        for item in youtube_videos
+    )
+    assert rutube_videos == []
+
+    hideout_vk = next(item for item in videos if item["source_id"] == "456239076")
+    hideout_youtube = next(item for item in videos if item["source_id"] == "_8eiORZbt0I")
+    assert hideout_vk["source"] == "vk"
+    assert hideout_youtube["source"] == "youtube"
+    assert "Hideout" in hideout_vk["title"]
+    assert "Hideout" in hideout_youtube["title"]
+    assert "2024-11-17" in hideout_vk["title"]
+    assert "2024-11-17" in hideout_youtube["title"]
+    assert "Fish Fabrique" in hideout_vk["title"]
+    assert "Fish Fabrique" in hideout_youtube["title"]
+
 
 PHOTO_ALBUM_NAMES = {
     lang: {names[lang] for names in PHOTO_ALBUM_TRANSLATIONS.values()}

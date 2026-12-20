@@ -251,6 +251,41 @@ describe('song details', () => {
     expect(screen.queryByTitle('Вампир')).not.toBeInTheDocument()
   })
 
+  it('shows the published lyrics on the song page and keeps the VK source link', () => {
+    const lyrics = 'Fixture line one\nFixture line two'
+    render(<SongDetails song={{ ...song, lyrics }} failed={false} />)
+
+    expect(screen.getByText('music.lyricsTitle')).toBeInTheDocument()
+    expect(screen.getByText(/Fixture line one/)).toHaveClass('whitespace-pre-wrap')
+    expect(screen.getByText(/Fixture line two/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'music.lyrics' })).toHaveAttribute(
+      'href',
+      'https://vk.com/@derfmusic-teksty-pesen-derf',
+    )
+  })
+
+  it('omits the lyrics block when the song has no published text', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'lovets',
+          title: 'Ловец',
+          is_live: true,
+          lyrics: null,
+          source_url: 'https://vkvideo.ru/@derfmusic/all',
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.queryByText('music.lyricsTitle')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'music.liveVideo' })).toHaveAttribute(
+      'href',
+      'https://vkvideo.ru/@derfmusic/all',
+    )
+  })
+
   it('shows the live year and published duration on a live song page', () => {
     render(
       <SongDetails

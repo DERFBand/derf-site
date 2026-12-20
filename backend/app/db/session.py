@@ -48,6 +48,16 @@ def _ensure_catalog_image_url_columns(sync_conn) -> None:
         _ensure_nullable_image_url_column(sync_conn, table_name)
 
 
+def _ensure_song_lyrics_column(sync_conn) -> None:
+    """Add the nullable lyrics column when the song table already exists.
+
+    create_all does not alter an existing table. SQLite and PostgreSQL both
+    accept ADD COLUMN lyrics TEXT, and older rows keep a NULL until seed
+    writes the published text.
+    """
+    _add_column_if_missing(sync_conn, "song", "lyrics", "lyrics TEXT")
+
+
 def _table_columns(sync_conn, table_name: str) -> set[str]:
     inspector = inspect(sync_conn)
     if table_name not in inspector.get_table_names():
@@ -125,6 +135,7 @@ async def init_db():
         await conn.run_sync(SQLModel.metadata.create_all)
         await conn.run_sync(_ensure_event_translation_place_columns)
         await conn.run_sync(_ensure_catalog_image_url_columns)
+        await conn.run_sync(_ensure_song_lyrics_column)
         await conn.run_sync(_ensure_media_catalog_schema)
         await conn.run_sync(_ensure_user_email_unique)
         await conn.run_sync(_ensure_forum_archive_schema)

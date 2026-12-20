@@ -74,6 +74,7 @@ class SongRead(BaseModel):
     author: Optional[str] = None
     year_label: Optional[str] = None
     source_url: Optional[str] = None
+    lyrics: Optional[str] = None
     playback_url: Optional[str] = None
     duration: Optional[str] = None
     recording_credit: Optional[str] = None

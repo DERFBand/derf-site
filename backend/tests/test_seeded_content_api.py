@@ -1,10 +1,26 @@
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
 
 from app.media_albums import PHOTO_ALBUM_TRANSLATIONS, PHOTO_CATALOG_LANGS
+from app.song_lyrics import PUBLISHED_SONG_LYRICS
+
+PUBLISHED_LYRIC_DIGESTS = {
+    "vampir": "388ab4971250a2748424c5b022bfafd3c7fc26573e747196a5aaa986e89eb906",
+    "das-licht": "db34af05651faac909b8ae62fabf3087645722cd3c519bd88ccf319df89f2963",
+    "existential-misery": "32fbdfab59447ebadd339d82a066cd410a51f5d83ba805d5735e993425878e57",
+    "hideout": "54ab85e1148193bbc5e39a5226bb363551f1b15f2c932c8fdca3ed45f29815aa",
+    "memory": "d1b19b362db72eb00ea4872ba8f0f8dc7469bec855545c3931057dad5824f350",
+    "overn-over": "aefad46a63f9045a8feb613b73fbe5ca6dabcd62815b1272c1a587da9e6fea7c",
+    "save-your-life": "c1e70127eb177cefb711546fa55987513b4c568e20b37f08251a88d96e0a9039",
+    "schmerz": "b0356e66568e718d5324384727b3d478afa97b331a2886b3eea9651460205469",
+    "time-of-requital": "54660bb1f664daac27a18a7ba9918341b6db09f18ee9f0b0b2e70b9568744c80",
+    "vollstandig": "2dde12d8875f025456ebde3e86864c56634fb874cc540051a9aa26a69f8cf286",
+    "you": "533eebdbc63dd6bec544e64313caa9ee1284f60e2bee982507fea4bfdc1c8a9f",
+}
 
 PUBLISHED_YOUTUBE_VIDEO_IDS = {
     "ct5OkX1hUqU",
@@ -290,15 +306,19 @@ def test_song_catalogue_lists_published_vk_metadata(client):
     lyrics_article = "https://vk.com/@derfmusic-teksty-pesen-derf"
     live_archive = "https://vkvideo.ru/@derfmusic/all"
     for song in songs:
-        assert "lyrics" not in song
         assert song["source_url"]
         assert song["playback_url"]
         assert "spotify.com" not in song["playback_url"]
         assert not song["playback_url"].startswith("/assets/audio/")
         if song["is_live"]:
             assert song["source_url"] == live_archive
+            assert not song["lyrics"]
         else:
             assert song["source_url"] == lyrics_article
+            assert song["lyrics"] == PUBLISHED_SONG_LYRICS[song["slug"]]
+            digest = hashlib.sha256(song["lyrics"].encode()).hexdigest()
+            assert digest == PUBLISHED_LYRIC_DIGESTS[song["slug"]]
+            assert "vk.com" not in song["lyrics"]
 
 
 def test_reseed_restores_song_video_playback(client):
@@ -331,6 +351,31 @@ def test_reseed_restores_song_video_playback(client):
     assert repaired["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
 
 
+def test_reseed_restores_published_song_lyrics(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import Song
+
+    async def spoil_song_lyrics() -> None:
+        async with AsyncSessionLocal() as session:
+            hideout = (await session.exec(select(Song).where(Song.slug == "hideout"))).first()
+            hideout.lyrics = None
+            session.add(hideout)
+            await session.commit()
+
+    asyncio.run(spoil_song_lyrics())
+    spoiled = client.get("/api/v1/content/songs/hideout").json()
+    assert not spoiled["lyrics"]
+
+    asyncio.run(seed_default_content())
+    repaired = client.get("/api/v1/content/songs/hideout").json()
+    assert repaired["lyrics"] == PUBLISHED_SONG_LYRICS["hideout"]
+
+
 OFFICIAL_SITE_LINKS = {
     "vk": "https://vk.com/derfmusic",
     "telegram": "https://t.me/derfmusic",
@@ -357,6 +402,25 @@ def test_song_by_slug_returns_catalogue_row(client):
     assert body["year_label"] == "2003"
     assert body["duration"] == "3:41"
     assert body["recording_credit"] is None
+    assert body["lyrics"] == PUBLISHED_SONG_LYRICS["vampir"]
+
+
+def test_live_song_by_slug_has_no_published_lyrics(client):
+    response = client.get("/api/v1/content/songs/lovets")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["slug"] == "lovets"
+    assert body["is_live"] is True
+    assert not body["lyrics"]
+
+
+def test_song_lyrics_stay_in_the_published_language(client):
+    english = client.get("/api/v1/content/songs/vampir", params={"lang": "en"}).json()
+    russian = client.get("/api/v1/content/songs/vampir", params={"lang": "ru"}).json()
+    german = client.get("/api/v1/content/songs/hideout", params={"lang": "de"}).json()
+    french = client.get("/api/v1/content/songs/hideout", params={"lang": "fr"}).json()
+    assert english["lyrics"] == russian["lyrics"] == PUBLISHED_SONG_LYRICS["vampir"]
+    assert german["lyrics"] == french["lyrics"] == PUBLISHED_SONG_LYRICS["hideout"]
 
 
 def test_song_by_slug_returns_not_found_for_unknown_slug(client):
@@ -1722,3 +1786,17 @@ def test_catalog_image_url_columns_are_added_when_missing(tmp_path):
         for table_name in ("event", "song", "pressitem"):
             columns = {column["name"] for column in inspect(conn).get_columns(table_name)}
             assert "image_url" in columns
+
+
+def test_song_lyrics_column_is_added_when_missing(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    from app.db.session import _ensure_song_lyrics_column
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy-lyrics.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE song (id INTEGER PRIMARY KEY, slug VARCHAR)"))
+        _ensure_song_lyrics_column(conn)
+        _ensure_song_lyrics_column(conn)
+        columns = {column["name"] for column in inspect(conn).get_columns("song")}
+        assert "lyrics" in columns

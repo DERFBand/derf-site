@@ -125,7 +125,11 @@ export default function Chat() {
 
   return (
     <>
-      <PageHead title={buildPageTitle(t('pages.chat'), siteName)} robots="noindex" />
+      <PageHead
+        title={buildPageTitle(t('pages.chat'), siteName)}
+        description={t('meta.pages.chat')}
+        robots="noindex"
+      />
 
       <section className="mx-auto max-w-3xl px-4 py-12 md:px-6">
         <div className="text-xs text-zinc-500">{t('sections.chat')}</div>

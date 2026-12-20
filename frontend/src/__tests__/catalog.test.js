@@ -83,6 +83,14 @@ describe('locale dictionaries', () => {
     fs.readFileSync(path.join(__dirname, '../../public/locales', locale, 'common.json'), 'utf8'),
   )
 
+  it.each(locales)('ships a written %s description for the forum and the chat', (locale) => {
+    const dictionary = read(locale)
+    expect(dictionary.meta.pages.forum).toBeTruthy()
+    expect(dictionary.meta.pages.chat).toBeTruthy()
+    expect(dictionary.meta.pages.forum).not.toBe(dictionary.meta.description)
+    expect(dictionary.meta.pages.chat).not.toBe(dictionary.meta.pages.forum)
+  })
+
   it.each(locales)('ships a %s dictionary with loading and failure copy', (locale) => {
     const dictionary = read(locale)
     expect(dictionary.status.loading).toBeTruthy()

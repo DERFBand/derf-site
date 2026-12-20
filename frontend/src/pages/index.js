@@ -5,6 +5,7 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
+import ShowImage from '../components/ShowImage'
 import JsonLd from '../components/JsonLd'
 import PageHead from '../components/PageHead'
 import SiteEmbed from '../components/SiteEmbed'
@@ -146,11 +147,11 @@ export default function Home({
 
           <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
             {nextShow?.image_url ? (
-              <div className="aspect-[16/10] bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
-                <img
+              <div className="bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
+                <ShowImage
                   src={nextShow.image_url}
                   alt={nextShow.title || t('sections.nextShow')}
-                  className="h-full w-full object-cover"
+                  className="max-h-[80vh]"
                 />
               </div>
             ) : null}

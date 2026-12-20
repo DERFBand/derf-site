@@ -111,9 +111,30 @@ describe('components', () => {
     const image = screen.getByRole('img')
     expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
     expect(image).toHaveAttribute('alt', 'Jamfest')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image.className).not.toMatch(/\bh-40\b|\bh-28\b|\bw-40\b/)
     expect(screen.getByText('Jamfest')).toBeInTheDocument()
     expect(screen.getByText('actions.tickets')).toBeInTheDocument()
     expect(screen.getByText('actions.source')).toBeInTheDocument()
+  })
+
+  it('keeps a square concert poster fully visible on the card', () => {
+    render(
+      <EventCard
+        event={{
+          title: 'Свежесть Фест',
+          venue: 'Fish Fabrique Craft & Music Bar',
+          city: 'Saint Petersburg',
+          start_at: '2030-01-01T10:00:00',
+          image_url: '/assets/gallery/photos/457239546.jpg',
+        }}
+      />
+    )
+    const image = screen.getByRole('img', { name: 'Свежесть Фест' })
+    expect(image).toHaveAttribute('src', '/assets/gallery/photos/457239546.jpg')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('object-cover')
   })
 
   it('marks a cancelled concert on the event card', () => {

@@ -3,6 +3,7 @@ import { useTranslation } from 'next-i18next'
 
 import { dateLocale } from '../lib/locale'
 import { formatShowDate, offersShowTickets } from '../lib/showTime'
+import ShowImage from './ShowImage'
 
 function formatDate(value, locale) {
   return formatShowDate(value, dateLocale(locale), {
@@ -22,10 +23,10 @@ export default function EventCard({ event, locale = 'en-GB', openDetails = false
   const summary = (
     <>
       {event.image_url ? (
-        <img
+        <ShowImage
           src={event.image_url}
           alt={event.title}
-          className="h-40 w-full shrink-0 rounded-2xl object-cover md:h-28 md:w-40"
+          className="max-h-64 shrink-0 rounded-2xl md:w-48"
         />
       ) : null}
       <div className="space-y-2">

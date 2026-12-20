@@ -161,7 +161,12 @@ describe('pages data loading', () => {
     expect(screen.getByRole('link', { name: 'Vollständig' })).toHaveAttribute('href', '/music/vollstandig')
     expect(screen.getByRole('link', { name: 'Schmerz' })).toHaveAttribute('href', '/music/schmerz')
     expect(screen.queryByText('UXd3W')).not.toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Vollständig' })).toHaveAttribute('src', 'https://example.com/cover.jpg')
+    const releaseCover = screen.getByRole('img', { name: 'Vollständig' })
+    expect(releaseCover).toHaveAttribute('src', 'https://example.com/cover.jpg')
+    expect(releaseCover).toHaveClass('object-contain')
+    expect(releaseCover).not.toHaveClass('object-cover')
+    expect(releaseCover.parentElement).toHaveClass('aspect-square')
+    expect(releaseCover.parentElement).not.toHaveClass('aspect-[16/10]')
     const openReleaseLinks = screen.getAllByRole('link', { name: 'actions.openRelease' })
     expect(openReleaseLinks.length).toBeGreaterThan(0)
     openReleaseLinks.forEach((link) => {
@@ -198,7 +203,10 @@ describe('pages data loading', () => {
     const releaseDate = screen.getByText('15 August 2025')
     expect(screen.queryByText(/00:00/)).not.toBeInTheDocument()
     expect(releaseDate.compareDocumentPosition(studioCredits[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg')
+    const songImage = screen.getByRole('img', { name: 'Schmerz' })
+    expect(songImage).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg')
+    expect(songImage).toHaveClass('object-cover')
+    expect(songImage.parentElement).toHaveClass('aspect-[16/10]')
     expect(screen.getByText(/music\.languages\.de/)).toBeInTheDocument()
     expect(screen.getByText(/music\.languageSections/)).toBeInTheDocument()
     expect(screen.getAllByText(/music\.authors\.alexeyDobrov/).length).toBeGreaterThan(0)
@@ -210,6 +218,59 @@ describe('pages data loading', () => {
     lyricsLinks.forEach((link) => {
       expect(link).toHaveAttribute('href', 'https://vk.com/@derfmusic-teksty-pesen-derf')
     })
+  })
+
+  it('plays each release on the music page without a Spotify preview', async () => {
+    fetchReleases.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'UXd3W',
+        title: 'Vollständig',
+        playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+        external_url: 'https://band.link/UXd3W',
+      },
+      {
+        id: 2,
+        slug: 'SJMpv',
+        title: 'Hideout',
+        playback_url: '/assets/audio/hideout.mp3',
+        external_url: 'https://band.link/SJMpv',
+      },
+    ])
+    fetchSongs.mockResolvedValueOnce([])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    ))
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.queryByTitle('Hideout')).not.toBeInTheDocument()
+    expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
+  })
+
+  it('plays Hideout and Vollständig song cards in full without a Spotify preview', async () => {
+    fetchReleases.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'hideout',
+        title: 'Hideout',
+        playback_url: '/assets/audio/hideout.mp3',
+      },
+      {
+        id: 2,
+        slug: 'vollstandig',
+        title: 'Vollständig',
+        playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
+      },
+    ])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3'))
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/TTzgTo5lWBg',
+    )
+    expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
   })
 
   it('does not replace a missing release title with the empty-catalog sentence', async () => {
@@ -267,6 +328,82 @@ describe('pages data loading', () => {
     render(<Music />)
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
     expect(screen.queryByRole('link', { name: 'actions.openRelease' })).not.toBeInTheDocument()
+  })
+
+  it('embeds the published clip on Hideout and Vollständig song cards', async () => {
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'UXd3W',
+      title: 'Vollständig',
+      playback_url: 'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
+    }])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'hideout',
+        title: 'Hideout',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239189',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+      {
+        id: 2,
+        slug: 'vollstandig',
+        title: 'Vollständig',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239183',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+    ])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByTitle('Hideout')).toBeInTheDocument())
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
+    const vollstandigFrames = screen.getAllByTitle('Vollständig')
+    expect(vollstandigFrames.map((frame) => frame.getAttribute('src'))).toEqual(
+      expect.arrayContaining([
+        'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
+        'https://vk.com/video_ext.php?oid=-211531138&id=456239183&hd=2',
+      ]),
+    )
+  })
+
+  it('plays the Hideout and Vollständig clips from the homepage song list', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 3,
+        slug: 'hideout',
+        title: 'Hideout',
+        language: 'en',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239189',
+      },
+      {
+        id: 4,
+        slug: 'vollstandig',
+        title: 'Vollständig',
+        language: 'de',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239183',
+      },
+    ])
+    render(<Home />)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'actions.play' })).toHaveLength(2))
+    fireEvent.click(screen.getAllByRole('button', { name: 'actions.play' })[0])
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'actions.play' }))
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239183&hd=2',
+    )
   })
 
   it('lists a live song that has no lyric article', async () => {
@@ -507,6 +644,22 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Posters' })).toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Posters' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Афиши' })).not.toBeInTheDocument()
+  })
+
+  it('keeps an English album chip when the grouping key matches the catalogue title', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239019',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Community wall photos' })).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Community wall photos' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Фотографии стены сообщества' })).not.toBeInTheDocument()
   })
 
   it('drops the photo cards when the video filter is selected', async () => {

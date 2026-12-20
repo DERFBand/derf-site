@@ -85,8 +85,8 @@
     "unknownAuthor": "Membre",
     "startedBy": "Créée par {{name}}",
     "lastActivity": "Dernière activité",
-    "replyCount": "{{count}} réponse",
-    "replyCount_plural": "{{count}} réponses",
+    "replyCount_one": "{{count}} réponse",
+    "replyCount_other": "{{count}} réponses",
     "threadOpener": "Message d'ouverture",
     "bandAccount": "Groupe",
     "bandMember": "Membre du groupe"

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'next-i18next'
 
 import { formatSongLanguages } from '../lib/catalog'
-import { embedSrc } from '../lib/embedUrl'
+import { canPlayOnSite } from '../lib/embedUrl'
 import { fetchSongs } from '../lib/contentApi'
 import { dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
@@ -26,7 +26,7 @@ export default function SongList({ initialSongs = EMPTY_SONGS, catalogLang: stat
   return (
     <ul className="mt-5 space-y-3">
       {list.map((song) => {
-        const canPlay = Boolean(embedSrc(song.playback_url))
+        const canPlay = canPlayOnSite(song.playback_url)
         const isPlaying = activeId === song.id
         return (
           <li key={song.id || song.slug || song.title} className="border-b border-white/8 pb-3 last:border-b-0">

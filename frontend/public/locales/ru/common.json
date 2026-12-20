@@ -85,9 +85,10 @@
     "unknownAuthor": "Участник",
     "startedBy": "Автор: {{name}}",
     "lastActivity": "Последнее сообщение",
-    "replyCount": "{{count}} ответ",
-    "replyCount_plural_2": "{{count}} ответа",
-    "replyCount_plural_5": "{{count}} ответов",
+    "replyCount_one": "{{count}} ответ",
+    "replyCount_few": "{{count}} ответа",
+    "replyCount_many": "{{count}} ответов",
+    "replyCount_other": "{{count}} ответа",
     "threadOpener": "Первое сообщение",
     "bandAccount": "Группа",
     "bandMember": "Участник группы"

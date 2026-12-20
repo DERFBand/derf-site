@@ -42,8 +42,8 @@ MEDIA_TITLES = {
 VK_VIDEO_OWNER_ID = 211531138
 
 RELEASE_PLAYBACK_URLS = {
-    "UXd3W": "https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl",
-    "SJMpv": "https://open.spotify.com/embed/album/6U0hMO7CqsU423dulxNl8Y",
+    "UXd3W": "https://www.youtube.com/watch?v=TTzgTo5lWBg",
+    "SJMpv": "/assets/audio/hideout.mp3",
 }
 
 STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
@@ -68,9 +68,56 @@ RELEASE_STREAMING_URLS = {
     },
 }
 
-SONG_RELEASE_PLAYBACK = {
-    "hideout": RELEASE_PLAYBACK_URLS["SJMpv"],
-    "vollstandig": RELEASE_PLAYBACK_URLS["UXd3W"],
+STREAMING_SERVICES = ("spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk")
+
+RELEASE_STREAMING_URLS = {
+    "UXd3W": {
+        "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
+        "yandex": "https://music.yandex.ru/album/37870959",
+        "vk": "https://music.vk.com/link/VVDuG",
+        "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
+        "deezer": "https://www.deezer.com/album/806683471",
+        "kion": "https://music.mts.ru/album/37870959",
+    },
+    "SJMpv": {
+        "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
+        "yandex": "https://music.yandex.ru/album/37503087",
+        "vk": "https://music.vk.com/link/VNhvF",
+        "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
+        "deezer": "https://www.deezer.com/album/791613791",
+        "kion": "https://music.mts.ru/album/37503087",
+        "zvuk": "https://zvuk.com/release/39699247",
+    },
+}
+
+SITE_LINK_LABELS = {
+    "vk": {"en": "VK", "ru": "VK", "de": "VK", "fr": "VK"},
+    "telegram": {"en": "Telegram", "ru": "Telegram", "de": "Telegram", "fr": "Telegram"},
+    "youtube": {"en": "YouTube", "ru": "YouTube", "de": "YouTube", "fr": "YouTube"},
+    "vk-video": {"en": "VK Video", "ru": "VK Видео", "de": "VK Video", "fr": "VK Video"},
+    "bandlink": {
+        "en": "Band.link: Vollständig",
+        "ru": "Band.link: Vollständig",
+        "de": "Band.link: Vollständig",
+        "fr": "Band.link: Vollständig",
+    },
+    "bandlink-hideout": {
+        "en": "Band.link: Hideout",
+        "ru": "Band.link: Hideout",
+        "de": "Band.link: Hideout",
+        "fr": "Band.link: Hideout",
+    },
+    "spotify": {"en": "Spotify", "ru": "Spotify", "de": "Spotify", "fr": "Spotify"},
+    "yandex-music": {
+        "en": "Yandex Music",
+        "ru": "Яндекс Музыка",
+        "de": "Yandex Music",
+        "fr": "Yandex Music",
+    },
+    "vk-music": {"en": "VK Music", "ru": "VK Музыка", "de": "VK Music", "fr": "VK Music"},
+    "apple-music": {"en": "Apple Music", "ru": "Apple Music", "de": "Apple Music", "fr": "Apple Music"},
+    "deezer": {"en": "Deezer", "ru": "Deezer", "de": "Deezer", "fr": "Deezer"},
+    "zvuk": {"en": "Zvuk", "ru": "Звук", "de": "Zvuk", "fr": "Zvuk"},
 }
 
 
@@ -113,10 +160,13 @@ async def _store_release_streaming_links(session, release: Release, urls_by_serv
 
 
 def _song_playback_url(seed: dict) -> Optional[str]:
-    slug = seed["slug"]
-    if slug in SONG_RELEASE_PLAYBACK:
-        return SONG_RELEASE_PLAYBACK[slug]
+    slug = seed.get("slug")
+    if slug == "hideout":
+        return "/assets/audio/hideout.mp3"
+    if slug == "vollstandig":
+        return "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     return _vk_playback_from_image(seed.get("image_url"))
+
 
 
 def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
@@ -566,7 +616,21 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
         return rows
 
 
-async def list_site_links() -> List[dict]:
+def localized_site_link_label(item: SiteLink, lang: Optional[str]) -> str:
+    """Return the official-link label for the requested catalogue language.
+
+    Seeded platforms keep per-language names. A link whose key is not in that
+    map keeps the stored label.
+    """
+    labels = SITE_LINK_LABELS.get(item.key)
+    catalog_lang = normalize_catalog_lang(lang)
+    if labels and catalog_lang in labels:
+        return labels[catalog_lang]
+    return item.label
+
+
+async def list_site_links(lang: Optional[str] = None) -> List[dict]:
+    """Return the active official links with labels for the catalogue language."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(SiteLink)
@@ -577,7 +641,7 @@ async def list_site_links() -> List[dict]:
             {
                 "id": item.id,
                 "key": item.key,
-                "label": item.label,
+                "label": localized_site_link_label(item, lang),
                 "url": item.url,
                 "sort_order": item.sort_order,
             }
@@ -755,9 +819,9 @@ RELEASE_CREDITS = {
 async def seed_default_content() -> None:
     """Insert or correct the public catalogue rows the site ships with.
 
-    A second run overwrites titles, covers, dates, image_url values, and song
-    fields that an earlier seed left empty or wrong. Visitor-facing pages read
-    those fields.
+    A second run overwrites titles, covers, dates, image_url values, song
+    fields, and official-link labels, URLs, and sort order that an earlier
+    seed left empty or wrong. Visitor-facing pages read those fields.
     """
     release_seed = [
         {
@@ -1133,32 +1197,34 @@ async def seed_default_content() -> None:
             "D.E.R.F. на Underground Metal Fest XII",
             "Ионотека",
             "2026-12-30T18:00:00",
+            ticket_url="https://vk.com/undergroundmetalfest12",
+            source_url="https://vk.com/wall-211531138_433",
             image_url="/assets/gallery/photos/underground-metal-fest-xii.jpg",
             description_en=(
-                "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека "
-                "with синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                "Karburator klub and Second Try. "
-                "Entry is 400 RUB for people subscribed to Underground Rock SPB."
+                "D.E.R.F. (heavy metal) play Underground Metal Fest XII at Ионотека, "
+                "Ligovsky 50, building 16, with синдром навязчивых грёз, "
+                "Primal Dehumanisation, Strained to Break, Karburator klub and Second Try. "
+                "Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB."
             ),
             description_ru=(
-                "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке» "
-                "вместе с группой «синдром навязчивых грёз», Primal Dehumanisation, "
-                "Strained to Break, Karburator klub и Second Try. "
-                "Вход — 400 рублей для подписчиков Underground Rock SPB."
+                "D.E.R.F. (хэви-метал) играют на Underground Metal Fest XII в «Ионотеке», "
+                "Лиговский 50, корпус 16, вместе с группой «синдром навязчивых грёз», "
+                "Primal Dehumanisation, Strained to Break, Karburator klub и Second Try. "
+                "Вход — 500 рублей, для подписчиков Underground Rock SPB — 400 рублей."
             ),
             title_de="D.E.R.F. beim Underground Metal Fest XII",
             title_fr="D.E.R.F. à l'Underground Metal Fest XII",
             description_de=(
-                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ионотека "
-                "mit синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                "Karburator klub und Second Try. "
-                "Der Eintritt beträgt 400 Rubel für Abonnenten von Underground Rock SPB."
+                "D.E.R.F. (Heavy Metal) spielen beim Underground Metal Fest XII in der Ионотека, "
+                "Ligowski 50, Gebäude 16, mit синдром навязчивых грёз, Primal Dehumanisation, "
+                "Strained to Break, Karburator klub und Second Try. "
+                "Der Eintritt beträgt 500 Rubel, für Abonnenten von Underground Rock SPB 400 Rubel."
             ),
             description_fr=(
-                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ионотека "
-                "avec синдром навязчивых грёз, Primal Dehumanisation, Strained to Break, "
-                "Karburator klub et Second Try. "
-                "L'entrée coûte 400 roubles pour les abonnés d'Underground Rock SPB."
+                "D.E.R.F. (heavy metal) jouent à l'Underground Metal Fest XII à l'Ионотека, "
+                "Ligovski 50, bâtiment 16, avec синдром навязчивых грёз, Primal Dehumanisation, "
+                "Strained to Break, Karburator klub et Second Try. "
+                "L'entrée coûte 500 roubles, ou 400 roubles pour les abonnés d'Underground Rock SPB."
             ),
         ),
     ]
@@ -1235,9 +1301,37 @@ async def seed_default_content() -> None:
     }
     site_link_seed = [
         {"key": "vk", "label": "VK", "url": "https://vk.com/derfmusic", "sort_order": 0},
-        {"key": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@D_E_R_F", "sort_order": 1},
-        {"key": "vk-video", "label": "VK Video", "url": "https://vkvideo.ru/@derfmusic/all", "sort_order": 2},
-        {"key": "bandlink", "label": "Band.link", "url": "https://band.link/UXd3W", "sort_order": 3},
+        {"key": "telegram", "label": "Telegram", "url": "https://t.me/derfmusic", "sort_order": 1},
+        {"key": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@D_E_R_F", "sort_order": 2},
+        {"key": "vk-video", "label": "VK Video", "url": "https://vkvideo.ru/@derfmusic/all", "sort_order": 3},
+        {"key": "bandlink", "label": "Band.link: Vollständig", "url": "https://band.link/UXd3W", "sort_order": 4},
+        {"key": "bandlink-hideout", "label": "Band.link: Hideout", "url": "https://band.link/SJMpv", "sort_order": 5},
+        {
+            "key": "spotify",
+            "label": "Spotify",
+            "url": "https://open.spotify.com/artist/1g3kmesF1yDv9H0UspSfMJ",
+            "sort_order": 6,
+        },
+        {
+            "key": "yandex-music",
+            "label": "Yandex Music",
+            "url": "https://music.yandex.ru/artist/24485245",
+            "sort_order": 7,
+        },
+        {
+            "key": "vk-music",
+            "label": "VK Music",
+            "url": "https://vk.com/artist/195301243240341639",
+            "sort_order": 8,
+        },
+        {
+            "key": "apple-music",
+            "label": "Apple Music",
+            "url": "https://music.apple.com/us/artist/derf/585370415",
+            "sort_order": 9,
+        },
+        {"key": "deezer", "label": "Deezer", "url": "https://www.deezer.com/artist/337054041", "sort_order": 10},
+        {"key": "zvuk", "label": "Zvuk", "url": "https://zvuk.com/artist/24485245", "sort_order": 11},
     ]
     site_setting_seed = [
         {"key": "site_name", "lang": None, "value": "D.E.R.F."},
@@ -1481,9 +1575,15 @@ async def seed_default_content() -> None:
 
         for seed in site_link_seed:
             result = await session.exec(select(SiteLink).where(SiteLink.key == seed["key"]))
-            if result.first() is None:
+            existing = result.first()
+            if existing is None:
                 session.add(SiteLink(**seed))
-                await session.commit()
+            else:
+                existing.label = seed["label"]
+                existing.url = seed["url"]
+                existing.sort_order = seed["sort_order"]
+                session.add(existing)
+            await session.commit()
 
         for seed in site_setting_seed:
             result = await session.exec(

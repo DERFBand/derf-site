@@ -1,4 +1,4 @@
-import { embedLayout, embedSrc } from '../lib/embedUrl'
+import { canPlayOnSite, embedLayout, embedSrc, siteAudioSrc } from '../lib/embedUrl'
 
 describe('embedSrc', () => {
   it('maps VK Video watch URLs to the VK embed player', () => {
@@ -30,6 +30,39 @@ describe('embedSrc', () => {
   it('returns null for non-streaming pages', () => {
     expect(embedSrc('https://vk.com/@derfmusic-teksty-pesen-derf')).toBeNull()
   })
+
+  it('returns null for a site-hosted audio file so the iframe helper stays iframe-only', () => {
+    expect(embedSrc('/assets/audio/hideout.mp3')).toBeNull()
+  })
+
+  it('adds autoplay to a YouTube embed after a visitor starts playback', () => {
+    expect(embedSrc('https://www.youtube.com/watch?v=TTzgTo5lWBg', { autoPlay: true })).toBe(
+      'https://www.youtube.com/embed/TTzgTo5lWBg?autoplay=1',
+    )
+  })
+})
+
+describe('siteAudioSrc', () => {
+  it('returns a site-hosted audio path', () => {
+    expect(siteAudioSrc('/assets/audio/hideout.mp3')).toBe('/assets/audio/hideout.mp3')
+  })
+
+  it('rejects a Band.link page, a parent path, and a remote file', () => {
+    expect(siteAudioSrc('https://band.link/UXd3W')).toBeNull()
+    expect(siteAudioSrc('/assets/audio/../secret.mp3')).toBeNull()
+    expect(siteAudioSrc('https://example.com/hideout.mp3')).toBeNull()
+  })
+})
+
+describe('canPlayOnSite', () => {
+  it('accepts a site-hosted audio file and a YouTube watch URL', () => {
+    expect(canPlayOnSite('/assets/audio/hideout.mp3')).toBe(true)
+    expect(canPlayOnSite('https://www.youtube.com/watch?v=TTzgTo5lWBg')).toBe(true)
+  })
+
+  it('rejects a Band.link smart link', () => {
+    expect(canPlayOnSite('https://band.link/UXd3W')).toBe(false)
+  })
 })
 
 describe('embedLayout', () => {
@@ -39,5 +72,9 @@ describe('embedLayout', () => {
 
   it('marks video hosts as video layout', () => {
     expect(embedLayout('https://www.youtube.com/watch?v=ct5OkX1hUqU')).toBe('video')
+  })
+
+  it('marks a site-hosted audio file as audio layout', () => {
+    expect(embedLayout('/assets/audio/hideout.mp3')).toBe('audio')
   })
 })

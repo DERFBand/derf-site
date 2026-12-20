@@ -84,14 +84,9 @@ describe('homepage layout', () => {
     const image = screen.getByRole('img', { name: 'Jamfest' })
     expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
     expect(image.closest('a')).toBeNull()
-<<<<<<< HEAD
     expect(image).toHaveClass('object-contain')
     expect(image).not.toHaveClass('object-cover')
     expect(image.parentElement).not.toHaveClass('aspect-[16/10]')
-=======
-    expect(image).toHaveClass('object-cover')
-    expect(image.parentElement).toHaveClass('aspect-[16/10]')
->>>>>>> upstream/main
     const heading = screen.getByRole('heading', { name: 'Jamfest' })
     expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')

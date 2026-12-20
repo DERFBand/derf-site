@@ -23,7 +23,7 @@ jest.mock('../lib/contentApi', () => ({
   fetchSong: jest.fn(),
 }))
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 import SongDetails, { getServerSideProps } from '../pages/music/[slug]'
 import { fetchSong } from '../lib/contentApi'
@@ -163,6 +163,64 @@ describe('song details', () => {
 
     expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
     expect(screen.queryByTitle('Hideout')).not.toBeInTheDocument()
+  })
+
+  it('keeps the song still as the poster until the visitor starts the video', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          image_url: '/assets/gallery/videos/vk-456239185.jpg',
+          playback_url: 'https://vkvideo.ru/video-211531138_456239185',
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByRole('img', { name: 'Вампир' })).toHaveAttribute(
+      'src',
+      '/assets/gallery/videos/vk-456239185.jpg',
+    )
+    expect(screen.queryByTitle('Вампир')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Вампир' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'music.lyrics' })).toHaveAttribute(
+      'href',
+      'https://vk.com/@derfmusic-teksty-pesen-derf',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'actions.play' }))
+
+    expect(screen.queryByRole('img', { name: 'Вампир' })).not.toBeInTheDocument()
+    expect(screen.getByTitle('Вампир')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239185&hd=2&autoplay=1',
+    )
+    expect(screen.getByRole('heading', { name: 'Вампир' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'music.lyrics' })).toBeInTheDocument()
+  })
+
+  it('keeps the still above a site-hosted audio control on the song page', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'hideout',
+          title: 'Hideout',
+          language: 'en',
+          image_url: '/assets/gallery/videos/vk-456239189.jpg',
+          playback_url: '/assets/audio/hideout.mp3',
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByRole('img', { name: 'Hideout' })).toHaveAttribute(
+      'src',
+      '/assets/gallery/videos/vk-456239189.jpg',
+    )
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.queryByTitle('Hideout')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'actions.play' })).not.toBeInTheDocument()
   })
 
   it('embeds a published song video on the song page', () => {

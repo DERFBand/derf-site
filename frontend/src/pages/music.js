@@ -6,8 +6,8 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 import CatalogStatus from '../components/CatalogStatus'
 import ReleaseCover from '../components/ReleaseCover'
 import SiteEmbed from '../components/SiteEmbed'
-import SongStill from '../components/SongStill'
-import { canPlayOnSite } from '../lib/embedUrl'
+import SongPlayback from '../components/SongPlayback'
+import { canPlayOnSite, playsAudioOnSite } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
 import { buildCatalogStaticResult, loadMusicCatalog } from '../lib/contentServer'
@@ -123,7 +123,7 @@ export default function Music({
             const href = songHref(song.slug)
             return (
               <article key={song.id} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
-                {song.image_url ? <SongStill src={song.image_url} alt={song.title} /> : null}
+                <SongPlayback imageUrl={song.image_url} playbackUrl={song.playback_url} title={song.title} />
                 <div className="p-5">
                   <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                     <div>
@@ -150,7 +150,7 @@ export default function Music({
                       </a>
                     ) : null}
                   </div>
-                  {canPlayOnSite(song.playback_url) ? (
+                  {playsAudioOnSite(song.playback_url) ? (
                     <div className="mt-5">
                       <SiteEmbed url={song.playback_url} title={song.title} />
                     </div>

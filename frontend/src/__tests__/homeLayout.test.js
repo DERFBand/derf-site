@@ -1,3 +1,8 @@
+jest.mock('next/head', () => ({
+  __esModule: true,
+  default: ({ children }) => children,
+}))
+
 jest.mock('next/router', () => ({
   useRouter: () => ({ locale: 'en', isReady: true }),
 }))
@@ -188,5 +193,31 @@ describe('homepage layout', () => {
 
     await waitFor(() => expect(screen.getByText('fallback.media')).toBeInTheDocument())
     expect(screen.queryByText('Media')).not.toBeInTheDocument()
+  })
+
+  it('embeds MusicGroup JSON-LD with DERF and official profile links', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: null,
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+    const siteLinks = [
+      { id: 1, url: 'https://vk.com/derfmusic' },
+      { id: 2, url: 'https://band.link/UXd3W' },
+    ]
+
+    const { container } = render(<Home siteLinks={siteLinks} />)
+
+    await waitFor(() => expect(fetchHomeContent).toHaveBeenCalled())
+    const jsonLd = container.querySelector('script[type="application/ld+json"]')
+    expect(jsonLd).toBeTruthy()
+    const payload = JSON.parse(jsonLd.textContent)
+    expect(payload['@type']).toBe('MusicGroup')
+    expect(payload.name).toBe('D.E.R.F.')
+    expect(payload.alternateName).toBe('DERF')
+    expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
   })
 })

@@ -258,6 +258,13 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')).toHaveAttribute('src', '/assets/gallery/photos/457239530.jpg')
   })
 
+  it('gives the hero card photograph a translated alt that is not empty', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} />)
+    const photo = screen.getByRole('link', { name: 'actions.allMedia' }).querySelector('img')
+    expect(photo).toHaveAttribute('alt', 'hero.photoAlt')
+    expect(photo.getAttribute('alt')).not.toBe('')
+  })
+
   it('makes the desktop hero card a media-page link, including the photo', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} />)
     const card = screen.getByRole('link', { name: 'actions.allMedia' })

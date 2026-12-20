@@ -10,6 +10,7 @@ The pages that exist in `frontend/src/pages/` are:
 
 * Home (`/`)
 * Music and discography (`/music`)
+* Song detail (`/music/[slug]`)
 * Concerts (`/shows`)
 * Concert detail (`/shows/[id]`)
 * Press (`/press`)
@@ -24,6 +25,8 @@ The pages that exist in `frontend/src/pages/` are:
 English and Russian come from `next-i18next`. Content is stored in the database and requested with the page locale.
 
 The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/chat/messages/{room}`, and `WS /api/v1/ws/{room}`). Login uses `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/me` through `AuthContext`.
+
+The brand kit and copy pack for the official accounts live in `brand/`. That pack does not post anything.
 
 ---
 

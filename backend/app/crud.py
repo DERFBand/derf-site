@@ -68,6 +68,36 @@ RELEASE_STREAMING_URLS = {
     },
 }
 
+SITE_LINK_LABELS = {
+    "vk": {"en": "VK", "ru": "VK", "de": "VK", "fr": "VK"},
+    "telegram": {"en": "Telegram", "ru": "Telegram", "de": "Telegram", "fr": "Telegram"},
+    "youtube": {"en": "YouTube", "ru": "YouTube", "de": "YouTube", "fr": "YouTube"},
+    "vk-video": {"en": "VK Video", "ru": "VK Видео", "de": "VK Video", "fr": "VK Video"},
+    "bandlink": {
+        "en": "Band.link: Vollständig",
+        "ru": "Band.link: Vollständig",
+        "de": "Band.link: Vollständig",
+        "fr": "Band.link: Vollständig",
+    },
+    "bandlink-hideout": {
+        "en": "Band.link: Hideout",
+        "ru": "Band.link: Hideout",
+        "de": "Band.link: Hideout",
+        "fr": "Band.link: Hideout",
+    },
+    "spotify": {"en": "Spotify", "ru": "Spotify", "de": "Spotify", "fr": "Spotify"},
+    "yandex-music": {
+        "en": "Yandex Music",
+        "ru": "Яндекс Музыка",
+        "de": "Yandex Music",
+        "fr": "Yandex Music",
+    },
+    "vk-music": {"en": "VK Music", "ru": "VK Музыка", "de": "VK Music", "fr": "VK Music"},
+    "apple-music": {"en": "Apple Music", "ru": "Apple Music", "de": "Apple Music", "fr": "Apple Music"},
+    "deezer": {"en": "Deezer", "ru": "Deezer", "de": "Deezer", "fr": "Deezer"},
+    "zvuk": {"en": "Zvuk", "ru": "Звук", "de": "Zvuk", "fr": "Zvuk"},
+}
+
 
 def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
     match = re.search(r"vk-(\d+)\.jpg", image_url or "")
@@ -559,7 +589,21 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
         return rows
 
 
-async def list_site_links() -> List[dict]:
+def localized_site_link_label(item: SiteLink, lang: Optional[str]) -> str:
+    """Return the official-link label for the requested catalogue language.
+
+    Seeded platforms keep per-language names. A link whose key is not in that
+    map keeps the stored label.
+    """
+    labels = SITE_LINK_LABELS.get(item.key)
+    catalog_lang = normalize_catalog_lang(lang)
+    if labels and catalog_lang in labels:
+        return labels[catalog_lang]
+    return item.label
+
+
+async def list_site_links(lang: Optional[str] = None) -> List[dict]:
+    """Return the active official links with labels for the catalogue language."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(SiteLink)
@@ -570,7 +614,7 @@ async def list_site_links() -> List[dict]:
             {
                 "id": item.id,
                 "key": item.key,
-                "label": item.label,
+                "label": localized_site_link_label(item, lang),
                 "url": item.url,
                 "sort_order": item.sort_order,
             }
@@ -748,9 +792,9 @@ RELEASE_CREDITS = {
 async def seed_default_content() -> None:
     """Insert or correct the public catalogue rows the site ships with.
 
-    A second run overwrites titles, covers, dates, image_url values, and song
-    fields that an earlier seed left empty or wrong. Visitor-facing pages read
-    those fields.
+    A second run overwrites titles, covers, dates, image_url values, song
+    fields, and official-link labels, URLs, and sort order that an earlier
+    seed left empty or wrong. Visitor-facing pages read those fields.
     """
     release_seed = [
         {
@@ -1228,9 +1272,37 @@ async def seed_default_content() -> None:
     }
     site_link_seed = [
         {"key": "vk", "label": "VK", "url": "https://vk.com/derfmusic", "sort_order": 0},
-        {"key": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@D_E_R_F", "sort_order": 1},
-        {"key": "vk-video", "label": "VK Video", "url": "https://vkvideo.ru/@derfmusic/all", "sort_order": 2},
-        {"key": "bandlink", "label": "Band.link", "url": "https://band.link/UXd3W", "sort_order": 3},
+        {"key": "telegram", "label": "Telegram", "url": "https://t.me/derfmusic", "sort_order": 1},
+        {"key": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@D_E_R_F", "sort_order": 2},
+        {"key": "vk-video", "label": "VK Video", "url": "https://vkvideo.ru/@derfmusic/all", "sort_order": 3},
+        {"key": "bandlink", "label": "Band.link: Vollständig", "url": "https://band.link/UXd3W", "sort_order": 4},
+        {"key": "bandlink-hideout", "label": "Band.link: Hideout", "url": "https://band.link/SJMpv", "sort_order": 5},
+        {
+            "key": "spotify",
+            "label": "Spotify",
+            "url": "https://open.spotify.com/artist/1g3kmesF1yDv9H0UspSfMJ",
+            "sort_order": 6,
+        },
+        {
+            "key": "yandex-music",
+            "label": "Yandex Music",
+            "url": "https://music.yandex.ru/artist/24485245",
+            "sort_order": 7,
+        },
+        {
+            "key": "vk-music",
+            "label": "VK Music",
+            "url": "https://vk.com/artist/195301243240341639",
+            "sort_order": 8,
+        },
+        {
+            "key": "apple-music",
+            "label": "Apple Music",
+            "url": "https://music.apple.com/us/artist/derf/585370415",
+            "sort_order": 9,
+        },
+        {"key": "deezer", "label": "Deezer", "url": "https://www.deezer.com/artist/337054041", "sort_order": 10},
+        {"key": "zvuk", "label": "Zvuk", "url": "https://zvuk.com/artist/24485245", "sort_order": 11},
     ]
     site_setting_seed = [
         {"key": "site_name", "lang": None, "value": "D.E.R.F."},
@@ -1474,9 +1546,15 @@ async def seed_default_content() -> None:
 
         for seed in site_link_seed:
             result = await session.exec(select(SiteLink).where(SiteLink.key == seed["key"]))
-            if result.first() is None:
+            existing = result.first()
+            if existing is None:
                 session.add(SiteLink(**seed))
-                await session.commit()
+            else:
+                existing.label = seed["label"]
+                existing.url = seed["url"]
+                existing.sort_order = seed["sort_order"]
+                session.add(existing)
+            await session.commit()
 
         for seed in site_setting_seed:
             result = await session.exec(

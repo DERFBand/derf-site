@@ -98,6 +98,29 @@ describe('videoGroups', () => {
     expect(videoConcert(hideout).key).toBe('concert:2024-11-27')
   })
 
+  it.each([
+    ['en', '2024-02-01 · Premiere Concert'],
+    ['ru', '2024-02-01 · Премьерный концерт'],
+    ['de', '2024-02-01 · Premierenkonzert'],
+    ['fr', '2024-02-01 · Concert inaugural'],
+  ])('names the premiere concert in %s', (lang, label) => {
+    expect(groupVideos([saveYourLife], 'concert', lang)[0].label).toBe(label)
+  })
+
+  it('keeps a published club name on a Russian concert chip', () => {
+    const garage = {
+      media_type: 'video',
+      source_id: '456239115',
+      title: 'D.E.R.F. - Das Licht (СПб, ГаражСарай, 13.07.2025)',
+    }
+    expect(groupVideos([garage], 'concert', 'ru')[0].label).toBe('2025-07-13 · ГаражСарай')
+  })
+
+  it('keeps the premiere concert key stable when the chip language changes', () => {
+    expect(videoConcert(saveYourLife, 'ru').key).toBe(videoConcert(saveYourLife, 'en').key)
+    expect(videoConcert(saveYourLife, 'ru').venue).toBe('Премьерный концерт')
+  })
+
   it('keeps VK and YouTube copies of the same concert night together', () => {
     const vkHideout = {
       id: 10,

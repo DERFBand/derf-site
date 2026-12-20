@@ -17,18 +17,26 @@ const SONGS = [
   ['вампир', 'Вампир'],
 ]
 
+function venueNames(published, translations = {}) {
+  return { en: published, ru: published, de: published, fr: published, ...translations }
+}
+
 const VENUES = [
-  ['jam fest', 'Jam Fest'],
-  ['jamfest', 'Jam Fest'],
-  ['underground', 'Underground'],
-  ['страсть', 'Страсть Фест'],
-  ['premiere concert', 'Premiere Concert'],
-  ['fish fabrique', 'Fish Fabrique'],
-  ['money honey', 'Money Honey'],
-  ['гаражсарай', 'ГаражСарай'],
-  ['гараж-сарай', 'ГаражСарай'],
-  ['garagesaray', 'ГаражСарай'],
-  ['ионотека', 'Ионотека'],
+  ['jam fest', venueNames('Jam Fest')],
+  ['jamfest', venueNames('Jam Fest')],
+  ['underground', venueNames('Underground')],
+  ['страсть', venueNames('Страсть Фест')],
+  ['premiere concert', venueNames('Premiere Concert', {
+    ru: 'Премьерный концерт',
+    de: 'Premierenkonzert',
+    fr: 'Concert inaugural',
+  })],
+  ['fish fabrique', venueNames('Fish Fabrique')],
+  ['money honey', venueNames('Money Honey')],
+  ['гаражсарай', venueNames('ГаражСарай')],
+  ['гараж-сарай', venueNames('ГаражСарай')],
+  ['garagesaray', venueNames('ГаражСарай')],
+  ['ионотека', venueNames('Ионотека')],
 ]
 
 function fold(text) {
@@ -58,14 +66,19 @@ export function videoSong(item) {
   return { key: 'song:other', label: '' }
 }
 
-function venueLabel(text) {
-  for (const [needle, label] of VENUES) {
-    if (hasFolded(text, needle)) return label
+function matchVenue(text) {
+  for (const [needle, names] of VENUES) {
+    if (hasFolded(text, needle)) return names
   }
-  return ''
+  return null
 }
 
-export function videoConcert(item) {
+function venueLabel(names, lang) {
+  if (!names) return ''
+  return names[lang] || names.en
+}
+
+export function videoConcert(item, lang = 'en') {
   const text = videoText(item)
   const date = mediaDate(item)
   if (hasFolded(text, 'репетиц')) {
@@ -89,7 +102,8 @@ export function videoConcert(item) {
       label: song.label,
     }
   }
-  const venue = venueLabel(text)
+  const names = matchVenue(text)
+  const venue = venueLabel(names, lang)
   if (date) {
     return {
       key: `concert:${date}`,
@@ -100,9 +114,9 @@ export function videoConcert(item) {
       label: venue ? `${date} · ${venue}` : date,
     }
   }
-  if (venue) {
+  if (names) {
     return {
-      key: `concert:none:${venue}`,
+      key: `concert:none:${names.en}`,
       kind: 'concert',
       date: '',
       venue,
@@ -120,7 +134,7 @@ export function videoConcert(item) {
   }
 }
 
-export function videoGroup(item, mode) {
+export function videoGroup(item, mode, lang = 'en') {
   if (mode === 'song') {
     const song = videoSong(item)
     return {
@@ -131,21 +145,23 @@ export function videoGroup(item, mode) {
       song: song.label,
     }
   }
-  return videoConcert(item)
+  return videoConcert(item, lang)
 }
 
-function concertVenue(items) {
-  for (const [needle, label] of VENUES) {
-    if (items.some((item) => hasFolded(videoText(item), needle))) return label
+function concertVenue(items, lang) {
+  for (const [needle, names] of VENUES) {
+    if (items.some((item) => hasFolded(videoText(item), needle))) {
+      return venueLabel(names, lang)
+    }
   }
   return ''
 }
 
-export function groupVideos(items = [], mode = 'concert') {
+export function groupVideos(items = [], mode = 'concert', lang = 'en') {
   const groups = []
   const index = new Map()
   for (const item of items) {
-    const group = videoGroup(item, mode)
+    const group = videoGroup(item, mode, lang)
     const existing = index.get(group.key)
     if (existing) {
       existing.items.push(item)
@@ -157,7 +173,7 @@ export function groupVideos(items = [], mode = 'concert') {
   }
   for (const group of groups) {
     if (group.kind !== 'concert') continue
-    const venue = concertVenue(group.items)
+    const venue = concertVenue(group.items, lang)
     group.venue = venue
     group.label = [group.date, venue].filter(Boolean).join(' · ') || group.label
   }

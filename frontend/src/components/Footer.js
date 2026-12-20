@@ -1,25 +1,29 @@
 import Link from 'next/link'
+import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { useEffect, useState } from 'react'
 
 import { useAuth } from '../context/AuthContext'
 import { fetchSiteLinks } from '../lib/contentApi'
+import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 
 export default function Footer() {
+  const router = useRouter()
   const { t } = useTranslation('common')
   const { user } = useAuth()
   const year = new Date().getFullYear()
+  const lang = catalogLang(router.locale || DEFAULT_LOCALE)
   const [links, setLinks] = useState([])
 
   useEffect(() => {
     let cancelled = false
-    fetchSiteLinks()
+    fetchSiteLinks(lang)
       .then((data) => {
         if (!cancelled) setLinks(data)
       })
       .catch((error) => console.error(error))
     return () => { cancelled = true }
-  }, [])
+  }, [lang])
 
   return (
     <footer className="border-t border-white/10 bg-black/60 py-10">

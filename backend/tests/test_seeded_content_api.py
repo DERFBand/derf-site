@@ -287,6 +287,22 @@ def test_reseed_restores_song_video_playback(client):
     assert repaired["Vollständig"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239183"
 
 
+OFFICIAL_SITE_LINKS = {
+    "vk": "https://vk.com/derfmusic",
+    "telegram": "https://t.me/derfmusic",
+    "youtube": "https://www.youtube.com/@D_E_R_F",
+    "vk-video": "https://vkvideo.ru/@derfmusic/all",
+    "bandlink": "https://band.link/UXd3W",
+    "bandlink-hideout": "https://band.link/SJMpv",
+    "spotify": "https://open.spotify.com/artist/1g3kmesF1yDv9H0UspSfMJ",
+    "yandex-music": "https://music.yandex.ru/artist/24485245",
+    "vk-music": "https://vk.com/artist/195301243240341639",
+    "apple-music": "https://music.apple.com/us/artist/derf/585370415",
+    "deezer": "https://www.deezer.com/artist/337054041",
+    "zvuk": "https://zvuk.com/artist/24485245",
+}
+
+
 def test_song_by_slug_returns_catalogue_row(client):
     response = client.get("/api/v1/content/songs/vampir")
     assert response.status_code == 200
@@ -304,14 +320,106 @@ def test_song_by_slug_rejects_invalid_slug(client):
     assert client.get("/api/v1/content/songs/Vampir").status_code == 404
 
 
-def test_links_endpoint_returns_seeded_links(client):
-    response = client.get("/api/v1/content/links")
-    assert response.status_code == 200
-    links = response.json()
-    assert len(links) >= 4
+def _links_by_key(links: list[dict]) -> dict[str, dict]:
+    return {item["key"]: item for item in links}
 
-    keys = {item["key"] for item in links}
-    assert {"vk", "youtube", "vk-video", "bandlink"}.issubset(keys)
+
+def test_links_endpoint_returns_seeded_links(client):
+    response = client.get("/api/v1/content/links", params={"lang": "en"})
+    assert response.status_code == 200
+    links = _links_by_key(response.json())
+    assert set(links) == set(OFFICIAL_SITE_LINKS)
+    for key, url in OFFICIAL_SITE_LINKS.items():
+        assert links[key]["url"] == url
+
+    home = client.get("/api/v1/content/home", params={"lang": "en"})
+    assert home.status_code == 200
+    home_links = _links_by_key(home.json()["site_links"])
+    assert set(home_links) == set(OFFICIAL_SITE_LINKS)
+    for key, url in OFFICIAL_SITE_LINKS.items():
+        assert home_links[key]["url"] == url
+
+
+@pytest.mark.parametrize(
+    ("lang", "yandex_label", "vk_music_label", "vk_video_label", "zvuk_label", "hideout_label"),
+    [
+        ("en", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("en-GB", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("ru", "Яндекс Музыка", "VK Музыка", "VK Видео", "Звук", "Band.link: Hideout"),
+        ("de", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+        ("fr", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
+    ],
+)
+def test_links_endpoint_localizes_labels(
+    client, lang, yandex_label, vk_music_label, vk_video_label, zvuk_label, hideout_label
+):
+    response = client.get("/api/v1/content/links", params={"lang": lang})
+    assert response.status_code == 200
+    links = _links_by_key(response.json())
+    assert links["yandex-music"]["label"] == yandex_label
+    assert links["vk-music"]["label"] == vk_music_label
+    assert links["vk-video"]["label"] == vk_video_label
+    assert links["zvuk"]["label"] == zvuk_label
+    assert links["bandlink-hideout"]["label"] == hideout_label
+    assert links["telegram"]["label"] == "Telegram"
+    assert links["bandlink"]["label"] == "Band.link: Vollständig"
+
+
+def test_reseed_inserts_a_missing_official_link(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import SiteLink
+
+    async def drop_telegram() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(select(SiteLink).where(SiteLink.key == "telegram"))
+            item = result.first()
+            await session.delete(item)
+            await session.commit()
+
+    asyncio.run(drop_telegram())
+    missing = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert "telegram" not in missing
+
+    asyncio.run(seed_default_content())
+    restored = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert restored["telegram"]["url"] == OFFICIAL_SITE_LINKS["telegram"]
+
+
+def test_reseed_corrects_an_existing_official_link(client):
+    import asyncio
+
+    from sqlmodel import select
+
+    from app.crud import seed_default_content
+    from app.db.session import AsyncSessionLocal
+    from app.models import SiteLink
+
+    async def spoil_bandlink() -> None:
+        async with AsyncSessionLocal() as session:
+            result = await session.exec(select(SiteLink).where(SiteLink.key == "bandlink"))
+            item = result.first()
+            item.url = "https://band.link/wrong"
+            item.label = "Band.link"
+            item.sort_order = 99
+            session.add(item)
+            await session.commit()
+
+    asyncio.run(spoil_bandlink())
+    stale = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert stale["bandlink"]["url"] == "https://band.link/wrong"
+    assert stale["bandlink"]["sort_order"] == 99
+
+    asyncio.run(seed_default_content())
+    restored = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    assert restored["bandlink"]["url"] == OFFICIAL_SITE_LINKS["bandlink"]
+    assert restored["bandlink"]["sort_order"] == 4
+    stored = _links_by_key(client.get("/api/v1/content/links").json())
+    assert stored["bandlink"]["label"] == "Band.link: Vollständig"
 
 
 def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):

@@ -513,6 +513,22 @@ describe('pages data loading', () => {
     expect(screen.queryByRole('heading', { name: 'Афиши' })).not.toBeInTheDocument()
   })
 
+  it('keeps an English album chip when the grouping key matches the catalogue title', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239019',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Community wall photos' })).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Community wall photos' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Фотографии стены сообщества' })).not.toBeInTheDocument()
+  })
+
   it('drops the photo cards when the video filter is selected', async () => {
     fetchMediaList.mockResolvedValueOnce([
       { id: 1, media_type: 'photo', title: 'Community wall photos', source_id: '457239546' },

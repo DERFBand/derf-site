@@ -71,6 +71,7 @@ describe('show details', () => {
     expect(screen.getByText('19 декабря 2026 г. в 19:00')).toBeInTheDocument()
     expect(screen.getByText('Fish Fabrique Craft & Music Bar · Санкт-Петербург')).toBeInTheDocument()
     expect(screen.getByText('Вход через арку на Лиговском проспекте, 53.')).toBeInTheDocument()
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: 'shows.back' })).toHaveAttribute('href', '/shows')
     expect(pageTitle()).toBe('Свежесть Фест — D.E.R.F.')
@@ -84,6 +85,21 @@ describe('show details', () => {
     expect(payload['@type']).toBe('MusicEvent')
     expect(payload.name).toBe('Свежесть Фест')
     expect(JSON.stringify(payload)).toContain('DERF')
+  })
+
+  it('shows the full concert poster instead of a cropped strip', () => {
+    render(
+      <ShowDetails
+        event={{ ...concert, image_url: '/assets/gallery/photos/457239546.jpg' }}
+        failed={false}
+      />,
+    )
+
+    const image = screen.getByRole('img', { name: 'Свежесть Фест' })
+    expect(image).toHaveAttribute('src', '/assets/gallery/photos/457239546.jpg')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image).not.toHaveClass('aspect-[16/10]')
   })
 
   it('keeps the concert facts and hides tickets after the start', () => {

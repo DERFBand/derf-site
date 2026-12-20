@@ -1,4 +1,5 @@
 export const DEFAULT_LOCALE = 'en-GB'
+const DEFAULT_LOCALE_PREFIX = new RegExp(`^/${DEFAULT_LOCALE}(?=/|$)`, 'i')
 
 export const SITE_ORIGIN = 'https://derfband.com'
 
@@ -44,6 +45,15 @@ export function stripLocalePrefix(pathname) {
   const path = pathname || '/'
   const stripped = path.replace(/^\/(de|en-GB|en|ru|fr)(?=\/|$)/, '')
   return stripped || '/'
+}
+
+// Next.js treats /en-GB and mixed-case /en-gb as the same English pages as the bare URLs.
+export function unprefixedDefaultLocalePath(pathname) {
+  const path = pathname || '/'
+  if (!DEFAULT_LOCALE_PREFIX.test(path)) return null
+  const rest = path.replace(DEFAULT_LOCALE_PREFIX, '')
+  if (!rest || rest === '/') return '/'
+  return rest
 }
 
 export function localizedPath(asPath, locale, defaultLocale = DEFAULT_LOCALE) {

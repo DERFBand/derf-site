@@ -43,6 +43,16 @@ function formatDate(value, locale) {
   })
 }
 
+function FeaturedMediaThumb({ item, title }) {
+  return (
+    <img
+      src={galleryImageSrc(item) || undefined}
+      alt={title}
+      className="h-20 w-auto max-w-full shrink-0 rounded-xl object-contain"
+    />
+  )
+}
+
 const EMPTY_MEDIA = []
 const EMPTY_SONGS = []
 
@@ -159,13 +169,11 @@ export default function Home({
 
           <article className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
             {nextShow?.image_url ? (
-              <div className="bg-gradient-to-br from-zinc-900 via-zinc-950 to-black">
-                <ShowImage
-                  src={nextShow.image_url}
-                  alt={nextShow.title || t('sections.nextShow')}
-                  className="mx-auto h-auto w-full max-h-[80vh]"
-                />
-              </div>
+              <ShowImage
+                src={nextShow.image_url}
+                alt={nextShow.title || t('sections.nextShow')}
+                layout="square"
+              />
             ) : null}
             <div className="p-6">
               {nextShow?.id ? null : (
@@ -229,7 +237,7 @@ export default function Home({
                       onClick={() => setFeaturedMediaId(item.id)}
                       className="group flex w-full items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 text-left transition hover:border-white/15 hover:bg-white/[0.04]"
                     >
-                      <img src={galleryImageSrc(item) || undefined} alt={title} className="h-20 w-20 rounded-xl object-cover" />
+                      <FeaturedMediaThumb item={item} title={title} />
                       <div>
                         <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
                         <div className="mt-1 text-sm font-semibold text-white">{title}</div>
@@ -241,7 +249,7 @@ export default function Home({
                 const cardClassName = 'group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]'
                 const body = (
                   <>
-                    <img src={galleryImageSrc(item) || undefined} alt={title} className="h-20 w-20 rounded-xl object-cover" />
+                    <FeaturedMediaThumb item={item} title={title} />
                     <div>
                       <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
                       <div className="mt-1 text-sm font-semibold text-white">{title}</div>

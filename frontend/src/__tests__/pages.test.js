@@ -281,6 +281,62 @@ describe('pages data loading', () => {
     expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
   })
 
+  it('keeps a song still as the poster until the visitor starts the video', async () => {
+    fetchReleases.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'vampir',
+        title: 'Вампир',
+        image_url: '/assets/gallery/videos/vk-456239185.jpg',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239185',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+      {
+        id: 2,
+        slug: 'hideout',
+        title: 'Hideout',
+        image_url: '/assets/gallery/videos/vk-456239189.jpg',
+        playback_url: '/assets/audio/hideout.mp3',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+    ])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Вампир' })).toBeInTheDocument())
+
+    const vampirCard = screen.getByRole('heading', { name: 'Вампир' }).closest('article')
+    expect(vampirCard.querySelector('img')).toHaveAttribute(
+      'src',
+      '/assets/gallery/videos/vk-456239185.jpg',
+    )
+    expect(vampirCard.querySelector('iframe')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Вампир' })).toHaveAttribute('href', '/music/vampir')
+    expect(screen.getAllByRole('link', { name: 'music.lyrics' })[0]).toHaveAttribute(
+      'href',
+      'https://vk.com/@derfmusic-teksty-pesen-derf',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'actions.play' }))
+    expect(vampirCard.querySelector('img')).toBeNull()
+    expect(screen.getByTitle('Вампир')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239185&hd=2&autoplay=1',
+    )
+    expect(screen.getByRole('heading', { name: 'Вампир' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Вампир' })).toBeInTheDocument()
+    expect(vampirCard.querySelector('a[href="https://vk.com/@derfmusic-teksty-pesen-derf"]')).toHaveTextContent(
+      'music.lyrics',
+    )
+
+    const hideoutCard = screen.getByRole('heading', { name: 'Hideout' }).closest('article')
+    expect(hideoutCard.querySelector('img')).toHaveAttribute(
+      'src',
+      '/assets/gallery/videos/vk-456239189.jpg',
+    )
+    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(hideoutCard.querySelector('iframe')).toBeNull()
+  })
+
   it('does not replace a missing release title with the empty-catalog sentence', async () => {
     fetchReleases.mockResolvedValueOnce([{
       id: 1,
@@ -493,10 +549,13 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('img', { name: 'Press' })).toBeInTheDocument())
     const image = screen.getByRole('img', { name: 'Press' })
     expect(image).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
-    expect(image).toHaveClass('h-auto')
+    expect(image).toHaveClass('h-full')
     expect(image).toHaveClass('w-full')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('h-auto')
     expect(image).not.toHaveClass('object-cover')
-    expect(image).not.toHaveClass('aspect-[16/10]')
+    expect(image.parentElement).toHaveClass('aspect-square')
+    expect(image.parentElement).not.toHaveClass('aspect-[16/10]')
     expect(screen.getByText('Press')).toBeInTheDocument()
     expect(screen.getByText('press.kinds.article')).toBeInTheDocument()
     expect(screen.queryByText('article')).not.toBeInTheDocument()
@@ -504,6 +563,34 @@ describe('pages data loading', () => {
     expect(screen.getByText(/2025/)).toBeInTheDocument()
     expect(screen.getByText('Interview notes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
+  })
+
+  it('puts neighbouring press pictures in the same square frame', async () => {
+    fetchPressItems.mockResolvedValueOnce([
+      {
+        id: 1,
+        title: 'Thanks',
+        url: 'https://example.com/thanks',
+        kind: 'article',
+        image_url: '/assets/press/credits-post-1.jpg',
+      },
+      {
+        id: 2,
+        title: 'Lyrics',
+        url: 'https://example.com/lyrics',
+        kind: 'article',
+        image_url: '/assets/press/song-lyrics.jpg',
+      },
+    ])
+    render(<Press />)
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Thanks' })).toBeInTheDocument())
+    const thanks = screen.getByRole('img', { name: 'Thanks' })
+    const lyrics = screen.getByRole('img', { name: 'Lyrics' })
+    expect(thanks.parentElement.className).toBe(lyrics.parentElement.className)
+    expect(thanks.parentElement).toHaveClass('aspect-square')
+    expect(lyrics.parentElement).toHaveClass('aspect-square')
+    expect(thanks).toHaveClass('object-contain')
+    expect(lyrics).toHaveClass('object-contain')
   })
 
   it('renders no press card image when image_url is missing', async () => {
@@ -572,6 +659,7 @@ describe('pages data loading', () => {
     expect(image).toHaveClass('object-contain')
     expect(image).not.toHaveClass('object-cover')
     expect(image).not.toHaveClass('w-20')
+    expect(image.parentElement).not.toHaveClass('aspect-square')
     expect(screen.getByText('Press')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Press/ })).toHaveAttribute('href', 'https://example.com')
   })

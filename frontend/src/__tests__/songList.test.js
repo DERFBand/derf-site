@@ -125,4 +125,38 @@ describe('SongList language labels', () => {
     await waitFor(() => expect(screen.getByText('Hideout')).toBeInTheDocument())
     expect(screen.queryByRole('link', { name: 'Hideout' })).not.toBeInTheDocument()
   })
+
+  it('keeps a landscape song still readable instead of cropping it into a square', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'vampir',
+        title: 'Вампир',
+        language: 'ru',
+        image_url: '/assets/gallery/videos/vk-456239185.jpg',
+      },
+    ])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Вампир' })).toBeInTheDocument())
+    const still = screen.getByRole('img', { name: 'Вампир' })
+    expect(still).toHaveAttribute('src', '/assets/gallery/videos/vk-456239185.jpg')
+    expect(still).toHaveClass('object-contain')
+    expect(still).not.toHaveClass('object-cover')
+    expect(still).toHaveClass('h-12')
+    expect(still).toHaveClass('w-auto')
+    expect(still).not.toHaveClass('w-12')
+  })
+
+  it('lists a song that has no still', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      { id: 1, slug: 'hideout', title: 'Hideout', language: 'en' },
+    ])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Hideout' })).toBeInTheDocument())
+    expect(screen.queryByRole('img', { name: 'Hideout' })).not.toBeInTheDocument()
+  })
 })

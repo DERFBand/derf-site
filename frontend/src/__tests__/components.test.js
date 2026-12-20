@@ -23,7 +23,9 @@ import EventCard from '../components/EventCard'
 import Header from '../components/Header'
 import Hero from '../components/Hero'
 import MediaGrid from '../components/MediaGrid'
+import PressPicture from '../components/PressPicture'
 import ReleaseCover from '../components/ReleaseCover'
+import ShowImage from '../components/ShowImage'
 import SongStill from '../components/SongStill'
 import { useAuth } from '../context/AuthContext'
 import { HERO_CARD_PHOTO_URL } from '../lib/heroPhoto'
@@ -332,12 +334,17 @@ describe('components', () => {
   it.each([
     ['portrait', 'https://m/portrait.jpg'],
     ['landscape', 'https://m/landscape.jpg'],
-  ])('shows the full %s gallery photograph without a landscape crop', (_orientation, url) => {
+  ])('shows the full %s gallery photograph in a shared frame without cropping', (_orientation, url) => {
     render(<MediaGrid items={[{ id: 1, url, media_type: 'photo', title: 'Show photo' }]} />)
     const image = screen.getByRole('img')
     expect(image).toHaveAttribute('src', url)
-    expect(image.className).toBe('h-auto w-full')
-    expect(image.parentElement.className).toBe('relative overflow-hidden bg-black')
+    expect(image).toHaveClass('h-full')
+    expect(image).toHaveClass('w-full')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('h-auto')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image.parentElement).toHaveClass('aspect-[4/3]')
+    expect(image.parentElement).toHaveClass('overflow-hidden')
   })
 
   it('keeps a framed placeholder when a gallery card has no photograph', () => {
@@ -353,8 +360,24 @@ describe('components', () => {
     )
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     const frame = screen.getByRole('button').firstElementChild
-    expect(frame.className).not.toMatch(/aspect-\[4\/3\]/)
-    expect(frame.firstElementChild.className).toMatch(/aspect-\[4\/3\]/)
+    expect(frame).toHaveClass('aspect-[4/3]')
+    expect(frame.firstElementChild).toHaveClass('h-full')
+    expect(frame.firstElementChild).toHaveClass('w-full')
+  })
+
+  it('prints a matching album caption only once under the photograph', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 1,
+          url: 'https://m/poster.jpg',
+          media_type: 'photo',
+          title: 'Posters',
+          caption: 'Posters',
+        }]}
+      />
+    )
+    expect(screen.getAllByText('Posters')).toHaveLength(1)
   })
 
   it('renders Hero primary sections', () => {
@@ -549,6 +572,31 @@ describe('components', () => {
     expect(container.firstChild).toHaveClass('aspect-square')
   })
 
+  it('shows a press card picture in a square frame without cropping', () => {
+    render(<PressPicture imageUrl="/assets/press/credits-post-1.jpg" title="Thanks" />)
+    const picture = screen.getByRole('img', { name: 'Thanks' })
+    expect(picture).toHaveAttribute('src', '/assets/press/credits-post-1.jpg')
+    expect(picture).toHaveClass('object-contain')
+    expect(picture).not.toHaveClass('object-cover')
+    expect(picture).not.toHaveClass('h-auto')
+    expect(picture.parentElement).toHaveClass('aspect-square')
+    expect(picture.parentElement).not.toHaveClass('aspect-[16/10]')
+  })
+
+  it('keeps a homepage press thumbnail outside the square card frame', () => {
+    render(<PressPicture imageUrl="/assets/press/song-lyrics.jpg" title="Lyrics" layout="thumbnail" />)
+    const picture = screen.getByRole('img', { name: 'Lyrics' })
+    expect(picture).toHaveClass('h-20')
+    expect(picture).toHaveClass('object-contain')
+    expect(picture.parentElement).not.toHaveClass('aspect-square')
+  })
+
+  it('renders no press picture when the image URL is missing', () => {
+    const { container } = render(<PressPicture title="Thanks" />)
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(container.firstChild).toBeNull()
+  })
+
   it('shows a song still in full without a cropped frame', () => {
     render(<SongStill src="/assets/gallery/videos/vk-456239185.jpg" alt="Вампир" />)
     const still = screen.getByRole('img', { name: 'Вампир' })
@@ -556,5 +604,46 @@ describe('components', () => {
     expect(still).toHaveClass('object-contain')
     expect(still).not.toHaveClass('object-cover')
     expect(still).not.toHaveClass('aspect-[16/10]')
+  })
+
+  it('keeps a landscape song still readable in the compact list thumbnail', () => {
+    render(<SongStill src="/assets/gallery/videos/vk-456239185.jpg" alt="Вампир" layout="thumbnail" />)
+    const still = screen.getByRole('img', { name: 'Вампир' })
+    expect(still).toHaveClass('object-contain')
+    expect(still).not.toHaveClass('object-cover')
+    expect(still).toHaveClass('h-12')
+    expect(still).toHaveClass('w-auto')
+    expect(still).not.toHaveClass('w-12')
+  })
+
+  it('fits a portrait concert poster into a square frame without cropping', () => {
+    render(
+      <ShowImage
+        src="/assets/gallery/photos/underground-metal-fest-xii.jpg"
+        alt="Underground Metal Fest XII"
+        layout="square"
+      />,
+    )
+    const poster = screen.getByRole('img', { name: 'Underground Metal Fest XII' })
+    expect(poster).toHaveClass('object-contain')
+    expect(poster).not.toHaveClass('object-cover')
+    expect(poster).not.toHaveClass('h-auto')
+    expect(poster.parentElement).toHaveClass('aspect-square')
+  })
+
+  it('keeps a natural-height concert poster on the show page', () => {
+    render(
+      <ShowImage
+        src="/assets/gallery/photos/underground-metal-fest-xii.jpg"
+        alt="Underground Metal Fest XII"
+        className="max-h-[80vh]"
+      />,
+    )
+    const poster = screen.getByRole('img', { name: 'Underground Metal Fest XII' })
+    expect(poster).toHaveClass('object-contain')
+    expect(poster).toHaveClass('h-auto')
+    expect(poster).toHaveClass('w-full')
+    expect(poster).toHaveClass('max-h-[80vh]')
+    expect(poster.parentElement).not.toHaveClass('aspect-square')
   })
 })

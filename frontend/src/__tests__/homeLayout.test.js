@@ -86,6 +86,8 @@ describe('homepage layout', () => {
     expect(image.closest('a')).toBeNull()
     expect(image).toHaveClass('object-contain')
     expect(image).not.toHaveClass('object-cover')
+    expect(image).not.toHaveClass('max-h-[80vh]')
+    expect(image.parentElement).toHaveClass('aspect-square')
     expect(image.parentElement).not.toHaveClass('aspect-[16/10]')
     const heading = screen.getByRole('heading', { name: 'Jamfest' })
     expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -209,7 +211,68 @@ describe('homepage layout', () => {
     render(<Home />)
 
     await waitFor(() => expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg'))
+    const still = screen.getByRole('img', { name: 'Schmerz' })
+    expect(still).toHaveClass('object-contain')
+    expect(still).not.toHaveClass('object-cover')
+    expect(still).toHaveClass('h-12')
+    expect(still).toHaveClass('w-auto')
+    expect(still).not.toHaveClass('w-12')
     expect(screen.getByText('Schmerz')).toBeInTheDocument()
+  })
+
+  it('keeps a featured portrait photograph readable instead of cropping it into a square', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([{
+      id: 9,
+      media_type: 'photo',
+      url: '/assets/gallery/photos/457239447.jpg',
+      title: 'JamFest',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('img', { name: 'JamFest' })).toBeInTheDocument())
+    const photo = screen.getByRole('img', { name: 'JamFest' })
+    expect(photo).toHaveAttribute('src', '/assets/gallery/photos/457239447.jpg')
+    expect(photo).toHaveClass('object-contain')
+    expect(photo).not.toHaveClass('object-cover')
+    expect(photo).toHaveClass('h-20')
+    expect(photo).toHaveClass('w-auto')
+    expect(photo).not.toHaveClass('w-20')
+  })
+
+  it('keeps a featured video still readable instead of cropping it into a square', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([{
+      id: 4,
+      media_type: 'video',
+      url: 'https://vkvideo.ru/video-211531138_456239191',
+      thumbnail_url: '/assets/gallery/videos/vk-456239191.jpg',
+      title: 'Time of Requital',
+    }])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Time of Requital' })).toBeInTheDocument())
+    const still = screen.getByRole('img', { name: 'Time of Requital' })
+    expect(still).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
+    expect(still).toHaveClass('object-contain')
+    expect(still).not.toHaveClass('object-cover')
+    expect(still).toHaveClass('h-20')
+    expect(still).toHaveClass('w-auto')
+    expect(still).not.toHaveClass('w-20')
   })
 
   it('links a homepage song title to its song page', async () => {

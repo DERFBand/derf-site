@@ -57,3 +57,13 @@ export function embedLayout(url) {
   if (siteAudioSrc(url) || (url && spotifyEmbedSrc(url))) return 'audio'
   return 'video'
 }
+
+/** Return whether the URL plays as an on-site video frame. */
+export function playsVideoOnSite(url) {
+  return canPlayOnSite(url) && embedLayout(url) === 'video'
+}
+
+/** Return whether the URL plays as on-site audio rather than a video frame. */
+export function playsAudioOnSite(url) {
+  return canPlayOnSite(url) && embedLayout(url) === 'audio'
+}

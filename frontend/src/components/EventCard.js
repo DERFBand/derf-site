@@ -24,7 +24,7 @@ export default function EventCard({ event, locale = 'en-GB' }) {
     <>
       {event.image_url ? (
         <div className="aspect-[3/4] w-full shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-zinc-900 via-zinc-950 to-black md:w-48">
-          <ShowImage src={event.image_url} alt={event.title} className="h-full w-full rounded-2xl" />
+          <ShowImage src={event.image_url} alt={event.title} layout="card" className="rounded-2xl" />
         </div>
       ) : null}
       <div className="space-y-2">

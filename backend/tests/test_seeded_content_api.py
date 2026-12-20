@@ -247,7 +247,7 @@ def test_song_catalogue_lists_published_vk_metadata(client):
     assert by_title["The Flood"]["is_live"] is True
     assert by_title["Hideout"]["is_live"] is False
     hideout = by_title["Hideout"]
-    assert hideout["playback_url"] == "/assets/audio/hideout.mp3"
+    assert hideout["playback_url"] == "https://vkvideo.ru/video-211531138_456239189"
     assert by_title["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     assert by_title["Schmerz"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239190"
 
@@ -257,6 +257,8 @@ def test_song_catalogue_lists_published_vk_metadata(client):
         assert "lyrics" not in song
         assert song["source_url"]
         assert song["playback_url"]
+        assert "spotify.com" not in song["playback_url"]
+        assert not song["playback_url"].startswith("/assets/audio/")
         if song["is_live"]:
             assert song["source_url"] == live_archive
         else:
@@ -289,7 +291,7 @@ def test_reseed_restores_song_video_playback(client):
 
     asyncio.run(seed_default_content())
     repaired = {item["title"]: item for item in client.get("/api/v1/content/songs").json()}
-    assert repaired["Hideout"]["playback_url"] == "/assets/audio/hideout.mp3"
+    assert repaired["Hideout"]["playback_url"] == "https://vkvideo.ru/video-211531138_456239189"
     assert repaired["Vollständig"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
 
 

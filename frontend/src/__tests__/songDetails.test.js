@@ -89,7 +89,28 @@ describe('song details', () => {
     expect(pageTitle()).toBe('sections.music — D.E.R.F.')
   })
 
-  it('plays the site-hosted Hideout recording on the song page', () => {
+  it('embeds the published Hideout clip on the song page', () => {
+    render(
+      <SongDetails
+        song={{
+          ...song,
+          slug: 'hideout',
+          title: 'Hideout',
+          language: 'en',
+          playback_url: 'https://vkvideo.ru/video-211531138_456239189',
+        }}
+        failed={false}
+      />,
+    )
+
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
+    expect(screen.queryByLabelText('Hideout')).not.toBeInTheDocument()
+  })
+
+  it('plays a site-hosted recording on the song page', () => {
     render(
       <SongDetails
         song={{

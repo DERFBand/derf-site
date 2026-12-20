@@ -59,7 +59,29 @@ describe('SongList language labels', () => {
     expect(formatted).not.toMatch(/Русский|English/)
   })
 
-  it('plays a site-hosted Hideout recording from the song list', async () => {
+  it('plays the published Hideout clip from the song list', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        title: 'Hideout',
+        language: 'en',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239189',
+      },
+    ])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abspielen' })).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }))
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
+    expect(screen.queryByLabelText('Hideout')).not.toBeInTheDocument()
+    expect(document.querySelector('iframe[src*="spotify"]')).toBeNull()
+  })
+
+  it('plays a site-hosted recording from the song list', async () => {
     fetchSongs.mockResolvedValueOnce([
       { id: 1, title: 'Hideout', language: 'en', playback_url: '/assets/audio/hideout.mp3' },
     ])
@@ -79,7 +101,7 @@ describe('SongList language labels', () => {
         slug: 'hideout',
         title: 'Hideout',
         language: 'en',
-        playback_url: '/assets/audio/hideout.mp3',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239189',
       },
     ])
 
@@ -87,7 +109,10 @@ describe('SongList language labels', () => {
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'Hideout' })).toHaveAttribute('href', '/music/hideout'))
     fireEvent.click(screen.getByRole('button', { name: 'Abspielen' }))
-    expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3')
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
   })
 
   it('does not invent a song-page link when the catalogue row has no slug', async () => {

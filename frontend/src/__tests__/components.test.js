@@ -302,12 +302,17 @@ describe('components', () => {
   it.each([
     ['portrait', 'https://m/portrait.jpg'],
     ['landscape', 'https://m/landscape.jpg'],
-  ])('shows the full %s gallery photograph without a landscape crop', (_orientation, url) => {
+  ])('shows the full %s gallery photograph in a shared frame without cropping', (_orientation, url) => {
     render(<MediaGrid items={[{ id: 1, url, media_type: 'photo', title: 'Show photo' }]} />)
     const image = screen.getByRole('img')
     expect(image).toHaveAttribute('src', url)
-    expect(image.className).toBe('h-auto w-full')
-    expect(image.parentElement.className).toBe('relative overflow-hidden bg-black')
+    expect(image).toHaveClass('h-full')
+    expect(image).toHaveClass('w-full')
+    expect(image).toHaveClass('object-contain')
+    expect(image).not.toHaveClass('h-auto')
+    expect(image).not.toHaveClass('object-cover')
+    expect(image.parentElement).toHaveClass('aspect-[4/3]')
+    expect(image.parentElement).toHaveClass('overflow-hidden')
   })
 
   it('keeps a framed placeholder when a gallery card has no photograph', () => {
@@ -323,8 +328,24 @@ describe('components', () => {
     )
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     const frame = screen.getByRole('button').firstElementChild
-    expect(frame.className).not.toMatch(/aspect-\[4\/3\]/)
-    expect(frame.firstElementChild.className).toMatch(/aspect-\[4\/3\]/)
+    expect(frame).toHaveClass('aspect-[4/3]')
+    expect(frame.firstElementChild).toHaveClass('h-full')
+    expect(frame.firstElementChild).toHaveClass('w-full')
+  })
+
+  it('prints a matching album caption only once under the photograph', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 1,
+          url: 'https://m/poster.jpg',
+          media_type: 'photo',
+          title: 'Posters',
+          caption: 'Posters',
+        }]}
+      />
+    )
+    expect(screen.getAllByText('Posters')).toHaveLength(1)
   })
 
   it('renders Hero primary sections', () => {

@@ -8,16 +8,16 @@ import SiteEmbed from './SiteEmbed'
 
 function MediaThumbnail({ src, title, badge, showPlay }) {
   return (
-    <div className="relative overflow-hidden bg-black">
+    <div className="relative aspect-[4/3] overflow-hidden bg-black">
       {src ? (
         <img
           src={src}
           alt={title}
           loading="lazy"
-          className="h-auto w-full"
+          className="h-full w-full object-contain"
         />
       ) : (
-        <div className="flex aspect-[4/3] w-full items-end bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-4">
+        <div className="flex h-full w-full items-end bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-4">
           <div className="text-sm font-semibold text-white">{title}</div>
         </div>
       )}
@@ -116,7 +116,7 @@ function LinkMeta({ title, caption }) {
   return (
     <>
       <div className="text-sm font-semibold text-white">{title}</div>
-      {caption ? <p className="text-sm leading-6 text-zinc-400">{caption}</p> : null}
+      {caption && caption !== title ? <p className="text-sm leading-6 text-zinc-400">{caption}</p> : null}
     </>
   )
 }

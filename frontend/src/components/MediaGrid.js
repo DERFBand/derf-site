@@ -64,7 +64,6 @@ export default function MediaGrid({ items = [] }) {
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((item) => {
           const src = galleryImageSrc(item)
-          const href = galleryHref(item)
           const title = itemTitle(item, t)
           const badge = categoryLabel(t, item.media_type || 'media')
           const isStreamable = item.media_type === 'video' || item.media_type === 'audio'
@@ -118,7 +117,7 @@ export default function MediaGrid({ items = [] }) {
           return (
             <a
               key={item.id}
-              href={href}
+              href={galleryHref(item)}
               target="_blank"
               rel="noreferrer"
               className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]"
@@ -136,7 +135,7 @@ export default function MediaGrid({ items = [] }) {
           role="dialog"
           aria-modal="true"
           aria-label={openPhotoTitle}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
           onClick={() => setOpenPhotoId(null)}
         >
           <div

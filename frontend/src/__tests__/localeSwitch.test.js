@@ -31,6 +31,17 @@ describe('locale switch chrome', () => {
     expect(app).toContain('absoluteLocalizedUrl')
   })
 
+  it('keeps a single canonical owner and direct Head children for social tags', () => {
+    const socialMeta = readFrontend('src/components/SocialMeta.js')
+    const pageHead = readFrontend('src/components/PageHead.js')
+    expect(socialMeta).not.toContain('rel="canonical"')
+    expect(socialMeta).toContain("from 'next/head'")
+    expect(socialMeta).toMatch(/<Head>[\s\S]*<meta name="description"/)
+    expect(pageHead).toContain('<SocialMeta')
+    expect(pageHead).toMatch(/<\/Head>\s*<SocialMeta/)
+    expect(pageHead).not.toMatch(/<Head>[\s\S]*<SocialMeta[\s\S]*<\/Head>/)
+  })
+
   it('serves a translated not-found page module', () => {
     const notFound = readFrontend('src/pages/404.js')
     expect(notFound).toContain("useTranslation('common')")

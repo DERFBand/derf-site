@@ -19,9 +19,11 @@ function PageHeadContent({
   robots,
 }) {
   return (
-    <Head>
-      <title>{title}</title>
-      {robots ? <meta name="robots" content={robots} /> : null}
+    <>
+      <Head>
+        <title>{title}</title>
+        {robots ? <meta name="robots" content={robots} /> : null}
+      </Head>
       <SocialMeta
         title={title}
         description={description}
@@ -30,7 +32,7 @@ function PageHeadContent({
         locale={locale}
         defaultLocale={defaultLocale}
       />
-    </Head>
+    </>
   )
 }
 

@@ -37,7 +37,7 @@ describe('SocialMeta component', () => {
       />,
     )
 
-    expect(metaContent('link[rel="canonical"]')).toBe(`${SITE_ORIGIN}/ru/forum/5`)
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull()
     expect(metaContent('meta[property="og:title"]')).toBe('Thread — D.E.R.F.')
     expect(metaContent('meta[property="og:description"]')).toBe('Excerpt text')
     expect(metaContent('meta[property="og:url"]')).toBe(`${SITE_ORIGIN}/ru/forum/5`)

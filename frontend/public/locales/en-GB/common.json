@@ -51,6 +51,7 @@
     "source": "Source",
     "home": "Back to the homepage",
     "closePlayer": "Close player",
+    "closePhoto": "Close photo",
     "play": "Play"
   },
   "auth": {

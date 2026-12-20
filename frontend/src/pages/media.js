@@ -57,6 +57,7 @@ function groupLibrary(items, filter, videoMode, t, lang) {
   const groups = []
   const videos = []
   const albums = []
+  const albumIndex = new Map()
   const flushVideos = () => {
     if (!videos.length) return
     for (const group of groupVideos(videos, 'concert', lang)) {
@@ -71,11 +72,15 @@ function groupLibrary(items, filter, videoMode, t, lang) {
   const flushAlbums = () => {
     if (!albums.length) return
     for (const group of groupMediaByAlbum(albums)) {
-      groups.push({
-        key: `album:${group.key}`,
-        title: group.title,
-        items: group.items,
-      })
+      const key = `album:${group.key}`
+      const existing = albumIndex.get(key)
+      if (existing) {
+        existing.items.push(...group.items)
+        continue
+      }
+      const next = { key, title: group.title, items: group.items }
+      albumIndex.set(key, next)
+      groups.push(next)
     }
     albums.length = 0
   }
@@ -258,7 +263,7 @@ export default function Media({
 
         <div className="mt-8 space-y-10">
           {shown.map((group) => (
-            <section key={`${group.key}-${group.items[0]?.id ?? 'empty'}`}>
+            <section key={group.key}>
               {group.title ? (
                 <h2 className="mb-4 text-2xl font-semibold text-white">
                   {group.title}

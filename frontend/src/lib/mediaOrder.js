@@ -188,6 +188,10 @@ function albumDisplayTitle(item) {
   return item?.title || item?.album_title || item?.alt_text || ''
 }
 
+function albumGroup(item) {
+  return { key: albumTitle(item), title: albumDisplayTitle(item) }
+}
+
 export function sortMedia(items = []) {
   return [...items].sort((left, right) => {
     const leftDate = mediaDate(left)
@@ -205,11 +209,17 @@ export function sortMedia(items = []) {
 
 export function groupMediaByAlbum(items = []) {
   const groups = []
+  const index = new Map()
   for (const item of items) {
-    const key = albumTitle(item)
-    const last = groups[groups.length - 1]
-    if (last && last.key === key) last.items.push(item)
-    else groups.push({ key, title: albumDisplayTitle(item), items: [item] })
+    const { key, title } = albumGroup(item)
+    const existing = index.get(key)
+    if (existing) {
+      existing.items.push(item)
+      continue
+    }
+    const next = { key, title, items: [item] }
+    index.set(key, next)
+    groups.push(next)
   }
   return groups
 }
@@ -218,10 +228,10 @@ export function albumChips(items = []) {
   const seen = new Set()
   const chips = []
   for (const item of sortMedia(items)) {
-    const key = albumTitle(item)
-    if (!key || seen.has(key)) continue
-    seen.add(key)
-    chips.push({ key, title: albumDisplayTitle(item) })
+    const album = albumGroup(item)
+    if (!album.key || seen.has(album.key)) continue
+    seen.add(album.key)
+    chips.push(album)
   }
   return chips
 }

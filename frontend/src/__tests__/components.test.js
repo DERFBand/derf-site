@@ -267,9 +267,9 @@ describe('components', () => {
 
   it('renders MediaGrid list and null on empty', () => {
     const { rerender } = render(<MediaGrid items={[{ id: 1, url: 'https://m', media_type: 'photo' }]} />)
-    expect(screen.getByRole('link')).toBeInTheDocument()
+    expect(screen.getByRole('button')).toBeInTheDocument()
     rerender(<MediaGrid items={[]} />)
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('falls back to the translated media label when an item has no title', () => {
@@ -327,8 +327,56 @@ describe('components', () => {
         }]}
       />
     )
-    expect(screen.getByRole('link')).toHaveAttribute('href', 'http://localhost:8000/media/uploaded.jpg')
     expect(screen.getByRole('img')).toHaveAttribute('src', 'http://localhost:8000/media/uploaded-thumb.jpg')
+    fireEvent.click(screen.getByRole('button', { name: /Uploaded/ }))
+    expect(screen.getByRole('dialog', { name: 'Uploaded' }).querySelector('img')).toHaveAttribute(
+      'src',
+      'http://localhost:8000/media/uploaded.jpg',
+    )
+  })
+
+  it('opens a photo on the gallery page and closes back to the cards', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 1,
+          media_type: 'photo',
+          url: '/assets/gallery/photos/457239546.jpg',
+          title: 'Posters',
+        }]}
+      />
+    )
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
+    const view = screen.getByRole('dialog', { name: 'Posters' })
+    expect(view.querySelector('img')).toHaveAttribute('src', '/assets/gallery/photos/457239546.jpg')
+    fireEvent.click(screen.getByRole('button', { name: 'actions.closePhoto' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Posters/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Posters' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps a video that cannot play on the site as an outbound link', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 8,
+          media_type: 'video',
+          url: 'https://example.com/watch/clip',
+          title: 'External clip',
+        }]}
+      />
+    )
+    expect(screen.getByRole('link', { name: /External clip/ })).toHaveAttribute(
+      'href',
+      'https://example.com/watch/clip',
+    )
+    expect(screen.getByRole('link', { name: /External clip/ })).toHaveAttribute('target', '_blank')
   })
 
   it.each([

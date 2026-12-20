@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'next-i18next'
 
 import { categoryLabel } from '../lib/catalog'
@@ -36,79 +36,128 @@ function MediaThumbnail({ src, title, badge, showPlay }) {
   )
 }
 
+function itemTitle(item, t) {
+  return item.title || item.alt_text || item.caption || t('fallback.media')
+}
+
 export default function MediaGrid({ items = [] }) {
   const { t } = useTranslation('common')
   const [activeId, setActiveId] = useState(null)
+  const openPhoto = items.find((item) => item.id === activeId && item.media_type === 'photo') || null
+  const photoOpen = Boolean(openPhoto)
+
+  useEffect(() => {
+    if (!photoOpen) return undefined
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setActiveId(null)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [photoOpen])
+
   if (!items.length) return null
 
+  const openPhotoTitle = openPhoto ? itemTitle(openPhoto, t) : ''
+
   return (
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map((item) => {
-        const src = galleryImageSrc(item)
-        const href = galleryHref(item)
-        const title = item.title || item.alt_text || item.caption || t('fallback.media')
-        const badge = categoryLabel(t, item.media_type || 'media')
-        const isStreamable = item.media_type === 'video' || item.media_type === 'audio'
-        const canEmbed = isStreamable && embedSrc(item.url)
-        const isPlaying = activeId === item.id
+    <>
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((item) => {
+          const src = galleryImageSrc(item)
+          const title = itemTitle(item, t)
+          const badge = categoryLabel(t, item.media_type || 'media')
+          const isStreamable = item.media_type === 'video' || item.media_type === 'audio'
+          const canEmbed = isStreamable && embedSrc(item.url)
+          const isPlaying = activeId === item.id
 
-        if (canEmbed && isPlaying) {
-          return (
-            <article
-              key={item.id}
-              className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03]"
-            >
-              <SiteEmbed url={item.url} title={title} className="rounded-none border-0" />
-              <div className="space-y-2 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-2">
-                    <LinkMeta title={title} caption={item.caption} />
+          if (canEmbed && isPlaying) {
+            return (
+              <article
+                key={item.id}
+                className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03]"
+              >
+                <SiteEmbed url={item.url} title={title} className="rounded-none border-0" />
+                <div className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-2">
+                      <LinkMeta title={title} caption={item.caption} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveId(null)}
+                      className="shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200 hover:border-white/20"
+                    >
+                      {t('actions.closePlayer')}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(null)}
-                    className="shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200 hover:border-white/20"
-                  >
-                    {t('actions.closePlayer')}
-                  </button>
                 </div>
-              </div>
-            </article>
-          )
-        }
+              </article>
+            )
+          }
 
-        if (canEmbed) {
+          if (canEmbed || item.media_type === 'photo') {
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveId(item.id)}
+                className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] text-left transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]"
+              >
+                <MediaThumbnail src={src} title={title} badge={badge} showPlay={canEmbed} />
+                <div className="space-y-2 p-4">
+                  <LinkMeta title={title} caption={item.caption} />
+                </div>
+              </button>
+            )
+          }
+
           return (
-            <button
+            <a
               key={item.id}
-              type="button"
-              onClick={() => setActiveId(item.id)}
-              className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] text-left transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]"
+              href={galleryHref(item)}
+              target="_blank"
+              rel="noreferrer"
+              className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]"
             >
-              <MediaThumbnail src={src} title={title} badge={badge} showPlay />
+              <MediaThumbnail src={src} title={title} badge={badge} showPlay={isStreamable} />
               <div className="space-y-2 p-4">
                 <LinkMeta title={title} caption={item.caption} />
               </div>
-            </button>
+            </a>
           )
-        }
-
-        return (
-          <a
-            key={item.id}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="group overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition hover:-translate-y-1 hover:border-red-500/30 hover:bg-white/[0.05]"
+        })}
+      </div>
+      {openPhoto ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={openPhotoTitle}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setActiveId(null)}
+        >
+          <div
+            className="relative max-h-full w-full max-w-5xl overflow-auto rounded-3xl border border-white/10 bg-zinc-950 p-4"
+            onClick={(event) => event.stopPropagation()}
           >
-            <MediaThumbnail src={src} title={title} badge={badge} showPlay={isStreamable} />
-            <div className="space-y-2 p-4">
-              <LinkMeta title={title} caption={item.caption} />
+            <img
+              src={galleryHref(openPhoto)}
+              alt={openPhotoTitle}
+              className="mx-auto h-auto max-h-[80vh] w-auto max-w-full"
+            />
+            <div className="mt-4 flex items-start justify-between gap-3">
+              <LinkMeta title={openPhotoTitle} caption={openPhoto.caption} />
+              <button
+                type="button"
+                onClick={() => setActiveId(null)}
+                className="shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200 hover:border-white/20"
+              >
+                {t('actions.closePhoto')}
+              </button>
             </div>
-          </a>
-        )
-      })}
-    </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   )
 }
 

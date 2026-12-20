@@ -5,8 +5,8 @@ import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import SiteEmbed from '../../components/SiteEmbed'
-import SongStill from '../../components/SongStill'
-import { canPlayOnSite } from '../../lib/embedUrl'
+import SongPlayback from '../../components/SongPlayback'
+import { playsAudioOnSite } from '../../lib/embedUrl'
 import { formatSongLanguages } from '../../lib/catalog'
 import { fetchSong } from '../../lib/contentApi'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
@@ -41,7 +41,7 @@ function SongDetails({ song, failed }) {
 
         {song ? (
           <article className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
-            {song.image_url ? <SongStill src={song.image_url} alt={song.title} /> : null}
+            <SongPlayback imageUrl={song.image_url} playbackUrl={song.playback_url} title={song.title} />
             <div className="p-6 md:p-8">
               <div className="text-xs text-zinc-500">{t('brand')}</div>
               <h1 className="mt-3 font-heading text-4xl text-white md:text-5xl">{song.title}</h1>
@@ -70,7 +70,7 @@ function SongDetails({ song, failed }) {
                   </a>
                 ) : null}
               </div>
-              {canPlayOnSite(song.playback_url) ? (
+              {playsAudioOnSite(song.playback_url) ? (
                 <div className="mt-6">
                   <SiteEmbed url={song.playback_url} title={song.title} />
                 </div>

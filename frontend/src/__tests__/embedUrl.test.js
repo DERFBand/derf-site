@@ -1,4 +1,11 @@
-import { canPlayOnSite, embedLayout, embedSrc, siteAudioSrc } from '../lib/embedUrl'
+import {
+  canPlayOnSite,
+  embedLayout,
+  embedSrc,
+  playsAudioOnSite,
+  playsVideoOnSite,
+  siteAudioSrc,
+} from '../lib/embedUrl'
 
 describe('embedSrc', () => {
   it('maps VK Video watch URLs to the VK embed player', () => {
@@ -76,5 +83,29 @@ describe('embedLayout', () => {
 
   it('marks a site-hosted audio file as audio layout', () => {
     expect(embedLayout('/assets/audio/hideout.mp3')).toBe('audio')
+  })
+})
+
+describe('playsVideoOnSite', () => {
+  it('accepts a VK clip and a YouTube watch URL', () => {
+    expect(playsVideoOnSite('https://vkvideo.ru/video-211531138_456239185')).toBe(true)
+    expect(playsVideoOnSite('https://www.youtube.com/watch?v=TTzgTo5lWBg')).toBe(true)
+  })
+
+  it('rejects a site-hosted audio file and a Band.link page', () => {
+    expect(playsVideoOnSite('/assets/audio/hideout.mp3')).toBe(false)
+    expect(playsVideoOnSite('https://band.link/UXd3W')).toBe(false)
+  })
+})
+
+describe('playsAudioOnSite', () => {
+  it('accepts a site-hosted audio file and a Spotify embed', () => {
+    expect(playsAudioOnSite('/assets/audio/hideout.mp3')).toBe(true)
+    expect(playsAudioOnSite('https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl')).toBe(true)
+  })
+
+  it('rejects a VK clip and a Band.link page', () => {
+    expect(playsAudioOnSite('https://vkvideo.ru/video-211531138_456239185')).toBe(false)
+    expect(playsAudioOnSite('https://band.link/UXd3W')).toBe(false)
   })
 })

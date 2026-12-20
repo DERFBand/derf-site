@@ -8,12 +8,13 @@ import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 import ForumPostCard from '../../components/ForumPostCard'
 import { useAuth } from '../../context/AuthContext'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
-import { API_BASE_URL } from '../../lib/api'
 import { COMMUNITY_VK_ID } from '../../lib/forumAuthor'
 import { buildForumPostTree, flattenForumPostTree } from '../../lib/forumPostTree'
 import { createPost, editPost, fetchThread, fetchThreadPosts } from '../../lib/forumApi'
 import { DEFAULT_LOCALE } from '../../lib/locale'
 import { buildPageTitle } from '../../lib/pageTitle'
+
+const EMPTY_POSTS = []
 
 function isMissingThread(error) {
   return error?.response?.status === 404
@@ -25,13 +26,13 @@ function canEditPost(user, post) {
   return Boolean(user.is_superuser && post.vk_user_id === COMMUNITY_VK_ID)
 }
 
-export default function ForumThread() {
+export default function ForumThread({ thread: loadedThread = null, posts: loadedPosts = EMPTY_POSTS }) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const { user } = useAuth()
-  const [thread, setThread] = useState(null)
-  const [posts, setPosts] = useState([])
+  const [thread, setThread] = useState(loadedThread)
+  const [posts, setPosts] = useState(loadedPosts)
   const [content, setContent] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [editContent, setEditContent] = useState('')
@@ -50,6 +51,8 @@ export default function ForumThread() {
     if (!router.isReady || !threadId) return
     let cancelled = false
     setMissing(false)
+    setThread(loadedThread)
+    setPosts(loadedPosts)
     Promise.all([fetchThread(threadId), fetchThreadPosts(threadId)])
       .then(([threadData, postData]) => {
         if (cancelled) return
@@ -209,17 +212,26 @@ export async function getServerSideProps({ params, locale }) {
     return { notFound: true }
   }
 
+  let thread = null
+  let posts = []
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/forum/threads/${threadId}`)
-    if (response.status === 404) {
+    const [threadData, postData] = await Promise.all([
+      fetchThread(threadId),
+      fetchThreadPosts(threadId),
+    ])
+    thread = threadData
+    posts = postData
+  } catch (error) {
+    if (isMissingThread(error)) {
       return { notFound: true }
     }
-  } catch {
     // The page still loads when the API is unreachable; the client fetch then decides.
   }
 
   return {
     props: {
+      thread,
+      posts,
       ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
     },
   }

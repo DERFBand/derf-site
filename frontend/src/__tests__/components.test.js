@@ -212,6 +212,34 @@ describe('components', () => {
     expect(screen.getByRole('img')).toHaveAttribute('src', 'http://localhost:8000/media/uploaded-thumb.jpg')
   })
 
+  it.each([
+    ['portrait', 'https://m/portrait.jpg'],
+    ['landscape', 'https://m/landscape.jpg'],
+  ])('shows the full %s gallery photograph without a landscape crop', (_orientation, url) => {
+    render(<MediaGrid items={[{ id: 1, url, media_type: 'photo', title: 'Show photo' }]} />)
+    const image = screen.getByRole('img')
+    expect(image).toHaveAttribute('src', url)
+    expect(image.className).toBe('h-auto w-full')
+    expect(image.parentElement.className).toBe('relative overflow-hidden bg-black')
+  })
+
+  it('keeps a framed placeholder when a gallery card has no photograph', () => {
+    render(
+      <MediaGrid
+        items={[{
+          id: 2,
+          url: 'https://vkvideo.ru/video-211531138_456239124',
+          media_type: 'video',
+          title: 'Concert video',
+        }]}
+      />
+    )
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    const frame = screen.getByRole('button').firstElementChild
+    expect(frame.className).not.toMatch(/aspect-\[4\/3\]/)
+    expect(frame.firstElementChild.className).toMatch(/aspect-\[4\/3\]/)
+  })
+
   it('renders Hero primary sections', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} />)
     const heading = screen.getByRole('heading', { name: 'brand' })

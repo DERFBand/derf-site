@@ -322,6 +322,82 @@ describe('pages data loading', () => {
     expect(screen.queryByRole('link', { name: 'actions.openRelease' })).not.toBeInTheDocument()
   })
 
+  it('embeds the published clip on Hideout and Vollständig song cards', async () => {
+    fetchReleases.mockResolvedValueOnce([{
+      id: 1,
+      slug: 'UXd3W',
+      title: 'Vollständig',
+      playback_url: 'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
+    }])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 1,
+        slug: 'hideout',
+        title: 'Hideout',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239189',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+      {
+        id: 2,
+        slug: 'vollstandig',
+        title: 'Vollständig',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239183',
+        source_url: 'https://vk.com/@derfmusic-teksty-pesen-derf',
+      },
+    ])
+    render(<Music />)
+    await waitFor(() => expect(screen.getByTitle('Hideout')).toBeInTheDocument())
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
+    const vollstandigFrames = screen.getAllByTitle('Vollständig')
+    expect(vollstandigFrames.map((frame) => frame.getAttribute('src'))).toEqual(
+      expect.arrayContaining([
+        'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
+        'https://vk.com/video_ext.php?oid=-211531138&id=456239183&hd=2',
+      ]),
+    )
+  })
+
+  it('plays the Hideout and Vollständig clips from the homepage song list', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: { id: 1, title: 'Hideout' },
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([
+      {
+        id: 3,
+        slug: 'hideout',
+        title: 'Hideout',
+        language: 'en',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239189',
+      },
+      {
+        id: 4,
+        slug: 'vollstandig',
+        title: 'Vollständig',
+        language: 'de',
+        playback_url: 'https://vkvideo.ru/video-211531138_456239183',
+      },
+    ])
+    render(<Home />)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'actions.play' })).toHaveLength(2))
+    fireEvent.click(screen.getAllByRole('button', { name: 'actions.play' })[0])
+    expect(screen.getByTitle('Hideout')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239189&hd=2',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'actions.play' }))
+    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
+      'src',
+      'https://vk.com/video_ext.php?oid=-211531138&id=456239183&hd=2',
+    )
+  })
+
   it('lists a live song that has no lyric article', async () => {
     fetchReleases.mockResolvedValueOnce([])
     fetchSongs.mockResolvedValueOnce([{
@@ -488,6 +564,22 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Posters' })).toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Posters' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Афиши' })).not.toBeInTheDocument()
+  })
+
+  it('keeps an English album chip when the grouping key matches the catalogue title', async () => {
+    fetchMediaList.mockResolvedValueOnce([
+      {
+        id: 1,
+        media_type: 'photo',
+        album_title: 'Community wall photos',
+        title: 'Community wall photos',
+        source_id: '457239019',
+      },
+    ])
+    render(<Media />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Community wall photos' })).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Community wall photos' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Фотографии стены сообщества' })).not.toBeInTheDocument()
   })
 
   it('drops the photo cards when the video filter is selected', async () => {

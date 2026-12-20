@@ -79,8 +79,8 @@ async def api_get_press(lang: Optional[str] = Query(default=None)):
 
 
 @router.get('/links', response_model=list[SiteLinkRead])
-async def api_get_links():
-    return _as_model_list(await list_site_links(), SiteLinkRead)
+async def api_get_links(lang: Optional[str] = Query(default=None)):
+    return _as_model_list(await list_site_links(lang=lang), SiteLinkRead)
 
 
 @router.get('/settings', response_model=SiteSettingsRead)
@@ -94,7 +94,7 @@ async def home_content(lang: Optional[str] = Query(default=None)):
     events = await list_events(lang=lang)
     media = await list_media(featured_only=True, lang=lang)
     press = await list_press_items(lang=lang)
-    site_links = await list_site_links()
+    site_links = await list_site_links(lang=lang)
     latest_release = ReleaseRead(**releases[0]) if releases else None
     next_event = None
     for event in events:

@@ -4,6 +4,10 @@ describe('next.config redirects', () => {
   it('leaves English prefix redirects out of next.config so / does not loop', () => {
     expect(config.redirects).toBeUndefined()
   })
+
+  it('lets middleware read the original /en-GB request path', () => {
+    expect(config.skipMiddlewareUrlNormalize).toBe(true)
+  })
 })
 
 describe('next.config rewrites', () => {

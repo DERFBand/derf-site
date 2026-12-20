@@ -6,6 +6,7 @@ import {
   LOCALE_ENDONYMS,
   SITE_LOCALES,
   stripLocalePrefix,
+  unprefixedDefaultLocalePath,
 } from '../lib/locale'
 
 describe('site locales', () => {
@@ -32,6 +33,8 @@ describe('site locales', () => {
     expect(localizedPath('/ru/shows', 'de')).toBe('/de/shows')
     expect(localizedPath('/shows', 'en-GB')).toBe('/shows')
     expect(localizedPath('/fr', 'ru')).toBe('/ru')
+    expect(localizedPath('/shows?x=1', 'en-GB')).toBe('/shows')
+    expect(localizedPath('/ru/shows?x=1', 'de')).toBe('/de/shows')
   })
 
   it('builds absolute alternate URLs on the public site origin', () => {
@@ -42,6 +45,19 @@ describe('site locales', () => {
     expect(absoluteLocalizedUrl('/shows', 'en-GB')).toBe('https://derfband.com/shows')
     expect(absoluteLocalizedUrl('/en-GB/shows', 'en-GB')).toBe('https://derfband.com/shows')
     expect(absoluteLocalizedUrl('/de/music', 'de')).toBe('https://derfband.com/de/music')
+    expect(absoluteLocalizedUrl('/shows?x=1', 'en-GB')).toBe('https://derfband.com/shows')
+    expect(absoluteLocalizedUrl('/ru/music?from=nav', 'ru')).toBe('https://derfband.com/ru/music')
+  })
+
+  it('strips an explicit default-locale prefix and leaves every other path alone', () => {
+    expect(unprefixedDefaultLocalePath('/en-GB')).toBe('/')
+    expect(unprefixedDefaultLocalePath('/en-GB/')).toBe('/')
+    expect(unprefixedDefaultLocalePath('/en-GB/music')).toBe('/music')
+    expect(unprefixedDefaultLocalePath('/en-gb/shows/12')).toBe('/shows/12')
+    expect(unprefixedDefaultLocalePath('/')).toBeNull()
+    expect(unprefixedDefaultLocalePath('/music')).toBeNull()
+    expect(unprefixedDefaultLocalePath('/ru/music')).toBeNull()
+    expect(unprefixedDefaultLocalePath('/en/music')).toBeNull()
   })
 })
 

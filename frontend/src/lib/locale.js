@@ -1,4 +1,5 @@
 export const DEFAULT_LOCALE = 'en-GB'
+const DEFAULT_LOCALE_PREFIX = new RegExp(`^/${DEFAULT_LOCALE}(?=/|$)`, 'i')
 
 export const SITE_ORIGIN = 'https://derfband.com'
 
@@ -46,12 +47,21 @@ export function stripLocalePrefix(pathname) {
   return stripped || '/'
 }
 
+// Next.js treats /en-GB and mixed-case /en-gb as the same English pages as the bare URLs.
+export function unprefixedDefaultLocalePath(pathname) {
+  const path = pathname || '/'
+  if (!DEFAULT_LOCALE_PREFIX.test(path)) return null
+  const rest = path.replace(DEFAULT_LOCALE_PREFIX, '')
+  if (!rest || rest === '/') return '/'
+  return rest
+}
+
+// Canonical and hreflang URLs name the page itself, not a query-string or hash variant.
 export function localizedPath(asPath, locale, defaultLocale = DEFAULT_LOCALE) {
-  const [rawPath, query] = String(asPath || '/').split('?')
-  const pathname = stripLocalePrefix(rawPath.split('#')[0] || '/')
+  const rawPath = String(asPath || '/').split('?')[0].split('#')[0]
+  const pathname = stripLocalePrefix(rawPath || '/')
   const prefix = locale === defaultLocale ? '' : `/${locale}`
-  const path = pathname === '/' ? prefix || '/' : `${prefix}${pathname}`
-  return query ? `${path}?${query}` : path
+  return pathname === '/' ? prefix || '/' : `${prefix}${pathname}`
 }
 
 export function absoluteLocalizedUrl(asPath, locale, defaultLocale = DEFAULT_LOCALE) {

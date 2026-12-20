@@ -351,7 +351,13 @@ describe('community page meta descriptions', () => {
     render(<Page />)
     await waitFor(() => expect(load).toHaveBeenCalled())
     expect(metaDescription()).toBe(key)
-    expect(metaDescription()).not.toBe('')
+  })
+
+  it('keeps a written description on a thread page before the thread loads', () => {
+    fetchThread.mockReturnValue(new Promise(() => {}))
+    fetchThreadPosts.mockReturnValue(new Promise(() => {}))
+    render(<ForumThread />)
+    expect(metaDescription()).toBe('meta.pages.forum')
   })
 
   it('uses the thread excerpt when the loaded thread has one', async () => {
@@ -372,7 +378,6 @@ describe('community page meta descriptions', () => {
     render(<ForumThread />)
     await waitFor(() => expect(screen.getByText('General')).toBeInTheDocument())
     expect(metaDescription()).toBe('meta.pages.forum')
-    expect(metaDescription()).not.toBe('')
   })
 
   it('keeps a written description on a missing thread page', async () => {
@@ -383,6 +388,5 @@ describe('community page meta descriptions', () => {
     render(<ForumThread />)
     await waitFor(() => expect(screen.getByText('404')).toBeInTheDocument())
     expect(metaDescription()).toBe('meta.pages.forum')
-    expect(metaDescription()).not.toBe('')
   })
 })

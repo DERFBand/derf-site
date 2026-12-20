@@ -456,6 +456,17 @@ def test_links_endpoint_returns_seeded_links(client):
         assert home_links[key]["url"] == url
 
 
+def test_youtube_site_link_is_the_artist_channel(client):
+    artist_channel = "https://www.youtube.com/@D_E_R_F"
+    links = _links_by_key(client.get("/api/v1/content/links", params={"lang": "en"}).json())
+    home_links = _links_by_key(
+        client.get("/api/v1/content/home", params={"lang": "en"}).json()["site_links"]
+    )
+    assert links["youtube"]["url"] == artist_channel
+    assert home_links["youtube"]["url"] == artist_channel
+    assert links["youtube"]["url"] != links["youtube-music"]["url"]
+
+
 @pytest.mark.parametrize(
     ("lang", "yandex_label", "vk_music_label", "vk_video_label", "zvuk_label", "hideout_label"),
     [

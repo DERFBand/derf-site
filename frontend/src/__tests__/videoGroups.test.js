@@ -16,7 +16,7 @@ const hideout = {
   id: 3,
   media_type: 'video',
   source_id: 'bvlR_zhgGik',
-  title: 'D.E.R.F. -- Hideout (2024-11-27, Money Honey Concert Hall, Melodic Metal Live)',
+  title: 'D.E.R.F. - Hideout, 2024-10-27, Money Honey',
 }
 const saveYourLife = {
   id: 4,
@@ -95,7 +95,37 @@ describe('videoGroups', () => {
   })
 
   it('keeps a one-song concert video with the other songs of that night', () => {
-    expect(videoConcert(hideout).key).toBe('concert:2024-11-27')
+    expect(videoConcert(hideout).key).toBe('concert:2024-10-27')
+  })
+
+  it('keeps the Save Your Life YouTube uploads with the Money Honey night in the title', () => {
+    const youtubeSong = {
+      id: 12,
+      media_type: 'video',
+      source_id: 'ct5OkX1hUqU',
+      title: 'D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall',
+    }
+    const youtubeCopy = {
+      id: 13,
+      media_type: 'video',
+      source_id: 'yCVuKnw-mR0',
+      title: 'D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall',
+    }
+    const vkSong = {
+      id: 14,
+      media_type: 'video',
+      source_id: '456239059',
+      title: 'D.E.R.F. -- Save Your Life. 2024-10-27, Money Honey Concert Hall',
+    }
+    expect(videoConcert(youtubeSong).key).toBe('concert:2024-10-27')
+    expect(videoConcert(youtubeCopy).key).toBe(videoConcert(vkSong).key)
+    expect(groupVideos([youtubeSong, youtubeCopy, vkSong], 'concert')).toEqual([
+      expect.objectContaining({
+        key: 'concert:2024-10-27',
+        label: '2024-10-27 · Money Honey',
+        items: [youtubeSong, youtubeCopy, vkSong],
+      }),
+    ])
   })
 
   it.each([

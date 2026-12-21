@@ -16,15 +16,15 @@ describe('sortMedia', () => {
     expect(mediaDate({ title: 'Fish Fabrique, 2024 11 17' })).toBe('2024-11-17')
   })
 
-  it('dates the Save Your Life YouTube uploads from their source ids', () => {
+  it('dates the Save Your Life YouTube uploads from the concert date in the title', () => {
     expect(mediaDate({
       source_id: 'ct5OkX1hUqU',
       title: 'D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall',
-    })).toBe('2025-10-01')
+    })).toBe('2024-10-27')
     expect(mediaDate({
       source_id: 'yCVuKnw-mR0',
       title: 'D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall',
-    })).toBe('2025-09-28')
+    })).toBe('2024-10-27')
   })
 
   it('keeps album dates after the title follows the page language', () => {

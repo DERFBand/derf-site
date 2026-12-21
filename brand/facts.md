@@ -38,8 +38,9 @@ Contact: Maria Nazarova / Мария Назарова
 * YouTube Music: https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw
 * KION Music: https://music.mts.ru/artist/24485245
 * TikTok: https://www.tiktok.com/@derfmusic
+* Instagram: https://www.instagram.com/derf.band/
 * MusicBrainz: https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9
 * Discogs: https://www.discogs.com/artist/18723837-D-E-R-F
 * Wikidata: https://www.wikidata.org/wiki/Q142843594
 
-Instagram, Rutube, OK, Facebook, and Bandcamp do not have a public URL in this pack. Later tickets open those accounts. The Instagram handle `@derf.band` is under appeal and is not listed while the profile is hidden.
+Rutube, OK, Facebook, and Bandcamp do not have a public URL in this pack. Later tickets open those accounts.

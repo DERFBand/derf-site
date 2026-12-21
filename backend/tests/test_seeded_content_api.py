@@ -412,6 +412,7 @@ OFFICIAL_SITE_LINKS = {
     "youtube-music": "https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw",
     "kion": "https://music.mts.ru/artist/24485245",
     "tiktok": "https://www.tiktok.com/@derfmusic",
+    "instagram": "https://www.instagram.com/derf.band/",
     "musicbrainz": "https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9",
     "discogs": "https://www.discogs.com/artist/18723837-D-E-R-F",
     "wikidata": "https://www.wikidata.org/wiki/Q142843594",
@@ -517,6 +518,8 @@ def test_links_endpoint_localizes_labels(
     assert links["youtube-music"]["url"] == OFFICIAL_SITE_LINKS["youtube-music"]
     assert links["youtube-music"]["url"] != links["youtube"]["url"]
     assert links["tiktok"]["url"] == OFFICIAL_SITE_LINKS["tiktok"]
+    assert links["instagram"]["label"] == "Instagram"
+    assert links["instagram"]["url"] == OFFICIAL_SITE_LINKS["instagram"]
     assert links["musicbrainz"]["url"] == OFFICIAL_SITE_LINKS["musicbrainz"]
     assert links["discogs"]["url"] == OFFICIAL_SITE_LINKS["discogs"]
     assert links["wikidata"]["url"] == OFFICIAL_SITE_LINKS["wikidata"]

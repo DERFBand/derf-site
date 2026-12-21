@@ -4,6 +4,7 @@ import { useTranslation } from 'next-i18next'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
+import PlatformMark from '../components/PlatformMark'
 import ReleaseCover from '../components/ReleaseCover'
 import SiteEmbed from '../components/SiteEmbed'
 import SongPlayback from '../components/SongPlayback'
@@ -64,7 +65,8 @@ export default function Music({
             <h1 className="mt-3 font-heading text-5xl text-white md:text-6xl">{t('sections.music')}</h1>
           </div>
           {primaryRelease?.external_url ? (
-            <a href={primaryRelease.external_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-zinc-100 hover:border-white/20">
+            <a href={primaryRelease.external_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-zinc-100 hover:border-white/20">
+              <PlatformMark name="bandlink" />
               {t('actions.openRelease')}
             </a>
           ) : null}
@@ -84,7 +86,8 @@ export default function Music({
                 ) : null}
                 <div className="mt-5 flex flex-wrap gap-3">
                   {(release.streaming_links || []).map((link) => (
-                    <a key={link.service} href={link.url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
+                    <a key={link.service} href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
+                      <PlatformMark name={link.service} />
                       {t(`music.services.${link.service}`)}
                     </a>
                   ))}
@@ -94,7 +97,8 @@ export default function Music({
                     </span>
                   ))}
                   {release.external_url ? (
-                    <a href={release.external_url} target="_blank" rel="noreferrer" className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
+                    <a href={release.external_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
+                      <PlatformMark name="bandlink" />
                       {t('actions.openRelease')}
                     </a>
                   ) : null}

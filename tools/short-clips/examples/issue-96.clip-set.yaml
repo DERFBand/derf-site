@@ -1,0 +1,49 @@
+id: issue-96-first
+provenance: >-
+  Revised 21 December 2026: keep Вампир from Ionoteka 01.10.2025; replace
+  Underground Metal Fest takes because those videos have unmixed live sound.
+  Prefer recordings credited to Viktor Levchenko.
+clips:
+  - file: 01-schmerz.mp4
+    source_url: https://vkvideo.ru/video-211531138_456239141
+    start_sec: 66
+    duration_sec: 35
+    crop: ionoteka_widescreen
+    song: Schmerz
+    venue: Ionoteka
+    date: 2025-10-01
+  - file: 02-vampir.mp4
+    source_url: https://vkvideo.ru/video-211531138_456239128
+    duration_sec: 35
+    crop: ionoteka_widescreen
+    song: Вампир
+    venue: Ionoteka
+    date: 2025-10-01
+    notes: Issue #96 chose the in-point from preview frames; fill start_sec before a recut.
+  - file: 03-save-your-life.mp4
+    source_url: https://vkvideo.ru/video-211531138_456239142
+    start_sec: 665
+    duration_sec: 35
+    crop: ionoteka_widescreen
+    song: Save Your Life
+    venue: Jam Fest, Money Honey
+    date: 2025-10-26
+  - file: 04-you.mp4
+    source_url: https://vkvideo.ru/video-211531138_456239144
+    start_sec: 48
+    duration_sec: 35
+    crop: ionoteka_widescreen
+    song: You
+    venue: Jam Fest, Money Honey
+    date: 2025-10-26
+  - file: rejected-umf.mp4
+    source_url: https://vkvideo.ru/video-211531138_456239191
+    start_sec: 0
+    duration_sec: 35
+    crop: stage_720
+    crop_x: 437
+    song: Time of Requital
+    venue: Underground Metal Fest
+    date: 2026-11-15
+    skip: true
+    reject_reason: unmixed live sound

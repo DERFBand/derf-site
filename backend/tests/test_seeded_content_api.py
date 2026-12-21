@@ -37,6 +37,21 @@ PUBLISHED_YOUTUBE_VIDEO_IDS = {
     "NQl_Bsry7dA",
     "m2gLL2wddSQ",
 }
+PUBLISHED_YOUTUBE_TITLES = {
+    "ct5OkX1hUqU": "D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall",
+    "yCVuKnw-mR0": "D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall",
+    "7ExGPZ115b0": "D.E.R.F. - Existential Misery, 2024-11-17, Fish Fabrique Nouvelle",
+    "bvlR_zhgGik": "D.E.R.F. - Hideout, 2024-10-27, Money Honey",
+    "GUPDm2I2Kp4": "D.E.R.F. - Вампир, 2024-10-27, Money Honey Concert Hall",
+    "JuXqh1KmCv8": "D.E.R.F. - Das Licht, 2024-11-17, Fish Fabrique Nouvelle",
+    "eMpmmPSUY9M": "D.E.R.F. - Vollständig, 2024-10-27, Money Honey Concert Hall",
+    "_8eiORZbt0I": "D.E.R.F. - Hideout, 2024-11-17, Fish Fabrique Nouvelle",
+    "9kMDQy3pPz8": "D.E.R.F. - Time of Requital, 2024-11-17, Fish Fabrique Nouvelle",
+    "KdHPYvII7Ic": "D.E.R.F. - You, 2024-11-17, Fish Fabrique Nouvelle",
+    "6JrZkotzIro": "D.E.R.F. - Over & Over, 2024-11-17, Fish Fabrique Nouvelle",
+    "NQl_Bsry7dA": "D.E.R.F. - Vollständig, 2024-02-01, ГаражСарай",
+    "m2gLL2wddSQ": "D.E.R.F. - Concert announcement, 2024-02-01, ГаражСарай",
+}
 
 
 def test_engine_uses_the_sqlite_url_set_before_import():
@@ -652,7 +667,10 @@ def test_gallery_matches_the_published_youtube_catalog_and_keeps_vk_copies(clien
     youtube_ids = {item["source_id"] for item in youtube_videos}
 
     assert youtube_ids == PUBLISHED_YOUTUBE_VIDEO_IDS
-    assert all(item["title"] for item in youtube_videos)
+    assert {
+        item["source_id"]: item["title"] for item in youtube_videos
+    } == PUBLISHED_YOUTUBE_TITLES
+    assert all(item["alt_text"] == item["title"] for item in youtube_videos)
     assert all(
         item["url"] == f"https://www.youtube.com/watch?v={item['source_id']}"
         for item in youtube_videos

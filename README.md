@@ -30,6 +30,8 @@ The brand kit and copy pack for the official accounts live in `brand/`. That pac
 
 Concert short clips are cut from `tools/short-clips/` with a `clip-set.yaml` recipe. Operator recordings, preview frames, rendered MP4s, and `captions.json` stay in `/tmp/derf-short-clips/` or another workspace named by `SHORT_CLIPS_ROOT`.
 
+Rendered concert short clips are published with the MCP tools in `docs/short-clips-publish.md`. Those tools call `upload-short` and do not drive a browser.
+
 ---
 
 ## Architecture
@@ -198,6 +200,10 @@ Nginx serves that path from `MEDIA_ROOT`. FastAPI also mounts the same directory
 Private / Internal Use
 
 ---
+
+## Short-clip upload
+
+`tools/upload-short` uploads one vertical MP4 to YouTube Shorts, VK Clips, Instagram Reels, or TikTok. Secret names and the caption schema are in `tools/upload_short/README.md`.
 
 ## CI
 

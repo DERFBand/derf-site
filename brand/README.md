@@ -4,6 +4,8 @@ This pack is for the people who open or update the official accounts. It does no
 
 The public name is D.E.R.F. See `naming.md`.
 
+Concert short-clip selection rules live in `short-clips/`. That pack does not download, render, or post.
+
 ## What to paste
 
 * Short and long bios: `copy/`

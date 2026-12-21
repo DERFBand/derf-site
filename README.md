@@ -28,6 +28,8 @@ The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/cha
 
 The brand kit and copy pack for the official accounts live in `brand/`. That pack does not post anything.
 
+Rendered concert short clips are published with the MCP tools in `docs/short-clips-publish.md`. Those tools call `upload-short` and do not drive a browser.
+
 ---
 
 ## Architecture

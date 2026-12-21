@@ -197,6 +197,10 @@ Private / Internal Use
 
 ---
 
+## Short-clip upload
+
+`tools/upload-short` uploads one vertical MP4 to YouTube Shorts, VK Clips, Instagram Reels, or TikTok. Secret names and the caption schema are in `tools/upload_short/README.md`.
+
 ## CI
 
 GitHub Actions workflow runs on every push and pull request:

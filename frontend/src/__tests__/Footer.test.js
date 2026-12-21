@@ -40,8 +40,8 @@ import { fetchSiteLinks } from '../lib/contentApi'
 describe('Footer', () => {
   it('renders links from API', async () => {
     fetchSiteLinks.mockResolvedValueOnce([
-      { id: 1, label: 'VK', url: 'https://vk.com' },
-      { id: 2, label: 'YouTube', url: 'https://youtube.com' },
+      { id: 1, key: 'vk', label: 'VK', url: 'https://vk.com' },
+      { id: 2, key: 'youtube', label: 'YouTube', url: 'https://youtube.com' },
     ])
 
     render(<Footer />)
@@ -50,14 +50,17 @@ describe('Footer', () => {
       expect(screen.getByText('VK')).toBeInTheDocument()
       expect(screen.getByText('YouTube')).toBeInTheDocument()
     })
+    expect(screen.getByRole('link', { name: 'VK' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'YouTube' }).querySelector('svg')).not.toBeNull()
     expect(fetchSiteLinks).toHaveBeenCalledWith('ru')
   })
 
   it('links the official YouTube artist channel and keeps YouTube Music on Topic', async () => {
     fetchSiteLinks.mockResolvedValueOnce([
-      { id: 2, label: 'YouTube', url: 'https://www.youtube.com/@D_E_R_F' },
+      { id: 2, key: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@D_E_R_F' },
       {
         id: 13,
+        key: 'youtube-music',
         label: 'YouTube Music',
         url: 'https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw',
       },

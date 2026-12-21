@@ -128,9 +128,10 @@ describe('pages data loading', () => {
         { service: 'apple', url: 'https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509' },
         { service: 'deezer', url: 'https://www.deezer.com/album/806683471' },
         { service: 'kion', url: 'https://music.mts.ru/album/37870959' },
+        { service: 'zvuk', url: 'https://zvuk.com/release/40824805' },
         { service: 'youtube-music', url: 'https://music.youtube.com/watch?v=TTzgTo5lWBg' },
       ],
-      unavailable_services: ['zvuk'],
+      unavailable_services: [],
       description: 'Recording, mixing, mastering, and distribution: Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio.',
     }])
     fetchSongs.mockResolvedValueOnce([
@@ -202,9 +203,16 @@ describe('pages data loading', () => {
       'href',
       'https://music.youtube.com/watch?v=TTzgTo5lWBg',
     )
+    expect(screen.getByRole('link', { name: 'music.services.zvuk' })).toHaveAttribute(
+      'href',
+      'https://zvuk.com/release/40824805',
+    )
+    expect(screen.getByRole('link', { name: 'music.services.spotify' }).querySelector('svg')).not.toBeNull()
+    screen.getAllByRole('link', { name: 'actions.openRelease' }).forEach((link) => {
+      expect(link.querySelector('svg')).not.toBeNull()
+    })
     expect(screen.getByText('music.youtubeMusicTopic')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'music.services.zvuk' })).not.toBeInTheDocument()
-    expect(screen.getByText('music.notOnService')).toBeInTheDocument()
+    expect(screen.queryByText('music.notOnService')).not.toBeInTheDocument()
     const studioCredits = screen.getAllByText(/Captain Drake recording studio/)
     expect(studioCredits).toHaveLength(2)
     expect(studioCredits.every((node) => node.className.includes('text-xs'))).toBe(true)
@@ -394,7 +402,7 @@ describe('pages data loading', () => {
     })
   })
 
-  it('states that Vollständig is not on Zvuk and still links Hideout to Zvuk', async () => {
+  it('links Vollständig and Hideout to their Zvuk releases', async () => {
     fetchReleases.mockResolvedValueOnce([
       {
         id: 1,
@@ -402,8 +410,9 @@ describe('pages data loading', () => {
         title: 'Vollständig',
         streaming_links: [
           { service: 'spotify', url: 'https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl' },
+          { service: 'zvuk', url: 'https://zvuk.com/release/40824805' },
         ],
-        unavailable_services: ['zvuk'],
+        unavailable_services: [],
       },
       {
         id: 2,
@@ -421,8 +430,11 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
     const vollstandigCard = screen.getByRole('heading', { name: 'Vollständig' }).closest('article')
     const hideoutCard = screen.getByRole('heading', { name: 'Hideout' }).closest('article')
-    expect(vollstandigCard).toHaveTextContent('music.notOnService')
-    expect(vollstandigCard.querySelector('a[href="https://zvuk.com/release/39699247"]')).toBeNull()
+    expect(vollstandigCard).not.toHaveTextContent('music.notOnService')
+    expect(vollstandigCard.querySelector('a[href="https://zvuk.com/release/40824805"]')).toHaveAttribute(
+      'href',
+      'https://zvuk.com/release/40824805',
+    )
     expect(hideoutCard).not.toHaveTextContent('music.notOnService')
     expect(hideoutCard.querySelector('a[href="https://zvuk.com/release/39699247"]')).toHaveAttribute(
       'href',

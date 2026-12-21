@@ -118,16 +118,16 @@ def test_seeded_releases_name_published_streaming_services(client):
     vollstandig = _streaming_links_by_service(vollstandig_release)
     hideout = _streaming_links_by_service(hideout_release)
 
-    assert list(vollstandig) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "youtube-music"]
+    assert list(vollstandig) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk", "youtube-music"]
     assert vollstandig["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
     assert vollstandig["yandex"] == "https://music.yandex.ru/album/37870959"
     assert vollstandig["vk"] == "https://music.vk.com/link/VVDuG"
     assert vollstandig["apple"] == "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509"
     assert vollstandig["deezer"] == "https://www.deezer.com/album/806683471"
     assert vollstandig["kion"] == "https://music.mts.ru/album/37870959"
+    assert vollstandig["zvuk"] == "https://zvuk.com/release/40824805"
     assert vollstandig["youtube-music"] == "https://music.youtube.com/watch?v=TTzgTo5lWBg"
-    assert "zvuk" not in vollstandig
-    assert vollstandig_release["unavailable_services"] == ["zvuk"]
+    assert vollstandig_release["unavailable_services"] == []
     assert hideout_release["unavailable_services"] == []
 
     assert list(hideout) == ["spotify", "yandex", "vk", "apple", "deezer", "kion", "zvuk", "youtube-music"]
@@ -167,14 +167,15 @@ def test_reseed_corrects_an_existing_release_row(client):
             spotify = spotify_result.first()
             spotify.url = "https://example.com/wrong-spotify"
             session.add(spotify)
-            session.add(
-                ReleaseStreamingLink(
-                    release_id=release.id,
-                    service="zvuk",
-                    url="https://example.com/wrong-zvuk",
-                    sort_order=6,
+            zvuk_result = await session.exec(
+                select(ReleaseStreamingLink).where(
+                    ReleaseStreamingLink.release_id == release.id,
+                    ReleaseStreamingLink.service == "zvuk",
                 )
             )
+            zvuk = zvuk_result.first()
+            zvuk.url = "https://example.com/wrong-zvuk"
+            session.add(zvuk)
             tr_result = await session.exec(
                 select(ReleaseTranslation).where(
                     ReleaseTranslation.release_id == release.id,
@@ -236,8 +237,8 @@ def test_reseed_corrects_an_existing_release_row(client):
     repaired_links = _streaming_links_by_service(repaired)
     assert repaired_links["spotify"] == "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl"
     assert repaired_links["youtube-music"] == "https://music.youtube.com/watch?v=TTzgTo5lWBg"
-    assert "zvuk" not in repaired_links
-    assert repaired["unavailable_services"] == ["zvuk"]
+    assert repaired_links["zvuk"] == "https://zvuk.com/release/40824805"
+    assert repaired["unavailable_services"] == []
     assert repaired_hideout["title"] == "Hideout"
     hideout_links = _streaming_links_by_service(repaired_hideout)
     assert hideout_links["zvuk"] == "https://zvuk.com/release/39699247"
@@ -407,8 +408,13 @@ OFFICIAL_SITE_LINKS = {
     "vk-music": "https://vk.com/artist/195301243240341639",
     "apple-music": "https://music.apple.com/us/artist/derf/585370415",
     "deezer": "https://www.deezer.com/artist/337054041",
-    "zvuk": "https://zvuk.com/artist/24485245",
+    "zvuk": "https://zvuk.com/artist/213350202",
     "youtube-music": "https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw",
+    "kion": "https://music.mts.ru/artist/24485245",
+    "tiktok": "https://www.tiktok.com/@derfmusic",
+    "musicbrainz": "https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9",
+    "discogs": "https://www.discogs.com/artist/18723837-D-E-R-F",
+    "wikidata": "https://www.wikidata.org/wiki/Q142843594",
 }
 
 
@@ -483,17 +489,17 @@ def test_youtube_site_link_is_the_artist_channel(client):
 
 
 @pytest.mark.parametrize(
-    ("lang", "yandex_label", "vk_music_label", "vk_video_label", "zvuk_label", "hideout_label"),
+    ("lang", "yandex_label", "vk_music_label", "vk_video_label", "zvuk_label", "hideout_label", "kion_label"),
     [
-        ("en", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
-        ("en-GB", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout"),
-        ("ru", "Яндекс Музыка", "VK Музыка", "VK Видео", "Звук", "Band.link: Hideout"),
-        ("de", "Yandex Musik", "VK Musik", "VK Video", "Zvuk", "Band.link: Hideout"),
-        ("fr", "Yandex Musique", "VK Musique", "VK Vidéo", "Zvuk", "Band.link: Hideout"),
+        ("en", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout", "KION Music"),
+        ("en-GB", "Yandex Music", "VK Music", "VK Video", "Zvuk", "Band.link: Hideout", "KION Music"),
+        ("ru", "Яндекс Музыка", "VK Музыка", "VK Видео", "Звук", "Band.link: Hideout", "КИОН Музыка"),
+        ("de", "Yandex Musik", "VK Musik", "VK Video", "Zvuk", "Band.link: Hideout", "KION Music"),
+        ("fr", "Yandex Musique", "VK Musique", "VK Vidéo", "Zvuk", "Band.link: Hideout", "KION Music"),
     ],
 )
 def test_links_endpoint_localizes_labels(
-    client, lang, yandex_label, vk_music_label, vk_video_label, zvuk_label, hideout_label
+    client, lang, yandex_label, vk_music_label, vk_video_label, zvuk_label, hideout_label, kion_label
 ):
     response = client.get("/api/v1/content/links", params={"lang": lang})
     assert response.status_code == 200
@@ -503,12 +509,17 @@ def test_links_endpoint_localizes_labels(
     assert links["vk-video"]["label"] == vk_video_label
     assert links["zvuk"]["label"] == zvuk_label
     assert links["bandlink-hideout"]["label"] == hideout_label
+    assert links["kion"]["label"] == kion_label
     assert links["telegram"]["label"] == "Telegram"
     assert links["bandlink"]["label"] == "Band.link: Vollständig"
     assert links["youtube"]["url"] == OFFICIAL_SITE_LINKS["youtube"]
     assert links["youtube-music"]["label"] == "YouTube Music"
     assert links["youtube-music"]["url"] == OFFICIAL_SITE_LINKS["youtube-music"]
     assert links["youtube-music"]["url"] != links["youtube"]["url"]
+    assert links["tiktok"]["url"] == OFFICIAL_SITE_LINKS["tiktok"]
+    assert links["musicbrainz"]["url"] == OFFICIAL_SITE_LINKS["musicbrainz"]
+    assert links["discogs"]["url"] == OFFICIAL_SITE_LINKS["discogs"]
+    assert links["wikidata"]["url"] == OFFICIAL_SITE_LINKS["wikidata"]
 
 
 def test_reseed_inserts_a_missing_official_link(client):

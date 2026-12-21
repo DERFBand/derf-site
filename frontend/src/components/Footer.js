@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { fetchSiteLinks } from '../lib/contentApi'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
+import PlatformMark from './PlatformMark'
 
 export default function Footer() {
   const router = useRouter()
@@ -50,7 +51,8 @@ export default function Footer() {
 
         <div className="flex flex-wrap gap-3 text-sm">
           {links.map((link) => (
-            <a key={link.id} className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-zinc-200 transition hover:border-white/20 hover:bg-white/10" href={link.url} target="_blank" rel="noreferrer">
+            <a key={link.id} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-zinc-200 transition hover:border-white/20 hover:bg-white/10" href={link.url} target="_blank" rel="noreferrer">
+              <PlatformMark name={link.key} />
               {link.label}
             </a>
           ))}

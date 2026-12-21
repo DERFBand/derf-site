@@ -49,6 +49,17 @@ OFFICIAL_LINKS = (
     "https://band.link/SJMpv",
     "https://t.me/derfmusic",
     "https://open.spotify.com/artist/1g3kmesF1yDv9H0UspSfMJ",
+    "https://music.yandex.ru/artist/24485245",
+    "https://vk.com/artist/195301243240341639",
+    "https://music.apple.com/us/artist/derf/585370415",
+    "https://www.deezer.com/artist/337054041",
+    "https://zvuk.com/artist/213350202",
+    "https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw",
+    "https://music.mts.ru/artist/24485245",
+    "https://www.tiktok.com/@derfmusic",
+    "https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9",
+    "https://www.discogs.com/artist/18723837-D-E-R-F",
+    "https://www.wikidata.org/wiki/Q142843594",
 )
 LINEUP_EN = (
     "Alexey Dobrov — guitar and vocals",
@@ -173,6 +184,8 @@ def test_pack_copy_never_uses_derf_as_the_public_name():
             text.replace("derfband.com", "")
             .replace("derfmusic", "")
             .replace("@D_E_R_F", "")
+            .replace("@derf.band", "")
+            .replace("music.apple.com/us/artist/derf/585370415", "")
             .replace("D.E.R.F.", "")
         )
         assert PUBLIC_NAME_OUTSIDE_HANDLE.search(stripped) is None

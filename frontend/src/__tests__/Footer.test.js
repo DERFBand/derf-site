@@ -77,6 +77,23 @@ describe('Footer', () => {
     )
   })
 
+  it('links the official Instagram profile with its platform mark', async () => {
+    fetchSiteLinks.mockResolvedValueOnce([
+      {
+        id: 19,
+        key: 'instagram',
+        label: 'Instagram',
+        url: 'https://www.instagram.com/derf.band/',
+      },
+    ])
+
+    render(<Footer />)
+
+    const instagram = await screen.findByRole('link', { name: 'Instagram' })
+    expect(instagram).toHaveAttribute('href', 'https://www.instagram.com/derf.band/')
+    expect(instagram.querySelector('svg')).not.toBeNull()
+  })
+
   it('prints one period after D.E.R.F. in the copyright line', async () => {
     fetchSiteLinks.mockResolvedValueOnce([])
 

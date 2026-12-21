@@ -105,6 +105,7 @@ SITE_LINK_LABELS = {
     "youtube-music": {"en": "YouTube Music", "ru": "YouTube Music", "de": "YouTube Music", "fr": "YouTube Music"},
     "kion": {"en": "KION Music", "ru": "КИОН Музыка", "de": "KION Music", "fr": "KION Music"},
     "tiktok": {"en": "TikTok", "ru": "TikTok", "de": "TikTok", "fr": "TikTok"},
+    "instagram": {"en": "Instagram", "ru": "Instagram", "de": "Instagram", "fr": "Instagram"},
     "musicbrainz": {"en": "MusicBrainz", "ru": "MusicBrainz", "de": "MusicBrainz", "fr": "MusicBrainz"},
     "discogs": {"en": "Discogs", "ru": "Discogs", "de": "Discogs", "fr": "Discogs"},
     "wikidata": {"en": "Wikidata", "ru": "Wikidata", "de": "Wikidata", "fr": "Wikidata"},
@@ -1376,18 +1377,24 @@ async def seed_default_content() -> None:
         {"key": "kion", "label": "KION Music", "url": "https://music.mts.ru/artist/24485245", "sort_order": 13},
         {"key": "tiktok", "label": "TikTok", "url": "https://www.tiktok.com/@derfmusic", "sort_order": 14},
         {
+            "key": "instagram",
+            "label": "Instagram",
+            "url": "https://www.instagram.com/derf.band/",
+            "sort_order": 15,
+        },
+        {
             "key": "musicbrainz",
             "label": "MusicBrainz",
             "url": "https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9",
-            "sort_order": 15,
+            "sort_order": 16,
         },
         {
             "key": "discogs",
             "label": "Discogs",
             "url": "https://www.discogs.com/artist/18723837-D-E-R-F",
-            "sort_order": 16,
+            "sort_order": 17,
         },
-        {"key": "wikidata", "label": "Wikidata", "url": "https://www.wikidata.org/wiki/Q142843594", "sort_order": 17},
+        {"key": "wikidata", "label": "Wikidata", "url": "https://www.wikidata.org/wiki/Q142843594", "sort_order": 18},
     ]
     site_setting_seed = [
         {"key": "site_name", "lang": None, "value": "D.E.R.F."},

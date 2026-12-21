@@ -57,6 +57,7 @@ OFFICIAL_LINKS = (
     "https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw",
     "https://music.mts.ru/artist/24485245",
     "https://www.tiktok.com/@derfmusic",
+    "https://www.instagram.com/derf.band/",
     "https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9",
     "https://www.discogs.com/artist/18723837-D-E-R-F",
     "https://www.wikidata.org/wiki/Q142843594",

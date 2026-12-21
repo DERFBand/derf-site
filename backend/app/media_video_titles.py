@@ -3,31 +3,14 @@
 from __future__ import annotations
 
 # Longest published phrases first so "Money Honey Concert Hall" wins over a
-# shorter leftover, "Live in St. Petersburg" keeps the Russian prepositional
-# city form, and "Saint-Petersburg" is not split by a later city form.
+# shorter leftover, and "Saint-Petersburg" is not split by a later city form.
 VIDEO_TITLE_PHRASES: tuple[tuple[str, dict[str, str]], ...] = (
-    (
-        "heavy metal and hard rock club",
-        {
-            "ru": "клуб хэви-метала и хард-рока",
-            "de": "Heavy-Metal- und Hardrock-Club",
-            "fr": "club de heavy metal et de hard rock",
-        },
-    ),
     (
         "Money Honey Concert Hall",
         {
             "ru": "Концертный зал Money Honey",
             "de": "Konzerthalle Money Honey",
             "fr": "Salle de concert Money Honey",
-        },
-    ),
-    (
-        "Full Concert Performance",
-        {
-            "ru": "полное концертное выступление",
-            "de": "vollständige Konzertaufführung",
-            "fr": "prestation complète du concert",
         },
     ),
     (
@@ -39,27 +22,11 @@ VIDEO_TITLE_PHRASES: tuple[tuple[str, dict[str, str]], ...] = (
         },
     ),
     (
-        "Concert Saint-Petersburg",
-        {
-            "ru": "Концерт, Санкт-Петербург",
-            "de": "Konzert Sankt Petersburg",
-            "fr": "Concert Saint-Pétersbourg",
-        },
-    ),
-    (
         "Premiere Concert",
         {
             "ru": "Премьерный концерт",
             "de": "Premierenkonzert",
             "fr": "Concert inaugural",
-        },
-    ),
-    (
-        "Live in St. Petersburg",
-        {
-            "ru": "Концерт в Санкт-Петербурге",
-            "de": "Live in Sankt Petersburg",
-            "fr": "Live à Saint-Pétersbourg",
         },
     ),
     (
@@ -92,14 +59,6 @@ VIDEO_TITLE_PHRASES: tuple[tuple[str, dict[str, str]], ...] = (
             "ru": "полный концерт",
             "de": "vollständiges Konzert",
             "fr": "concert intégral",
-        },
-    ),
-    (
-        "Live in",
-        {
-            "ru": "Концерт в",
-            "de": "Live in",
-            "fr": "Live à",
         },
     ),
     (

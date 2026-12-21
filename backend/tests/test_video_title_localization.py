@@ -9,28 +9,24 @@ VIDEO_TITLE_VENUE = {
         "concert_hall": "Money Honey Concert Hall",
         "city": "St. Petersburg",
         "premiere": "Premiere Concert",
-        "live_city": "Live in St. Petersburg",
         "spb": "SPB",
     },
     "ru": {
         "concert_hall": "Концертный зал Money Honey",
         "city": "Санкт-Петербург",
         "premiere": "Премьерный концерт",
-        "live_city": "Концерт в Санкт-Петербурге",
         "spb": "СПб",
     },
     "de": {
         "concert_hall": "Konzerthalle Money Honey",
         "city": "Sankt Petersburg",
         "premiere": "Premierenkonzert",
-        "live_city": "Live in Sankt Petersburg",
         "spb": "SPB",
     },
     "fr": {
         "concert_hall": "Salle de concert Money Honey",
         "city": "Saint-Pétersbourg",
         "premiere": "Concert inaugural",
-        "live_city": "Live à Saint-Pétersbourg",
         "spb": "SPB",
     },
 }
@@ -91,6 +87,12 @@ def test_video_titles_follow_the_requested_language(client, lang):
     if catalog_lang == "en":
         assert jam["title"] == PUBLISHED_JAM_FEST_VAMPIRE
         assert premiere["title"] == PUBLISHED_PREMIERE_VAMPIRE
+        assert videos["ct5OkX1hUqU"]["title"] == (
+            "D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall"
+        )
+        assert videos["NQl_Bsry7dA"]["title"] == (
+            "D.E.R.F. - Vollständig, 2024-02-01, ГаражСарай"
+        )
         return
 
     for item in videos.values():
@@ -99,16 +101,14 @@ def test_video_titles_follow_the_requested_language(client, lang):
             assert marker not in title
     assert ionoteka["title"] == ionoteka["album_title"]
     full_show = videos["456239147"]
-    live_city = videos["NQl_Bsry7dA"]
+    garage_song = videos["NQl_Bsry7dA"]
+    save_your_life = videos["ct5OkX1hUqU"]
     assert FULL_CONCERT[catalog_lang] in full_show["title"]
     assert "full concert" not in full_show["title"]
-    assert phrases["live_city"] in live_city["title"]
-    assert "St. Petersburg" not in live_city["title"]
-    if catalog_lang == "ru":
-        assert "в Санкт-Петербург " not in live_city["title"]
-    heavy_metal = videos["ct5OkX1hUqU"]
-    assert "Heavy Metal Live" in heavy_metal["title"]
-    assert phrases["city"] in heavy_metal["title"]
+    assert garage_song["title"] == "D.E.R.F. - Vollständig, 2024-02-01, ГаражСарай"
+    assert "Save Your Life" in save_your_life["title"]
+    assert phrases["concert_hall"] in save_your_life["title"]
+    assert "Money Honey Concert Hall" not in save_your_life["title"]
     rock_fest = videos["456239154"]
     assert phrases["spb"] in rock_fest["title"]
     if catalog_lang == "ru":

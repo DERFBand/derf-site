@@ -189,6 +189,7 @@ class PostRead(BaseModel):
 class HomeContent(BaseModel):
     latest_release: Optional[ReleaseRead] = None
     next_event: Optional[EventRead] = None
+    upcoming_events: list[EventRead] = []
     featured_media: list[MediaItemRead] = []
     press_items: list[PressItemRead] = []
     site_links: list[SiteLinkRead] = []

@@ -20,6 +20,7 @@
   "sections": {
     "latestRelease": "Neueste Veröffentlichung",
     "nextShow": "Nächstes Konzert",
+    "alsoUpcoming": "Auch im Dezember",
     "featuredMedia": "Ausgewählte Medien",
     "pressHighlights": "Presse im Überblick",
     "about": "Über die Band",
@@ -49,6 +50,7 @@
     "loadMore": "Mehr laden",
     "tickets": "Tickets",
     "source": "Quelle",
+    "showDetails": "Konzertdetails",
     "home": "Zur Startseite",
     "closePlayer": "Player schließen",
     "closePhoto": "Foto schließen",

@@ -27,6 +27,7 @@
     "forum": "Форум",
     "chat": "Чат",
     "upcomingShows": "Предстоящие концерты",
+    "decemberShows": "Декабрь — два концерта",
     "pastShows": "Прошедшие концерты",
     "threads": "Темы",
     "recentMessages": "Последние сообщения"
@@ -44,7 +45,11 @@
     "logout": "Выйти",
     "loadMore": "Показать ещё",
     "tickets": "Билеты",
-    "source": "Источник"
+    "source": "Источник",
+    "poster": "Афиша",
+    "directions": "Как добраться",
+    "eventDetails": "Подробнее",
+    "reserveTable": "Столики"
   },
   "auth": {
     "title": "Аккаунт",

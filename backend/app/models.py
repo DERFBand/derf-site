@@ -33,6 +33,8 @@ class Event(SQLModel, table=True):
     start_at: datetime = Field(index=True)
     ticket_url: Optional[str] = None
     source_url: Optional[str] = None
+    directions_url: Optional[str] = None
+    image_url: Optional[str] = None
     is_cancelled: bool = Field(default=False, index=True)
     translations: List["EventTranslation"] = Relationship(back_populates="event")
 

@@ -27,6 +27,7 @@
     "forum": "Forum",
     "chat": "Live chat",
     "upcomingShows": "Upcoming shows",
+    "decemberShows": "December — two shows",
     "pastShows": "Past shows",
     "threads": "Threads",
     "recentMessages": "Recent messages"
@@ -44,7 +45,11 @@
     "logout": "Log out",
     "loadMore": "Load more",
     "tickets": "Tickets",
-    "source": "Source"
+    "source": "Source",
+    "poster": "Poster",
+    "directions": "Directions",
+    "eventDetails": "Details",
+    "reserveTable": "Tables"
   },
   "auth": {
     "title": "Account",

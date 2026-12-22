@@ -1,0 +1,133 @@
+[
+  {
+    "slug": "vampir",
+    "title": "Вампир",
+    "language": "ru",
+    "author": "Alexey Dobrov",
+    "year_label": "2003",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239185.jpg",
+    "sort_order": 0
+  },
+  {
+    "slug": "das-licht",
+    "title": "Das Licht",
+    "language": "de",
+    "author": "Alexey Dobrov",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239182.jpg",
+    "sort_order": 1
+  },
+  {
+    "slug": "existential-misery",
+    "title": "Existential Misery",
+    "language": "en",
+    "author": "Andrey Filippov",
+    "year_label": "2022, 2025",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239186.jpg",
+    "sort_order": 2
+  },
+  {
+    "slug": "hideout",
+    "title": "Hideout",
+    "language": "en",
+    "author": "Alexey Dobrov",
+    "year_label": "2015",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "duration": "3:51",
+    "recording_credit": true,
+    "image_url": "/assets/gallery/videos/vk-456239189.jpg",
+    "sort_order": 3
+  },
+  {
+    "slug": "memory",
+    "title": "Memory",
+    "language": "en",
+    "author": "Alexey Dobrov",
+    "year_label": "2016",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239156.jpg",
+    "sort_order": 4
+  },
+  {
+    "slug": "overn-over",
+    "title": "Over'n'Over",
+    "language": "en",
+    "author": "Alexey Dobrov",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239139.jpg",
+    "sort_order": 5
+  },
+  {
+    "slug": "save-your-life",
+    "title": "Save Your Life",
+    "language": "en",
+    "author": "Alexey Dobrov",
+    "year_label": "2014",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239188.jpg",
+    "sort_order": 6
+  },
+  {
+    "slug": "schmerz",
+    "title": "Schmerz",
+    "language": "de,fr,en,ru",
+    "author": "Alexey Dobrov",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239190.jpg",
+    "sort_order": 7
+  },
+  {
+    "slug": "time-of-requital",
+    "title": "Time of Requital",
+    "language": "en",
+    "author": "Alexey Dobrov",
+    "year_label": "2004",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239191.jpg",
+    "sort_order": 8
+  },
+  {
+    "slug": "vollstandig",
+    "title": "Vollständig",
+    "language": "de",
+    "author": "Alexey Dobrov",
+    "year_label": "2014",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "duration": "3:50",
+    "recording_credit": true,
+    "image_url": "/assets/gallery/videos/vk-456239183.jpg",
+    "sort_order": 9
+  },
+  {
+    "slug": "you",
+    "title": "You",
+    "language": "en",
+    "author": "Alexey Dobrov",
+    "year_label": "2020",
+    "source_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "image_url": "/assets/gallery/videos/vk-456239144.jpg",
+    "sort_order": 10
+  },
+  {
+    "slug": "lovets",
+    "title": "Ловец",
+    "language": "ru",
+    "year_label": "2026",
+    "source_url": "https://vkvideo.ru/@derfmusic/all",
+    "is_live": true,
+    "image_url": "/assets/gallery/videos/vk-456239187.jpg",
+    "sort_order": 11
+  },
+  {
+    "slug": "the-flood",
+    "title": "The Flood",
+    "language": "en",
+    "year_label": "2026",
+    "source_url": "https://vkvideo.ru/@derfmusic/all",
+    "is_live": true,
+    "image_url": "/assets/gallery/videos/vk-456239184.jpg",
+    "sort_order": 12
+  }
+]

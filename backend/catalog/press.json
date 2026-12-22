@@ -1,0 +1,67 @@
+[
+  {
+    "url": "https://vk.com/@derfmusic-blagodarnosti-post-1",
+    "kind": "article",
+    "source": "VK",
+    "published_at": "2025-09-22T00:36:25",
+    "image_url": "/assets/press/credits-post-1.jpg",
+    "translations": {
+      "ru": "Благодарности пост №1",
+      "en": "Credits post No. 1",
+      "de": "Danksagung Nr. 1",
+      "fr": "Remerciements n° 1"
+    }
+  },
+  {
+    "url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+    "kind": "article",
+    "source": "VK",
+    "published_at": "2025-07-17T22:30:43",
+    "image_url": "/assets/press/song-lyrics.jpg",
+    "translations": {
+      "ru": "Тексты песен D.E.R.F.",
+      "en": "D.E.R.F. song lyrics",
+      "de": "Songtexte von D.E.R.F.",
+      "fr": "Paroles des chansons de D.E.R.F."
+    }
+  },
+  {
+    "url": "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/",
+    "kind": "interview",
+    "source": "MUZSMI",
+    "published_at": "2024-12-18T00:00:00",
+    "image_url": "/assets/press/muzsmi-four-languages.jpg",
+    "translations": {
+      "ru": "Группа D.E.R.F. – 4 языка и 1 цель на троих",
+      "en": "D.E.R.F. – 4 languages and 1 goal for three",
+      "de": "D.E.R.F. – 4 Sprachen und 1 Ziel zu dritt",
+      "fr": "D.E.R.F. – 4 langues et 1 objectif à trois"
+    }
+  },
+  {
+    "url": "http://www.heavymusic.ru/article/1009/",
+    "kind": "interview",
+    "source": "HeavyMusic.ru",
+    "published_at": "2024-12-12T00:00:00",
+    "image_url": "/assets/press/heavymusic-room-for-everyone.jpg",
+    "translations": {
+      "ru": "«Пространства хватит на всех!»",
+      "en": "There is room for everyone!",
+      "de": "Es ist Platz für alle!",
+      "fr": "Il y a de la place pour tout le monde !"
+    }
+  },
+  {
+    "url": "https://vk.com/@derfmusic-o-zapisi-nastoyaschego-rokametala",
+    "kind": "article",
+    "source": "VK",
+    "published_at": "2024-12-02T02:19:46",
+    "image_url": "/assets/press/recording-real-rock-metal.jpg",
+    "translations": {
+      "ru": "О записи «настоящего» рока/метала",
+      "en": "On recording \"real\" rock/metal",
+      "de": "Über die Aufnahme von „echtem“ Rock/Metal",
+      "fr": "Sur l'enregistrement d'un « vrai » rock/metal"
+    }
+  }
+]

@@ -12,7 +12,7 @@
 
 | Слой | Файл / endpoint | Поведение |
 |------|-----------------|-----------|
-| Канон строк галереи | `backend/app/media_seed.py` → `MEDIA_SEED` | Список dict: фото + видео. Для VK `url` = watch URL, превью — локальный JPEG под `frontend/public`. |
+| Канон строк галереи | `backend/catalog/media.json` | Список dict: фото + видео. Для VK `url` = watch URL, превью — локальный JPEG под `frontend/public`. Сид читает JSON через `app/catalog_loader.py`. |
 | Сид в БД | `backend/app/crud.py` → `seed_default_content()` | Upsert по **`url`**: создать `MediaItem` или обновить поля из seed. Ключи `captions` / `titles` в БД не пишутся — только в `MEDIA_CAPTIONS` / `MEDIA_TITLES` в `crud.py`. |
 | Старт API | `backend/app/main.py` (`startup`) | Каждый запуск вызывает `seed_default_content()`. |
 | Ручной ресид | `POST /api/v1/events/bulk-add` (admin) | Тот же `seed_default_content()` (не только events). |
@@ -50,7 +50,7 @@
 **После Lane B1 (финальные title на VK):**
 
 1. Заполнить `brand/promo/svezhest-2026/setlist.manifest.yaml` (`song`, `vk_url`, длительности).
-2. Для каждой строки добавить блок в конец секции VK-видео в `backend/app/media_seed.py` (рядом с UMF 2026-11-15 / Strast — тот же шаблон dict).
+2. Для каждой строки добавить объект в конец массива VK-видео в `backend/catalog/media.json` (рядом с UMF 2026-11-15 / Strast — тот же шаблон полей).
 3. Положить превью: `frontend/public/assets/gallery/videos/vk-{source_id}.jpg` (кадр из локального MP4 через ffmpeg или экспорт превью из VK; **не** hotlink на CDN VK).
 4. Прогнать тесты; обновить счётчики в `backend/tests/test_seeded_content_api.py`:
    - `len(vk_videos) == 72` → `72 + N`
@@ -63,7 +63,7 @@
 
 | Подход | Плюсы | Минусы |
 |--------|--------|--------|
-| **`MEDIA_SEED` + ресид** (рекомендуется) | Как весь каталог; CI проверяет файлы превью; повторный seed чинит title после правок VK | Большой `media_seed.py`; нужны JPEG в git |
+| **`media.json` + ресид** (рекомендуется) | Как весь каталог; CI проверяет файлы превью; повторный seed чинит title после правок VK | Большой JSON; нужны JPEG в git |
 | Admin API | Быстро для одного фото | Нет VK video workflow |
 | Одноразовый SQL/script в БД | Мимо git | Потеряется при следующем seed (поля перезапишутся из `MEDIA_SEED`) |
 
@@ -74,7 +74,7 @@
 Когда manifest заполнен, можно сгенерировать Python-фрагмент:
 
 ```python
-# paste into backend/app/media_seed.py (after inventory)
+# paste into backend/catalog/media.json (after inventory)
 _SVEZHEST_SUFFIX = "(СПб, «Свежесть Фест», Fish Fabrique, 2026-12-19)"
 _SVEZHEST_VIDEOS = [
     # ("Hideout", "456239999", "3:42"),  # TODO: real source_id + duration

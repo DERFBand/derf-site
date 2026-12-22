@@ -20,6 +20,7 @@
   "sections": {
     "latestRelease": "Latest release",
     "nextShow": "Next show",
+    "alsoUpcoming": "Also this December",
     "featuredMedia": "Featured media",
     "pressHighlights": "Press highlights",
     "about": "About",
@@ -49,6 +50,7 @@
     "loadMore": "Load more",
     "tickets": "Tickets",
     "source": "Source",
+    "showDetails": "Show details",
     "home": "Back to the homepage",
     "closePlayer": "Close player",
     "closePhoto": "Close photo",

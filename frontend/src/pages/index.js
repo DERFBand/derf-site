@@ -89,6 +89,7 @@ export default function Home({
 
   const latestRelease = home?.latest_release || null
   const nextShow = home?.next_event || null
+  const alsoUpcoming = (home?.upcoming_events || []).slice(1, 3)
   const heroBackground = HERO_PHOTO_URL
 
   const locale = i18n.language || lang
@@ -201,10 +202,25 @@ export default function Home({
                     {t('actions.source')}
                   </a>
                 ) : null}
-                <Link href="/shows" className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
-                  {t('sections.shows')}
+                <Link href={nextShow?.id ? `/shows/${nextShow.id}` : '/shows'} className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100">
+                  {nextShow?.id ? t('actions.showDetails') : t('sections.shows')}
                 </Link>
               </div>
+              {alsoUpcoming.length ? (
+                <div className="mt-6 border-t border-white/10 pt-5">
+                  <div className="text-xs text-zinc-500">{t('sections.alsoUpcoming')}</div>
+                  <ul className="mt-3 space-y-3">
+                    {alsoUpcoming.map((event) => (
+                      <li key={event.id}>
+                        <Link href={`/shows/${event.id}`} className="group block rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-red-500/25 hover:bg-white/[0.04]">
+                          <div className="text-sm font-semibold text-white group-hover:text-red-200">{event.title}</div>
+                          <div className="mt-1 text-xs text-zinc-400">{formatDate(event.start_at, locale)}</div>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           </article>
 

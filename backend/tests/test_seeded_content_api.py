@@ -1378,32 +1378,22 @@ def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
     next_show_ru = client.get("/api/v1/content/home", params={"lang": "ru"}).json()["next_event"]
     next_show_de = client.get("/api/v1/content/home", params={"lang": "de"}).json()["next_event"]
     next_show_fr = client.get("/api/v1/content/home", params={"lang": "fr"}).json()["next_event"]
-    assert next_show["title"] == "D.E.R.F. at Underground Metal Fest XII"
-    assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
-    assert next_show["ticket_url"] == "https://vk.com/undergroundmetalfest12"
-    assert next_show["source_url"] == "https://vk.com/wall-211531138_433"
-    assert "Ligovsky 50, building 16" in next_show["description"]
+    assert next_show["title"] == "D.E.R.F. at New Year Gig"
+    assert str(next_show["start_at"]).startswith("2026-12-27T19:00:00")
+    assert next_show["ticket_url"] == "tel:+79992345633"
+    assert next_show["source_url"] == "https://vk.com/wall-159982574_11616"
     assert "500 RUB" in next_show["description"]
-    assert "400 RUB" in next_show["description"]
-    assert next_show_ru["title"] == "D.E.R.F. на Underground Metal Fest XII"
-    assert "Лиговский 50, корпус 16" in next_show_ru["description"]
-    assert "500 рублей" in next_show_ru["description"]
-    assert "400 рублей" in next_show_ru["description"]
-    assert next_show["venue"] == "Ионотека"
-    assert next_show_de["title"] == "D.E.R.F. beim Underground Metal Fest XII"
-    assert next_show_de["venue"] == "Ionoteka"
-    assert "Ionoteka" in next_show_de["description"]
-    assert "Sindrom navyazchivyh gryoz" in next_show_de["description"]
-    assert "Ligowski 50, Gebäude 16" in next_show_de["description"]
-    assert "500 Rubel" in next_show_de["description"]
-    assert "400 Rubel" in next_show_de["description"]
-    assert next_show_fr["title"] == "D.E.R.F. à l'Underground Metal Fest XII"
-    assert next_show_fr["venue"] == "Ionoteka"
-    assert "Ionoteka" in next_show_fr["description"]
-    assert "Sindrom navyazchivyh gryoz" in next_show_fr["description"]
-    assert "Ligovski 50, bâtiment 16" in next_show_fr["description"]
-    assert "500 roubles" in next_show_fr["description"]
-    assert "400 roubles" in next_show_fr["description"]
+    assert next_show_ru["title"] == "D.E.R.F. на New Year Gig"
+    assert "500 ₽" in next_show_ru["description"]
+    assert next_show["venue"] == "ГаражСарай"
+    assert next_show_de["title"] == "D.E.R.F. beim New Year Gig"
+    assert next_show_de["venue"] == "GarazhSaray"
+    assert next_show_fr["title"] == "D.E.R.F. au New Year Gig"
+    assert next_show_fr["venue"] == "GarazhSaray"
+
+    home = client.get("/api/v1/content/home", params={"lang": "en"}).json()
+    assert len(home["upcoming_events"]) >= 2
+    assert str(home["upcoming_events"][1]["start_at"]).startswith("2026-12-30T18:00:00")
 
 
 def test_december_30_concert_uses_the_festival_poster(client, monkeypatch, admin_headers):
@@ -1427,8 +1417,12 @@ def test_december_30_concert_uses_the_festival_poster(client, monkeypatch, admin
         lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
     )
     next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
-    assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
-    assert next_show["image_url"] == poster
+    assert str(next_show["start_at"]).startswith("2026-12-27T19:00:00")
+    garage_poster = "/assets/gallery/photos/new-year-gig-garagesaray-2026.jpg"
+    assert next_show["image_url"] == garage_poster
+    second = client.get("/api/v1/content/home", params={"lang": "en"}).json()["upcoming_events"][1]
+    assert str(second["start_at"]).startswith("2026-12-30T18:00:00")
+    assert second["image_url"] == poster
 
     live_rows = [
         item
@@ -1477,8 +1471,12 @@ def test_december_30_concert_uses_the_festival_poster(client, monkeypatch, admin
         lambda: datetime(2026, 12, 19, 20, 0, tzinfo=SHOW_TIMEZONE),
     )
     next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
-    assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
-    assert next_show["image_url"] == poster
+    assert str(next_show["start_at"]).startswith("2026-12-27T19:00:00")
+    garage_poster = "/assets/gallery/photos/new-year-gig-garagesaray-2026.jpg"
+    assert next_show["image_url"] == garage_poster
+    second = client.get("/api/v1/content/home", params={"lang": "en"}).json()["upcoming_events"][1]
+    assert str(second["start_at"]).startswith("2026-12-30T18:00:00")
+    assert second["image_url"] == poster
 
     live_rows = [
         item
@@ -1530,7 +1528,7 @@ def test_cancelled_show_is_not_the_next_show(client, monkeypatch, admin_headers)
         cancelled = _event_starting(client.get("/api/v1/events", params={"lang": "en"}).json(), "2026-12-19T19:00:00")
         assert cancelled["is_cancelled"] is True
         next_show = client.get("/api/v1/content/home", params={"lang": "en"}).json()["next_event"]
-        assert str(next_show["start_at"]).startswith("2026-12-30T18:00:00")
+        assert str(next_show["start_at"]).startswith("2026-12-27T19:00:00")
         assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
         still_cancelled = _event_starting(
             client.get("/api/v1/events", params={"lang": "en"}).json(),

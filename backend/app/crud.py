@@ -1229,6 +1229,39 @@ async def seed_default_content() -> None:
             ),
         ),
         _show(
+            "D.E.R.F. at New Year Gig",
+            "D.E.R.F. на New Year Gig",
+            "ГаражСарай",
+            "2026-12-27T19:00:00",
+            ticket_url="tel:+79992345633",
+            source_url="https://vk.com/wall-159982574_11616",
+            image_url="/assets/gallery/photos/new-year-gig-garagesaray-2026.jpg",
+            description_en=(
+                "New Year Gig mini-fest at GarazhSaray: SUPERTIME, D.E.R.F., VKhS, "
+                "PerepAd and NAPROTIV. Vasilyevsky Island, 10th Line V.O., 57b. "
+                "Doors 19:00. Suggested donation 500 RUB. Table reservations: +7 (999) 234-56-33."
+            ),
+            description_ru=(
+                "Предновогодний минифест New Year Gig в трактире «ГаражСарай»: "
+                "СУПЕРТАЙМ, D.E.R.F., ВХС, ПерепАд, НАПРОТИВ. "
+                "Санкт-Петербург, Василеостровский район, 10-я линия В.О., 57б. "
+                "Старт в 19:00. Вход — добровольный взнос 500 ₽. "
+                "Бронь столов: +7 (999) 234-56-33."
+            ),
+            title_de="D.E.R.F. beim New Year Gig",
+            title_fr="D.E.R.F. au New Year Gig",
+            description_de=(
+                "New-Year-Gig-Minifest im GarazhSaray mit SUPERTIME, D.E.R.F., VKhS, "
+                "PerepAd und NAPROTIV. Wassiljewski-Insel, 10. Linie W.O., 57b. "
+                "Einlass 19:00. Freiwilliger Eintritt 500 RUB. Tischreservierung: +7 (999) 234-56-33."
+            ),
+            description_fr=(
+                "Mini-fest New Year Gig au GarazhSaray : SUPERTIME, D.E.R.F., VKhS, "
+                "PerepAd et NAPROTIV. Île Vassilievski, 10e ligne V.O., 57b. "
+                "Ouverture 19h. Participation suggérée 500 RUB. Réservation de tables : +7 (999) 234-56-33."
+            ),
+        ),
+        _show(
             "D.E.R.F. at Underground Metal Fest XII",
             "D.E.R.F. на Underground Metal Fest XII",
             "Ионотека",

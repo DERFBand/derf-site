@@ -20,6 +20,7 @@
   "sections": {
     "latestRelease": "Новый релиз",
     "nextShow": "Ближайший концерт",
+    "alsoUpcoming": "Ещё в декабре",
     "featuredMedia": "Избранные материалы",
     "pressHighlights": "Главное из прессы",
     "about": "О группе",
@@ -49,6 +50,7 @@
     "loadMore": "Показать ещё",
     "tickets": "Билеты",
     "source": "Источник",
+    "showDetails": "Подробнее о концерте",
     "home": "На главную",
     "closePlayer": "Закрыть плеер",
     "closePhoto": "Закрыть фотографию",

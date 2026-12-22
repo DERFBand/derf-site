@@ -1,0 +1,12 @@
+{
+  "_note": "SHA-256 of each catalogue file; verified against commit eb64736c (last Python-only seeds) on 2026-12-22.",
+  "archive_press_urls.json": "3f7ec1e1653198152f710b1d3cebae0194028498119deff82d1ae96e726df089",
+  "constants.json": "727333d91ecfb2f597927d9ea8c4123103f3922cca3a54dceda3100c3723085e",
+  "events.json": "de1541245459e29daa88f37ab355d03331cfb13e862ccd47b3c6392db9811626",
+  "media.json": "29f23bbbc4b953e5cf197d2bd1be1f4534c6a9639cab480e0f47cea4122c460e",
+  "press.json": "3f2b90b785cd0704f7c7fad6fd8439a2829dfaac14a98f3e531a6017f795909a",
+  "releases.json": "21230e305f2af551f48c43579597c7e80279229680e98fa35fe4f1952cf51b34",
+  "site_links.json": "11f75eb154c1d0ce1fd5536133249112c6692f99c1669958c9ef61579057f75a",
+  "site_settings.json": "1e369e04813cffd05fdbb1cd24c36b7fd03296464a0da7052cfc062133dc4cde",
+  "songs.json": "5acf1513ce87f02e5aa59801c9d091c4556b9baa47bedd01097aa63be1be0328"
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "key": "site_name",
+    "lang": null,
+    "value": "D.E.R.F."
+  },
+  {
+    "key": "site_title_suffix",
+    "lang": "en",
+    "value": "Official"
+  },
+  {
+    "key": "site_title_suffix",
+    "lang": "ru",
+    "value": "Официальный сайт"
+  },
+  {
+    "key": "site_title_suffix",
+    "lang": "de",
+    "value": "Offizielle Website"
+  },
+  {
+    "key": "site_title_suffix",
+    "lang": "fr",
+    "value": "Site officiel"
+  },
+  {
+    "key": "site_description",
+    "lang": "en",
+    "value": "D.E.R.F. — official band website"
+  },
+  {
+    "key": "site_description",
+    "lang": "ru",
+    "value": "D.E.R.F. — официальный сайт группы"
+  },
+  {
+    "key": "site_description",
+    "lang": "de",
+    "value": "D.E.R.F. — offizielle Bandwebsite"
+  },
+  {
+    "key": "site_description",
+    "lang": "fr",
+    "value": "D.E.R.F. — site officiel du groupe"
+  }
+]

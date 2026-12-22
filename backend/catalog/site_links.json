@@ -1,0 +1,116 @@
+[
+  {
+    "key": "vk",
+    "label": "VK",
+    "url": "https://vk.com/derfmusic",
+    "sort_order": 0
+  },
+  {
+    "key": "telegram",
+    "label": "Telegram",
+    "url": "https://t.me/derfmusic",
+    "sort_order": 1
+  },
+  {
+    "key": "youtube",
+    "label": "YouTube",
+    "url": "https://www.youtube.com/@D_E_R_F",
+    "sort_order": 2
+  },
+  {
+    "key": "vk-video",
+    "label": "VK Video",
+    "url": "https://vkvideo.ru/@derfmusic/all",
+    "sort_order": 3
+  },
+  {
+    "key": "bandlink",
+    "label": "Band.link: Vollständig",
+    "url": "https://band.link/UXd3W",
+    "sort_order": 4
+  },
+  {
+    "key": "bandlink-hideout",
+    "label": "Band.link: Hideout",
+    "url": "https://band.link/SJMpv",
+    "sort_order": 5
+  },
+  {
+    "key": "spotify",
+    "label": "Spotify",
+    "url": "https://open.spotify.com/artist/1g3kmesF1yDv9H0UspSfMJ",
+    "sort_order": 6
+  },
+  {
+    "key": "yandex-music",
+    "label": "Yandex Music",
+    "url": "https://music.yandex.ru/artist/24485245",
+    "sort_order": 7
+  },
+  {
+    "key": "vk-music",
+    "label": "VK Music",
+    "url": "https://vk.com/artist/195301243240341639",
+    "sort_order": 8
+  },
+  {
+    "key": "apple-music",
+    "label": "Apple Music",
+    "url": "https://music.apple.com/us/artist/derf/585370415",
+    "sort_order": 9
+  },
+  {
+    "key": "deezer",
+    "label": "Deezer",
+    "url": "https://www.deezer.com/artist/337054041",
+    "sort_order": 10
+  },
+  {
+    "key": "zvuk",
+    "label": "Zvuk",
+    "url": "https://zvuk.com/artist/213350202",
+    "sort_order": 11
+  },
+  {
+    "key": "youtube-music",
+    "label": "YouTube Music",
+    "url": "https://music.youtube.com/channel/UCaOCRCAA9UuWJBdMyh_Dhjw",
+    "sort_order": 12
+  },
+  {
+    "key": "kion",
+    "label": "KION Music",
+    "url": "https://music.mts.ru/artist/24485245",
+    "sort_order": 13
+  },
+  {
+    "key": "tiktok",
+    "label": "TikTok",
+    "url": "https://www.tiktok.com/@derfmusic",
+    "sort_order": 14
+  },
+  {
+    "key": "instagram",
+    "label": "Instagram",
+    "url": "https://www.instagram.com/derf.band/",
+    "sort_order": 15
+  },
+  {
+    "key": "musicbrainz",
+    "label": "MusicBrainz",
+    "url": "https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9",
+    "sort_order": 16
+  },
+  {
+    "key": "discogs",
+    "label": "Discogs",
+    "url": "https://www.discogs.com/artist/18723837-D-E-R-F",
+    "sort_order": 17
+  },
+  {
+    "key": "wikidata",
+    "label": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q142843594",
+    "sort_order": 18
+  }
+]

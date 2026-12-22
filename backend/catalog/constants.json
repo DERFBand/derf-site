@@ -1,0 +1,169 @@
+{
+  "catalog_langs": [
+    "de",
+    "en",
+    "ru",
+    "fr"
+  ],
+  "vk_video_owner_id": 211531138,
+  "streaming_services": [
+    "spotify",
+    "yandex",
+    "vk",
+    "apple",
+    "deezer",
+    "kion",
+    "zvuk",
+    "youtube-music"
+  ],
+  "release_playback_urls": {
+    "UXd3W": "https://www.youtube.com/watch?v=TTzgTo5lWBg",
+    "SJMpv": "/assets/audio/hideout.mp3"
+  },
+  "release_streaming_urls": {
+    "UXd3W": {
+      "spotify": "https://open.spotify.com/album/2J79c26jw3fviDgsM2tDVl",
+      "yandex": "https://music.yandex.ru/album/37870959",
+      "vk": "https://music.vk.com/link/VVDuG",
+      "apple": "https://music.apple.com/us/album/vollst%C3%A4ndig-single/1833993509",
+      "deezer": "https://www.deezer.com/album/806683471",
+      "kion": "https://music.mts.ru/album/37870959",
+      "zvuk": "https://zvuk.com/release/40824805",
+      "youtube-music": "https://music.youtube.com/watch?v=TTzgTo5lWBg"
+    },
+    "SJMpv": {
+      "spotify": "https://open.spotify.com/album/6U0hMO7CqsU423dulxNl8Y",
+      "yandex": "https://music.yandex.ru/album/37503087",
+      "vk": "https://music.vk.com/link/VNhvF",
+      "apple": "https://music.apple.com/us/album/hideout-single/1827981192",
+      "deezer": "https://www.deezer.com/album/791613791",
+      "kion": "https://music.mts.ru/album/37503087",
+      "zvuk": "https://zvuk.com/release/39699247",
+      "youtube-music": "https://music.youtube.com/watch?v=JsUwmc7IghY"
+    }
+  },
+  "site_link_labels": {
+    "vk": {
+      "en": "VK",
+      "ru": "VK",
+      "de": "VK",
+      "fr": "VK"
+    },
+    "telegram": {
+      "en": "Telegram",
+      "ru": "Telegram",
+      "de": "Telegram",
+      "fr": "Telegram"
+    },
+    "youtube": {
+      "en": "YouTube",
+      "ru": "YouTube",
+      "de": "YouTube",
+      "fr": "YouTube"
+    },
+    "vk-video": {
+      "en": "VK Video",
+      "ru": "VK Видео",
+      "de": "VK Video",
+      "fr": "VK Vidéo"
+    },
+    "bandlink": {
+      "en": "Band.link: Vollständig",
+      "ru": "Band.link: Vollständig",
+      "de": "Band.link: Vollständig",
+      "fr": "Band.link: Vollständig"
+    },
+    "bandlink-hideout": {
+      "en": "Band.link: Hideout",
+      "ru": "Band.link: Hideout",
+      "de": "Band.link: Hideout",
+      "fr": "Band.link: Hideout"
+    },
+    "spotify": {
+      "en": "Spotify",
+      "ru": "Spotify",
+      "de": "Spotify",
+      "fr": "Spotify"
+    },
+    "yandex-music": {
+      "en": "Yandex Music",
+      "ru": "Яндекс Музыка",
+      "de": "Yandex Musik",
+      "fr": "Yandex Musique"
+    },
+    "vk-music": {
+      "en": "VK Music",
+      "ru": "VK Музыка",
+      "de": "VK Musik",
+      "fr": "VK Musique"
+    },
+    "apple-music": {
+      "en": "Apple Music",
+      "ru": "Apple Music",
+      "de": "Apple Music",
+      "fr": "Apple Music"
+    },
+    "deezer": {
+      "en": "Deezer",
+      "ru": "Deezer",
+      "de": "Deezer",
+      "fr": "Deezer"
+    },
+    "zvuk": {
+      "en": "Zvuk",
+      "ru": "Звук",
+      "de": "Zvuk",
+      "fr": "Zvuk"
+    },
+    "youtube-music": {
+      "en": "YouTube Music",
+      "ru": "YouTube Music",
+      "de": "YouTube Music",
+      "fr": "YouTube Music"
+    },
+    "kion": {
+      "en": "KION Music",
+      "ru": "КИОН Музыка",
+      "de": "KION Music",
+      "fr": "KION Music"
+    },
+    "tiktok": {
+      "en": "TikTok",
+      "ru": "TikTok",
+      "de": "TikTok",
+      "fr": "TikTok"
+    },
+    "instagram": {
+      "en": "Instagram",
+      "ru": "Instagram",
+      "de": "Instagram",
+      "fr": "Instagram"
+    },
+    "musicbrainz": {
+      "en": "MusicBrainz",
+      "ru": "MusicBrainz",
+      "de": "MusicBrainz",
+      "fr": "MusicBrainz"
+    },
+    "discogs": {
+      "en": "Discogs",
+      "ru": "Discogs",
+      "de": "Discogs",
+      "fr": "Discogs"
+    },
+    "wikidata": {
+      "en": "Wikidata",
+      "ru": "Wikidata",
+      "de": "Wikidata",
+      "fr": "Wikidata"
+    }
+  },
+  "song_recording_credits": {
+    "en": "Recorded, mixed, and mastered with Dasha Nikulina, Dmitry Prokopyev, and Captain Drake recording studio.",
+    "ru": "Запись, сведение и мастеринг — Даша Никулина, Дмитрий Прокопьев и Студия звукозаписи Captain Drake.",
+    "de": "Aufnahme, Mix und Mastering mit Dasha Nikulina, Dmitry Prokopyev und dem Tonstudio Captain Drake.",
+    "fr": "Enregistré, mixé et masterisé avec Dasha Nikulina, Dmitry Prokopyev et le studio Captain Drake."
+  },
+  "lyrics_article_url": "https://vk.com/@derfmusic-teksty-pesen-derf",
+  "live_archive_url": "https://vkvideo.ru/@derfmusic/all"
+}

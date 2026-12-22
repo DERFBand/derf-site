@@ -60,3 +60,10 @@ def test_events_json_parse_as_utf8_without_bom():
     raw = path.read_bytes()
     assert not raw.startswith(b"\xef\xbb\xbf")
     json.loads(raw.decode("utf-8"))
+
+
+def test_golden_fingerprint_file_matches_counts():
+    golden = json.loads((catalog_dir() / "golden_fingerprint.json").read_text(encoding="utf-8"))
+    assert len(catalog_media_seed()) == golden["media"]
+    assert len(catalog_events_seed()) == golden["events"]
+    assert len(catalog_songs_seed()) == golden["songs"]

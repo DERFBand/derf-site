@@ -59,6 +59,9 @@ jobs:
           STATIC_ROOT: ./static
         run: python seed_default_data.py
 
+      - name: Verify catalog JSON parity with legacy Python seeds
+        run: python scripts/verify_catalog_parity.py
+
       - name: Run backend smoke checks
         env:
           DATABASE_URL: sqlite+aiosqlite:///./ci-smoke.db

@@ -23,3 +23,21 @@ counts and key fields against this data.
 
 The former `media_seed.py` and inline seeds in `crud.py` were removed after
 this JSON layout landed.
+
+## Data safety on re-seed
+
+Seeding **upserts** catalogue rows (match by slug, URL, or concert day). It does
+**not** delete gallery items that are missing from `media.json`; only explicit
+cleanup runs (duplicate concerts on the same day, legacy video-archive press
+rows, logo placeholder media, obsolete site-title settings).
+
+Before deploy, run:
+
+```bash
+cd backend
+python scripts/verify_catalog_parity.py   # JSON == last Python seeds (eb64736c)
+PYTHONPATH=. python scripts/catalog_fingerprint.py  # counts + media URL hash
+```
+
+`golden_fingerprint.json` holds the expected post-seed counts for CI and prod
+checks (528 media rows, 93 videos, 80 VK videos, 20 concerts).

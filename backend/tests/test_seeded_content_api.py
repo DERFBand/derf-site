@@ -646,9 +646,9 @@ def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
     vk_videos = [item for item in videos if item["url"].startswith("https://vkvideo.ru/")]
     youtube_videos = [item for item in videos if item["url"].startswith("https://www.youtube.com/")]
     assert len(photos) >= 400
-    assert len(vk_videos) == 72
+    assert len(vk_videos) == 80
     assert len(youtube_videos) == 13
-    assert len(videos) == 85
+    assert len(videos) == 93
     assert all(item["url"] != "/assets/logo-placeholder.svg" for item in russian_items)
     assert all("logo-placeholder" not in (item.get("thumbnail_url") or "") for item in russian_items)
 
@@ -1276,7 +1276,10 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     starts = [item["start_at"] for item in english]
     assert not any(str(start).startswith("2020-10-27") for start in starts)
     assert not any(str(start).startswith("2026-06-21") for start in starts)
-    assert _event_starting(english, "2026-12-19T19:00:00")["ticket_url"] == "https://vk.cc/d0pF1t"
+    svezhest = _event_starting(english, "2026-12-19T19:00:00")
+    assert svezhest["ticket_url"] == "https://vk.cc/d0pF1t"
+    assert svezhest["source_url"] == "https://vkvideo.ru/playlist/-211531138_10"
+    assert svezhest["image_url"] == "/assets/gallery/videos/vk-456239198.jpg"
     assert _event_starting(english, "2026-12-30T18:00:00")["venue"] == "Ионотека"
 
     wolfram = _event_starting(english, "2026-07-19T19:00:00")

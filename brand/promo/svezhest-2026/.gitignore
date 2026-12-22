@@ -1,0 +1,6 @@
+.venv/
+incoming/*.mp4
+incoming/*.part
+incoming/*.ytdl
+DERF-svezhest-fest-2026-12-19-full.mp4
+*-loudnorm.mp4

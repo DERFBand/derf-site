@@ -1193,13 +1193,16 @@ async def seed_default_content() -> None:
             "Fish Fabrique Craft & Music Bar",
             "2026-12-19T19:00:00",
             ticket_url="https://vk.cc/d0pF1t",
-            image_url="/assets/gallery/photos/457239546.jpg",
+            source_url="https://vkvideo.ru/playlist/-211531138_10",
+            image_url="/assets/gallery/videos/vk-456239198.jpg",
             description_en=(
                 "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, "
                 "Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. "
                 "Line-up: Алексей Добров — guitar, vocals, songs; "
                 "Андрей Филиппов — bass, vocals, songs; "
-                "Стас Назаров — drums, backing vocals."
+                "Стас Назаров — drums, backing vocals. "
+                "Live: VK Video playlist (Source link) · full set with chapters on YouTube: "
+                "https://youtu.be/czlytHWSAHQ"
             ),
             description_ru=(
                 "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» "
@@ -1207,7 +1210,9 @@ async def seed_default_content() -> None:
                 "Вход — через арку на Лиговском проспекте, 53. "
                 "Состав: Алексей Добров — гитара, вокал, песни; "
                 "Андрей Филиппов — бас, вокал, песни; "
-                "Стас Назаров — ударные, бэк-вокал."
+                "Стас Назаров — ударные, бэк-вокал. "
+                "Запись: плейлист VK Video (кнопка «Источник»); полный концерт с главами на YouTube: "
+                "https://youtu.be/czlytHWSAHQ"
             ),
             title_de="D.E.R.F. beim Свежесть Фест, Tag 1",
             title_fr="D.E.R.F. au Свежесть Фест, jour 1",

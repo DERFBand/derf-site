@@ -1,0 +1,8 @@
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/01-das-licht.mp4'
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/02-vampir.mp4'
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/03-the-flood.mp4'
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/04-vollstaendig.mp4'
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/05-you.mp4'
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/06-memory.mp4'
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/07-time-of-requital.mp4'
+file '/Users/alexey.dobrov/derf-site/brand/promo/svezhest-2026/incoming/08-schmerz.mp4'

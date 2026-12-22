@@ -1,0 +1,70 @@
+# Свежесть Фест · Fish Fabrique · 2026-12-19 — порядок сета для склейки full show.
+# Источник порядка: VK плейлист «Fish Fabrique 2026-12-19» (собран в порядке сета из чата «Репы-2»);
+# загрузка роликов 22.12.2026 шла в том же порядке.
+#
+# Плейлист: https://vkvideo.ru/playlist/-211531138_10
+#
+# Поля:
+#   file             — локальный MP4 после выгрузки (имя для incoming/)
+#   song             — заголовок для YouTube-главы и логов
+#   vk_url           — каноническая ссылка VK
+#   duration_hint    — длительность с карточки VK (черновик глав; уточнить ffprobe после скачивания)
+#   camera_gap_note  — true если между номерами была смена камеры (для QA, не в главы)
+
+show:
+  venue: Fish Fabrique Craft & Music Bar
+  city: Санкт-Петербург
+  date: 2026-12-19
+  event: «Свежесть Фест»
+  vk_playlist_url: https://vkvideo.ru/playlist/-211531138_10
+  vk_playlist_title_interim: Fish Fabrique 2026-12-19
+  vk_playlist_title_canon: "Свежесть Фест · 19.12.2026 · D.E.R.F. (live)"
+
+songs:
+  - file: incoming/01-das-licht.mp4
+    song: Das Licht
+    vk_url: https://vk.com/video-211531138_456239198
+    duration_hint: "3:34"
+    camera_gap_note: false
+
+  - file: incoming/02-vampir.mp4
+    song: Вампир
+    vk_url: https://vk.com/video-211531138_456239199
+    duration_hint: "3:35"
+    camera_gap_note: false
+
+  - file: incoming/03-the-flood.mp4
+    song: The Flood
+    vk_url: https://vk.com/video-211531138_456239200
+    duration_hint: "4:50"
+    camera_gap_note: false
+
+  - file: incoming/04-vollstaendig.mp4
+    song: Vollständig
+    vk_url: https://vk.com/video-211531138_456239201
+    duration_hint: "3:58"
+    camera_gap_note: false
+
+  - file: incoming/05-you.mp4
+    song: You
+    vk_url: https://vk.com/video-211531138_456239202
+    duration_hint: "4:40"
+    camera_gap_note: false
+
+  - file: incoming/06-memory.mp4
+    song: Memory
+    vk_url: https://vk.com/video-211531138_456239204
+    duration_hint: "3:28"
+    camera_gap_note: false
+
+  - file: incoming/07-time-of-requital.mp4
+    song: Time of Requital
+    vk_url: https://vk.com/video-211531138_456239205
+    duration_hint: "4:48"
+    camera_gap_note: false
+
+  - file: incoming/08-schmerz.mp4
+    song: Schmerz
+    vk_url: https://vk.com/video-211531138_456239206
+    duration_hint: "5:30"
+    camera_gap_note: false

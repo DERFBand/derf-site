@@ -110,10 +110,12 @@ compute_build_memory_max_kb() {
 }
 
 run_capped() {
-  systemd-run --scope --quiet --collect \
-    -p "MemoryMax=${BUILD_MEMORY_MAX_KB}K" \
-    -p "OOMScoreAdjust=1000" \
-    -- "$@"
+  local -a props=(-p "MemoryMax=${BUILD_MEMORY_MAX_KB}K")
+  # Older systemd rejects OOMScoreAdjust on transient scopes; build still runs capped.
+  if systemd-run --scope --quiet --collect -p "OOMScoreAdjust=1000" -- true 2>/dev/null; then
+    props+=(-p "OOMScoreAdjust=1000")
+  fi
+  systemd-run --scope --quiet --collect "${props[@]}" -- "$@"
 }
 
 limit_build_workers() {

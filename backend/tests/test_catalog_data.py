@@ -67,3 +67,15 @@ def test_golden_fingerprint_file_matches_counts():
     assert len(catalog_media_seed()) == golden["media"]
     assert len(catalog_events_seed()) == golden["events"]
     assert len(catalog_songs_seed()) == golden["songs"]
+
+
+def test_legacy_content_sha256_manifest_covers_catalog_files():
+    manifest = json.loads((catalog_dir() / "legacy_content_sha256.json").read_text(encoding="utf-8"))
+    import hashlib
+
+    for name, expected in manifest.items():
+        if name.startswith("_"):
+            continue
+        path = catalog_dir() / name
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert digest == expected, name

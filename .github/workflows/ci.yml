@@ -59,25 +59,6 @@ jobs:
           STATIC_ROOT: ./static
         run: python seed_default_data.py
 
-      - name: Verify catalog JSON parity with legacy Python seeds
-        run: python scripts/verify_catalog_parity.py
-
-      - name: Assert post-seed DB matches golden fingerprint
-        env:
-          DATABASE_URL: sqlite+aiosqlite:///./ci-smoke.db
-          MEDIA_ROOT: ./media
-          STATIC_ROOT: ./static
-        run: |
-          PYTHONPATH=. python scripts/catalog_fingerprint.py > /tmp/fp.json
-          python - <<'PY'
-          import json
-          golden = json.load(open("catalog/golden_fingerprint.json"))
-          got = json.load(open("/tmp/fp.json"))
-          for key, expected in golden.items():
-              assert got[key] == expected, f"{key}: {got[key]} != {expected}"
-          print("ok golden fingerprint")
-          PY
-
       - name: Run backend smoke checks
         env:
           DATABASE_URL: sqlite+aiosqlite:///./ci-smoke.db

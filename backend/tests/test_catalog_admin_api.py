@@ -45,3 +45,30 @@ def test_catalog_import_is_idempotent(client, admin_headers):
     response = client.post("/api/v1/admin/catalog/import", headers=admin_headers)
     assert response.status_code == 200
     assert len(client.get("/api/v1/events").json()) == before_events
+
+
+def test_catalog_admin_unknown_resource(client, admin_headers):
+    assert client.get("/api/v1/admin/catalog/not-a-resource", headers=admin_headers).status_code == 404
+
+
+def test_catalog_admin_missing_item(client, admin_headers):
+    assert (
+        client.get("/api/v1/admin/catalog/events/999999", headers=admin_headers).status_code == 404
+    )
+    assert (
+        client.patch(
+            "/api/v1/admin/catalog/events/999999",
+            json={"title": "Ghost"},
+            headers=admin_headers,
+        ).status_code
+        == 404
+    )
+    assert (
+        client.delete("/api/v1/admin/catalog/events/999999", headers=admin_headers).status_code == 404
+    )
+
+
+def test_events_stay_twenty_when_source_url_is_shared(client, admin_headers):
+    """Regression: two concerts share one press URL on different days (lessons.md)."""
+    client.post("/api/v1/admin/catalog/import", headers=admin_headers)
+    assert len(client.get("/api/v1/events").json()) == 20

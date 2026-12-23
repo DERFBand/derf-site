@@ -19,22 +19,37 @@
 - тесты, которые наблюдают поведение пользователя/клиента, а не приватные детали;
 - производительность на горячем пути (list media/events, seed bootstrap);
 - язык: **English** в коде и коммитах; band copy — British English (worker skill);
-- лишний, дублированный, неэлегантный код (углы H*);
+- **лучшие практики** Python/FastAPI и Next.js (явно: **DRY, SOLID, YAGNI**, соседний код слоя);
+- лишний код и лишние тесты (углы **H14–H16**, **G8–G10** — в **каждом** раунде, не один раз);
+- **покрытие** изменённых модулей и смысл тестов (mutation + избыточность), не только `--cov` в CI;
 - отклонения от `.github/workflows/ci.yml` и существующих тестов.
 
 Дополнительные углы по поверхности: oauth (VK/TikTok), analytics, forum archive, media upload, catalog JSON parity.
+
+## Давление покрытия (каждый раунд)
+
+Не «набить строки», а закрыть классы дефектов или явно пометить `COVERAGE_GAP`.
+
+| Класс | Закрыт если |
+| --- | --- |
+| Q-DRY / SOLID / YAGNI | ≥4 существенных finding с file:line **или** `COVERAGE_GAP` с перечнем просмотренных H1,H10,H14–H16 |
+| Q-CONV | ≥2 отклонения от соседа в `backend/app` / `frontend/src` **или** `COVERAGE_GAP` |
+| Q-TEST | Углы G4,G6,G8,G9 пройдены; mutation на изменённых функциях **или** `COVERAGE_GAP` с перечнем |
+| Q-OTHER | ≥2 прочих substantial **или** `COVERAGE_GAP` |
+
+**Self-hunt** (оркестратор, каждый раунд): дубли, длина функций, лишние ветки, двойные тесты, слабые имена, magic numbers — ≥6 file:line **или** `COVERAGE_GAP`.
 
 ## Раскрытие углов по раундам (Active = все prior ∪ NEW)
 
 | Round | NEW unlocks |
 | --- | --- |
-| 1 | A, B, C, E, G |
-| 2 | + D, H |
-| 3 | + I, J |
-| 4 | + K, deep H2/H5 |
-| 5 | + L, F |
+| 1 | A, B, C, E, G, M, N, Q |
+| 2 | + D, H (вкл. H14–H16), G8–G10 |
+| 3 | + I, J, O |
+| 4 | + K, deep H2/H5, P |
+| 5 | + L, F, R |
 
-H5, H12, H13 открываются с H на раунде 2. A8, A9, C3, C4, G6, G7, I7 — обязательны с раунда 1 (полнота gates в SKILL). Unlock **не** откладывает перечень функций и I6.
+H5, H12, H13, **H14–H16** открываются с H на раунде 2. **G8–G10** с раунда 2 и **повторяются в каждом** последующем раунде (как fixes добавляют код и тесты). A8, A9, C3, C4, G6, G7, I7 — обязательны с раунда 1. Unlock **не** откладывает перечень функций и I6.
 
 **Double-CLEAN:** два подряд полных прохода с **0 new sustained** после unlock A–L; любой fix сбрасывает счётчик. Остановка на одном нуле — не done.
 
@@ -138,6 +153,9 @@ H5, H12, H13 открываются с H на раунде 2. A8, A9, C3, C4, G6
 | G5 | Юнит vs интеграция | Вся логика только через E2E без unit на `upsert_event` | Service tests via API Client |
 | G6 | Ветка и БД | Тест помечен unit, но требует session DB без fixture | `conftest` session client |
 | G7 | Группировка | Разрозненные `test_*` без файла рядом с модулем | `test_catalog_admin_api.py` |
+| G8 | Mutation / сила теста | Читать тесты **не** доказывает контракт. Сломать код **намеренно** (копия в `/tmp`): инвертировать условие в `upsert_event`, убрать `get_current_superuser`, вернуть старую логику `source_url` — перечислить мутации, которые **ни один** тест не ловит | Каждая мутация ловится named test; список «непойманных» пуст или → sustained + тест |
+| G9 | Избыток тестов, то же покрытие | Два теста с одинаковым покрытием строк в diff; сценарий можно свернуть в `parametrize`; setup на 40 строк ради одного assert | `pytest --cov=app --cov-branch --cov-context=test` по **новым** тестам; таблица test × строки × ветки; после сокращения line/branch coverage изменённых файлов и набор убитых мутантов (G8) **не хуже**. Pre-existing тесты не режем; e2e UI-правило не режем |
+| G10 | Дыры покрытия | Новые ветки в `catalog_admin/service.py` без линии в `coverage.xml` / отчёте term-missing по затронутым файлам | `--cov=app` в `pytest.ini`; sustained, если критичная ветка (auth, upsert) без теста и без `COVERAGE_GAP` |
 
 ---
 
@@ -145,7 +163,7 @@ H5, H12, H13 открываются с H на раунде 2. A8, A9, C3, C4, G6
 
 | ID | Угол | Prosecutor | Advocate |
 | --- | --- | --- | --- |
-| H1 | DRY / YAGNI | Дубль seed логики в crud и service | Thin crud wrapper |
+| H1 | DRY / YAGNI | Дубль seed логики в crud и service; три копии одной ветки вместо одной функции; константы размножены | Thin crud wrapper; общий helper короче копий |
 | H2 | Производительность | N+1 translations; bootstrap 528 sequential sessions | `selectinload`; accept bootstrap cost with note |
 | H3 | Сигнатуры | `**kwargs` без схемы на публичном API | Pydantic models |
 | H4 | Доступ к полям | dict churn вместо schemas | `MediaAdminWrite` |
@@ -158,6 +176,11 @@ H5, H12, H13 открываются с H на раунде 2. A8, A9, C3, C4, G6
 | H11 | Раскладка | `catalog_admin` размазан в `api/v1` без service | Пакет `app/catalog_admin/` |
 | H12 | Компактность | 450-line service без разбиения — acceptable if cohesive | Один домен catalogue |
 | H13 | Изящность | Bootstrap и API расходятся в album titles | Album sync after key |
+| H14 | Избыток кода (delete & re-prove) | В **копии** файла в `/tmp` по очереди убрать: лишний параметр, ветку, helper, проверку, комментарий. Если `pytest` зелёный — sustained (лишнее **или** ветка не покрыта — указать вход) | Каждый элемент нужен для теста или публичного контракта |
+| H15 | SOLID | **S:** `service.py` смешивает routing dict + upsert + list getters без границы. **O:** ветка `if resource ==` на каждый новый тип вместо таблицы dispatch. **L:** admin dict shape ломает ожидания caller. **I:** fat handler с SQL. **D:** high-level bootstrap зависит от деталей MediaItem | Одно изменение за раз; или явный `COVERAGE_GAP` «достаточно для каталога v1» |
+| H16 | Лучшие практики слоя | Импорт внутри функции; голый `except`; sync DB в async route без `run_in_executor`; нарушение стиля соседнего `api/v1/*.py`; SQL строкой вместо SQLModel | Как в `backend/app`; ruff-совместимо |
+
+Углы **H14 и G9** обязательны в **каждом** полном раунде (не только раунд 2), начиная с unlock H/G depth.
 
 ---
 
@@ -206,5 +229,61 @@ H5, H12, H13 открываются с H на раунде 2. A8, A9, C3, C4, G6
 | L4 | Порядок и tie-break | Events order unstable без `order_by` | `list_events` order_by start_at |
 
 ---
+
+## M. Эквивалентность поведения (из X5 A8 / agv-audit-change)
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| M1 | Дифф vs base | Для изменённых путей выпиши старую логику `git show upstream/main:<path>` и построй **таблицу сценариев** (reseed, import, member vs admin). Класс входов, который таблица не покрывает — finding | Таблица + тест на каждый ряд |
+| M2 | Регресс публичного API | GET `/events`, `/media/list` изменили shape или count без issue | Full seeded tests |
+
+---
+
+## N. Blast radius
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| N1 | Callers | `rg seed_default_content|apply_catalog_bootstrap|upsert_event` по всему репо; второй путь обхода admin | Все callers на bootstrap |
+| N2 | Дублирующие правила | Старая логика match в crud не удалена | crud thinned |
+
+---
+
+## O. Файлы диффа
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| O1 | Каждый файл на месте | Новый файл можно влить в соседа без потери качества | `catalog_admin/` package оправдан |
+| O2 | Косметика | Правка unrelated `__pycache__` / форматирование чужих модулей | Только product paths |
+
+---
+
+## P. Cold reader
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| P1 | Документация | Новый maintainer не может выполнить import + один PATCH по docs | `catalog-admin-api.md` полон |
+| P2 | Модульная граница | Непонятно, где bootstrap vs API write | README catalog + module docstrings |
+
+---
+
+## Q. Верность issue / PR
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| Q1 | Обещание ⊆ diff | PR обещает universal CRUD, но resource без delete test | Каждая операция с smoke или pytest |
+| Q2 | Числа и счётчики | «20 events» в тексте не совпадает с JSON | import test + golden |
+
+---
+
+## R. Семантика библиотек (выполнить, не рассуждать)
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| R1 | Pydantic v2 | `parse_admin_write` молча глотает лишние ключи или падает 500 | 422 + test |
+| R2 | SQLModel session | `expire_on_commit` / refresh ломает translations после upsert | seeded lang tests |
+
+---
+
+См. также [issue-audit-gates.md](issue-audit-gates.md), [issue-audit-self-critique.md](issue-audit-self-critique.md).
 
 Дефект качества вне строки таблицы всё равно **In-scope** (обычно H/G/B). Плоский чеклист прошлых тикетов не отменяет каталог.

@@ -9,7 +9,7 @@ description: >-
 
 # Audit a derf-site change
 
-**Resume:** read [issue-audit-angles.md](issue-audit-angles.md) for the full angle catalog (A–L); do not skip ids with silent N/A.
+**Resume:** read [issue-audit-gates.md](issue-audit-gates.md), then [issue-audit-angles.md](issue-audit-angles.md) (A–**P** + R); before Double-CLEAN — [issue-audit-self-critique.md](issue-audit-self-critique.md).
 
 Review like a hostile staff engineer: **Prosecutor → Advocate → Judge** per angle (orchestrator verifies every sustained claim in code). Report in Russian.
 
@@ -69,6 +69,8 @@ Round N:
 **Forbidden:** stopping after one zero round; reporting CLEAN without per-angle lines; «pytest green» without angle matrix.
 
 Angle unlock schedule and A–L tables: **[issue-audit-angles.md](issue-audit-angles.md)**.
+
+**Every full round** (after round 2): **H14** (delete & re-prove excess code), **G8** (mutation), **G9** (fewer tests, same coverage), **H1/H15** (DRY/SOLID), plus **coverage pressure** self-hunt — see angles file.
 
 Optional: parallel Task subagents, one angle id each, read-only, same worktree path in brief.
 

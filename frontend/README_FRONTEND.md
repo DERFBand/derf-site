@@ -116,7 +116,9 @@ The development server listens on port 3000.
 
 ### Administration (`/admin`)
 
-* gallery upload and edits for a signed-in administrator
+* **Photos** — gallery upload and caption edits (same as before)
+* **Catalogue** — JSON editor for all `/api/v1/admin/catalog` resources (events, songs, releases, press, media rows, links, settings)
+* **Users** — list accounts; toggle active flag and administrator (superuser) role
 
 ### Not found
 

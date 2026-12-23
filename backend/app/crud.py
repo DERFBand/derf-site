@@ -274,6 +274,41 @@ async def promote_superuser(user_id: int) -> None:
         await session.commit()
 
 
+async def list_users() -> list[User]:
+    async with AsyncSessionLocal() as session:
+        result = await session.exec(select(User).order_by(User.id))
+        return list(result.all())
+
+
+async def count_superusers(*, exclude_user_id: Optional[int] = None) -> int:
+    async with AsyncSessionLocal() as session:
+        statement = select(User).where(User.is_superuser.is_(True))
+        if exclude_user_id is not None:
+            statement = statement.where(User.id != exclude_user_id)
+        result = await session.exec(statement)
+        return len(result.all())
+
+
+async def update_user_admin_flags(
+    user_id: int,
+    *,
+    is_superuser: Optional[bool] = None,
+    is_active: Optional[bool] = None,
+) -> Optional[User]:
+    async with AsyncSessionLocal() as session:
+        user = await session.get(User, user_id)
+        if user is None:
+            return None
+        if is_superuser is not None:
+            user.is_superuser = is_superuser
+        if is_active is not None:
+            user.is_active = is_active
+        session.add(user)
+        await session.commit()
+        await session.refresh(user)
+        return user
+
+
 async def ensure_user(username: str, email: Optional[str], password: str, is_superuser: bool = False) -> User:
     existing = await get_user_by_username(username)
     if existing:

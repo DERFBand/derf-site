@@ -274,6 +274,35 @@
     "caption": "Caption",
     "upload": "Upload photo",
     "featured": "On the homepage",
-    "save": "Save"
+    "save": "Save",
+    "photosLead": "Upload a photo, correct its caption, and choose the picture for the homepage.",
+    "tabsLabel": "Admin sections",
+    "tab": {
+      "photos": "Photos",
+      "catalog": "Catalogue",
+      "users": "Users"
+    },
+    "catalogLead": "Edit concerts, songs, releases, press, media rows, links, and site settings as JSON. Changes apply to the public site immediately.",
+    "catalogResource": "Resource",
+    "catalogNew": "New item",
+    "catalogCreate": "Create",
+    "catalogSaved": "Catalogue item saved.",
+    "catalogCreated": "Catalogue item created.",
+    "catalogDeleted": "Catalogue item deleted.",
+    "catalogDelete": "Delete",
+    "catalogDeleteConfirm": "Delete this catalogue row?",
+    "catalogImport": "Reload from JSON",
+    "catalogImportConfirm": "Reload the catalogue from backend/catalog JSON? Runtime edits made only in the database may be overwritten.",
+    "catalogImported": "Catalogue import finished.",
+    "usersLead": "Enable or disable accounts and grant administrator access.",
+    "usersId": "ID",
+    "usersLogin": "Username",
+    "usersEmail": "Email",
+    "usersDisplayName": "Display name",
+    "usersActive": "Active",
+    "usersSuperuser": "Administrator",
+    "usersYes": "Yes",
+    "usersNo": "No",
+    "usersSaved": "User updated."
   }
 }

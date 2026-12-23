@@ -32,6 +32,11 @@ class UserRead(BaseModel):
     is_superuser: bool = False
 
 
+class UserAdminUpdate(BaseModel):
+    is_superuser: Optional[bool] = None
+    is_active: Optional[bool] = None
+
+
 class VkLoginStatus(BaseModel):
     configured: bool
 

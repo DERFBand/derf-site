@@ -1,107 +1,90 @@
 ---
 name: derf-issue-audit
 description: >-
-  Adversarial audit of a DERFBand/derf-site change (working tree, branch, or pull request)
-  in cycles until verified findings converge to zero. Use before merge, after the worker
-  opens a pull request, or when asked to «прогони аудит», «derf-issue-audit», or «проверь PR».
+  Adversarial audit of a DERFBand/derf-site change in cycles to Double-CLEAN,
+  using the full A–L angle catalog (X5-style completeness, derf-site techniques).
+  Use before merge, after the worker opens a PR, or when asked «прогони аудит»,
+  «derf-issue-audit», «проверь PR».
 ---
 
 # Audit a derf-site change
 
-Review the change the way a hostile staff engineer would: concrete failure modes, proofs
-that can be executed, fixes only after verification. Report in Russian.
+**Resume:** read [issue-audit-angles.md](issue-audit-angles.md) for the full angle catalog (A–L); do not skip ids with silent N/A.
 
-This skill inherits the **cycle discipline** and **finding bar** from generic adversarial
-change audit practice (hypothesis → verify → fix → re-prove). It does **not** call external
-ticket systems, chat products, or foreign CI beyond what this repository already defines.
+Review like a hostile staff engineer: **Prosecutor → Advocate → Judge** per angle (orchestrator verifies every sustained claim in code). Report in Russian.
+
+Inherits cycle discipline from adversarial change audit: hypothesis → verify → fix → re-prove → **Double-CLEAN** (two consecutive full passes, 0 new sustained, after all angle groups A–L unlocked). **Min fix:** smallest diff per sustained finding.
+
+Does **not** call Jira, Mattermost, GitLab MR, or corporate CoPilot. GitHub + local CI only.
 
 ## When to run
 
-- After `derf-issue-worker` (or any feature work) and **before** merge to `main`.
-- On a clean tree: branch checkout or dedicated git worktree from `upstream/main`.
-- On pull requests targeting `DERFBand/derf-site` `main`.
+- After `derf-issue-worker` or feature work, **before** merge to `main`.
+- Tree: branch or git worktree from `upstream/main`.
+- PRs to `DERFBand/derf-site` `main`.
 
-Workers run the audit; they do not merge, deploy, or close GitHub issues.
+Read `.cursor/skills/derf-issue-learn/lessons.md` before round 1.
 
 ## Hard rules
 
-1. **A finding is a hypothesis** until you read the cited lines (or run the proof) yourself.
-2. **Never conclude from truncated command output** (`tail` hiding a second failure).
-3. **Line numbers and paths** refer to the tree under audit; state its absolute path in the report.
-4. **Do not widen scope** — fix defects in the change, not neighbouring tickets.
-5. **Each finding names**: input or action → wrong outcome (not «looks fragile»).
-6. **Empirical beats argued** — run pytest, smoke, or a minimal repro script when possible.
-7. **Subagents and probes** do not commit secrets; mutation probes use copies under `/tmp`, not the audited tree without restore.
+1. Subagent output is a **hypothesis** until you read cited lines or run the proof.
+2. Never conclude from truncated logs (`tail` hiding failures).
+3. Citations use the **audited tree absolute path**.
+4. Do not widen scope beyond the change under review.
+5. Finding = action/input → wrong outcome (not «fragile»).
+6. **Empirical beats argued** — pytest, smoke, parity, `npm test`/`build` when frontend touched.
+7. Probes/mutations in `/tmp`; restore worktree after mutation tests.
 
-## Proof set (this repository)
+## Proof set
 
-Run from `backend/` unless only the frontend changed:
+| Step | Command |
+|------|---------|
+| Backend tests | `cd backend && pytest -q` |
+| Seed + smoke | `seed_default_data.py` then `smoke_test.py` (see CI env vars in `.github/workflows/ci.yml`) |
+| Catalogue parity | `python scripts/verify_catalog_parity.py` when `backend/catalog/` or seed paths change |
+| Frontend | `npm run test:coverage -- --runInBand` and `npm run build` in `frontend/` |
 
-| Step | Command | When required |
-|------|---------|----------------|
-| Unit/integration tests | `pytest -q` | Any backend change |
-| Seed + smoke | `DATABASE_URL=sqlite+aiosqlite:///./ci-smoke.db MEDIA_ROOT=./media STATIC_ROOT=./static python seed_default_data.py && DATABASE_URL=... python smoke_test.py` | Catalogue, crud, main, smoke |
-| Parity (catalogue JSON) | `python scripts/verify_catalog_parity.py` | Changes under `backend/catalog/` or seed paths |
-| Frontend tests + build | `npm run test:coverage -- --runInBand` and `npm run build` in `frontend/` | Frontend changes |
+Python **3.11** matches CI.
 
-Match `.github/workflows/ci.yml` on `main`.
+## Already-decided brief
 
-Python **3.11** is the CI reference version.
+Before round 1, record:
 
-## Already-decided list (brief)
+- Worktree path; PR/issue intent.
+- Settled design (challenge only with new evidence).
+- Environment noise (missing `frontend/public` assets, broken local venv).
 
-Before fan-out, write a short brief (mental or in `/tmp`) with:
+## Cycle (mandatory)
 
-- Absolute worktree path.
-- What the change is for (one paragraph).
-- Design choices that are **settled** unless new evidence proves them wrong (e.g. JSON remains bootstrap, admin API is superuser-only, public GET routes stay stable).
-- Environmental facts agents must not re-report as defects (e.g. missing gallery JPEGs when `frontend/public` was not checked out).
+```
+Round N:
+  1. Evidence — plan/issue + git diff; from R2 include fix diff
+  2. Active angles = prior ∪ NEW (see unlock table in angles.md)
+  3. Per angle: Prosecutor → Advocate → Judge (one line verdict + file:line if sustained)
+  4. Fix sustained in same run when minimal; re-run proof set
+  5. Write .tmp/adversarial/ROUNDN_VERDICT.md (or /tmp/derf-audit-ROUNDN.md) before ending turn
+  6. Round N+1 until Double-CLEAN
+```
 
-Invite challenge only with **new** evidence, not preference.
+**Forbidden:** stopping after one zero round; reporting CLEAN without per-angle lines; «pytest green» without angle matrix.
 
-## Angle roster (minimum per cycle)
+Angle unlock schedule and A–L tables: **[issue-audit-angles.md](issue-audit-angles.md)**.
 
-Use every row that applies; add angles the change earns (oauth, websockets, analytics, forum).
+Optional: parallel Task subagents, one angle id each, read-only, same worktree path in brief.
 
-| Angle | Decisive technique |
-|-------|-------------------|
-| Admin auth | Grep every new write route for `get_current_superuser` or equivalent; try unauthenticated and non-superuser clients. |
-| Public contract | List changed response shapes on `/api/v1/*` GET used by the site; ensure no silent field loss. |
-| Catalogue idempotency | Run import/bootstrap twice; counts and fingerprints stable; reseed tests in `test_seeded_content_api.py` still pass. |
-| Event/media upsert logic | Trace match keys (`source_url`, day bounds, slug, URL); one duplicate and one reseed scenario from tests or JSON. |
-| Blast radius | Grep callers of changed functions across `backend/app`. |
-| Test quality | If new behaviour lacks a test, state the repro; optionally break one line in a copy and check pytest catches it. |
-| Cold reader | Read `backend/docs/*.md` and new module layout once; note anything a new maintainer could not operate. |
+## Reporting (Russian)
 
-Optional parallel subagents (Task tool): one angle each, **read-only** brief pointing at the worktree path.
+1. Path, round count, finding trend (`3 → 1 → 0`).
+2. Sustained fixes by theme.
+3. Rejected accusations.
+4. Proofs executed.
+5. Out of scope.
+6. Developer decisions only as questions.
 
-## The cycle
+**AUDIT_PASS** only after Double-CLEAN + proof set green; cite PR URL or commit.
 
-Repeat until a cycle yields **no verified findings**:
+## Related
 
-1. **Brief** — scope, already-decided list, proof baseline.
-2. **Fan out** — angles above (parallel subagents when useful).
-3. **Adjudicate** — reject unverified claims; note contradictions.
-4. **Fix** — minimal diff only for verified defects; ask the developer before design forks.
-5. **Re-prove** — full proof set for touched areas.
-6. **Re-audit** — next cycle targets **only** what fixes changed; do not re-litigate rejected items.
-
-Track finding counts per cycle, e.g. `3 → 1 → 0`. Flat or rising counts after two cycles → report a structural risk.
-
-## Reporting
-
-Deliver one report (Russian):
-
-1. Audit path, cycle count, finding trend.
-2. Verified defects and fixes (grouped by theme, not by cycle).
-3. Rejected hypotheses and why.
-4. Proof commands run and results.
-5. Out of scope (deliberately not touched).
-6. Open questions for the developer (decisions, not chore lists).
-
-If the audit passes with fixes applied on the branch, state **AUDIT_PASS** and the commit or PR URL.
-
-## Relation to other skills
-
-- `derf-issue-worker` — implements; this skill gates merge quality.
-- `derf-issue-learn` — inbox notes when the audit or CI proved the bar missed something; do not weaken this skill from a single nit.
+- [issue-audit-angles.md](issue-audit-angles.md) — full catalog
+- `derf-issue-worker` — implement
+- `derf-issue-learn` — lessons.md inbox after misses

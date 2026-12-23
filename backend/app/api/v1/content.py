@@ -5,8 +5,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.security import get_current_superuser
+from app.catalog_admin.schemas import ReleaseAdminWrite
+from app.catalog_admin.service import admin_create
 from app.crud import (
-    create_release_with_translation,
     get_site_settings,
     get_song_by_slug,
     list_events,
@@ -47,30 +48,23 @@ async def api_get_song(slug: str, lang: Optional[str] = Query(default=None)):
 
 @router.post('/releases', response_model=ReleaseRead)
 async def post_release(data: ReleaseCreate, _: User = Depends(get_current_superuser)):
-    release = await create_release_with_translation(
-        slug=data.slug,
-        release_date=data.release_date,
-        title=data.title,
-        description=data.description,
-        lang=data.lang,
-        external_url=data.external_url,
-        cover_url=data.cover_url,
-        sort_order=data.sort_order,
+    created = await admin_create(
+        "releases",
+        ReleaseAdminWrite(
+            slug=data.slug,
+            release_date=data.release_date,
+            title=data.title or data.slug,
+            descriptions={data.lang: data.description or ""},
+            external_url=data.external_url,
+            cover_url=data.cover_url,
+            sort_order=data.sort_order,
+        ).dict(),
     )
     items = await list_releases(lang=data.lang)
     for item in items:
-        if item['id'] == release.id:
+        if item["id"] == created["id"]:
             return ReleaseRead(**item)
-    return ReleaseRead(
-        id=release.id,
-        slug=release.slug,
-        external_url=release.external_url,
-        cover_url=release.cover_url,
-        release_date=release.release_date,
-        title=data.title,
-        description=data.description,
-        sort_order=release.sort_order,
-    )
+    return ReleaseRead(**created)
 
 
 @router.get('/press', response_model=list[PressItemRead])

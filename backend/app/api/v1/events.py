@@ -5,7 +5,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 
 from app.core.security import get_current_superuser
-from app.crud import list_events, seed_default_content
+from app.catalog_admin.bootstrap import apply_catalog_bootstrap
+from app.crud import list_events
 from app.models import User
 from app.schemas import EventRead
 
@@ -19,5 +20,5 @@ async def get_events(lang: Optional[str] = Query(default=None)):
 
 @router.post('/events/bulk-add')
 async def bulk_add_events(_: User = Depends(get_current_superuser)):
-    await seed_default_content()
+    await apply_catalog_bootstrap()
     return {"status": "ok"}

@@ -13,6 +13,8 @@ import {
   newCatalogItemTemplate,
   updateCatalogItem,
 } from '../../lib/catalogAdminApi'
+import { cloneFormValue } from '../../lib/catalogFormUtils'
+import CatalogFormEditor, { validateCatalogForm } from './CatalogFormEditor'
 
 function stripServerFields(body) {
   const copy = { ...body }
@@ -27,6 +29,8 @@ export default function AdminCatalogPanel({ onError, onMessage }) {
   const [resource, setResource] = useState('events')
   const [rows, setRows] = useState([])
   const [selectedId, setSelectedId] = useState(null)
+  const [formValue, setFormValue] = useState({})
+  const [advancedJson, setAdvancedJson] = useState(false)
   const [editor, setEditor] = useState('{}')
   const [busy, setBusy] = useState(false)
   const [parseError, setParseError] = useState('')
@@ -46,11 +50,17 @@ export default function AdminCatalogPanel({ onError, onMessage }) {
       .catch(() => onError?.())
   }, [onError, resource])
 
+  const resetEditor = useCallback((payload) => {
+    setFormValue(cloneFormValue(payload))
+    setEditor(JSON.stringify(payload, null, 2))
+    setParseError('')
+  }, [])
+
   useEffect(() => {
     loadRows()
     setSelectedId(null)
-    setEditor(JSON.stringify(newCatalogItemTemplate(resource), null, 2))
-  }, [resource, loadRows])
+    resetEditor(newCatalogItemTemplate(resource))
+  }, [resource, loadRows, resetEditor])
 
   const openRow = async (itemId) => {
     setBusy(true)
@@ -58,7 +68,7 @@ export default function AdminCatalogPanel({ onError, onMessage }) {
     try {
       const item = await fetchCatalogItem(resource, itemId)
       setSelectedId(itemId)
-      setEditor(JSON.stringify(stripServerFields(item), null, 2))
+      resetEditor(stripServerFields(item))
     } catch {
       onError?.()
     } finally {
@@ -68,23 +78,46 @@ export default function AdminCatalogPanel({ onError, onMessage }) {
 
   const startCreate = () => {
     setSelectedId(null)
-    setParseError('')
-    setEditor(JSON.stringify(newCatalogItemTemplate(resource), null, 2))
+    resetEditor(newCatalogItemTemplate(resource))
   }
 
-  const parseEditor = () => {
-    try {
-      const payload = JSON.parse(editor)
-      setParseError('')
-      return payload
-    } catch (error) {
-      setParseError(error.message)
+  const toggleAdvanced = () => {
+    if (!advancedJson) {
+      setEditor(JSON.stringify(formValue, null, 2))
+    } else {
+      try {
+        const parsed = JSON.parse(editor)
+        setFormValue(cloneFormValue(parsed))
+        setParseError('')
+      } catch (error) {
+        setParseError(error.message)
+        return
+      }
+    }
+    setAdvancedJson((current) => !current)
+  }
+
+  const payloadForSave = () => {
+    if (advancedJson) {
+      try {
+        const payload = JSON.parse(editor)
+        setParseError('')
+        return payload
+      } catch (error) {
+        setParseError(error.message)
+        return null
+      }
+    }
+    const missing = validateCatalogForm(resource, formValue)
+    if (missing.length) {
+      setParseError(t('admin.catalogRequired', { fields: missing.join(', ') }))
       return null
     }
+    return cloneFormValue(formValue)
   }
 
   const save = async () => {
-    const payload = parseEditor()
+    const payload = payloadForSave()
     if (!payload) return
     setBusy(true)
     try {
@@ -182,13 +215,29 @@ export default function AdminCatalogPanel({ onError, onMessage }) {
         </div>
 
         <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-4">
-          <textarea
-            value={editor}
-            onChange={(event) => setEditor(event.target.value)}
-            rows={18}
-            className="w-full rounded-2xl border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-zinc-100"
-            spellCheck={false}
-          />
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-zinc-500">
+              {advancedJson ? t('admin.catalogModeJson') : t('admin.catalogModeForm')}
+            </p>
+            <button
+              type="button"
+              onClick={toggleAdvanced}
+              className="rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-300"
+            >
+              {advancedJson ? t('admin.catalogUseForm') : t('admin.catalogUseJson')}
+            </button>
+          </div>
+          {advancedJson ? (
+            <textarea
+              value={editor}
+              onChange={(event) => setEditor(event.target.value)}
+              rows={18}
+              className="w-full rounded-2xl border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-zinc-100"
+              spellCheck={false}
+            />
+          ) : (
+            <CatalogFormEditor resource={resource} value={formValue} onChange={setFormValue} />
+          )}
           {parseError ? <p className="mt-2 text-sm text-red-300">{parseError}</p> : null}
           <div className="mt-4 flex flex-wrap gap-3">
             <button

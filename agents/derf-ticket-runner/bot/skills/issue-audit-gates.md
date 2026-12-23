@@ -51,4 +51,4 @@ Round N:
 
 ## Exit
 
-**AUDIT_PASS** + PR URL только после Double-CLEAN и proof set. Worker **не** merge и **не** deploy.
+**AUDIT_PASS** + PR URL только после Double-CLEAN и proof set. Issue **worker** не merge и не deploy; **runner/watch** мержит, деплоит и закрывает issue автоматически — не перекладывать это на пользователя (см. `project-pipeline.md` / `derf-project-pipeline`).

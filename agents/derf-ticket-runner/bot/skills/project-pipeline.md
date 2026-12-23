@@ -1,5 +1,5 @@
-# derf-site — automated shipping
+# derf-site — agent ships (no manual handoff)
 
-Same text as `.cursor/skills/derf-project-pipeline/SKILL.md`. Agents read the Cursor skill path in checkout.
+Canonical: `.cursor/skills/derf-project-pipeline/SKILL.md`.
 
-In this repository there is **no** manual «awaiting-merge» step for the user in chat. `derf-ticket-watch` merges green PRs, runs `deploy/derfband.sh`, and closes issues. After AUDIT_PASS, cite the PR URL and note automatic shipping — do not assign merge/deploy to the user unless watch/runner failed.
+No user «awaiting-merge» and no «watch» step in chat. After AUDIT_PASS + green CI, the agent merges the PR, runs `deploy/derfband.sh`, and closes the issue when applicable — in the same workflow, without telling the user to merge or deploy manually.

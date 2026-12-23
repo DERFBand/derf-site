@@ -37,7 +37,7 @@ The subagent prompt names one issue: number, title, and URL. It tells the worker
 - `/Users/alexey.dobrov/derf-site/.cursor/skills/derf-issue-learn/SKILL.md`
 - `/Users/alexey.dobrov/derf-site/.cursor/skills/derf-issue-learn/lessons.md`
 
-The worker does not merge, does not deploy, and does not close the issue. **This watch** does those three steps after CI. Chat agents must not treat merge as a manual user step — see `.cursor/skills/derf-project-pipeline/SKILL.md`.
+The worker does not merge, does not deploy, and does not close the issue. **This launchd runner** may do those steps on its tick. **Chat agents** must not tell the user to merge, deploy, or run watch — they follow `.cursor/skills/derf-project-pipeline/SKILL.md` and ship in-session.
 
 ## What this tick reports
 

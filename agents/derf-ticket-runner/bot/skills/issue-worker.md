@@ -14,7 +14,7 @@ Apply the engineering bar of these skills, and do not call the systems they were
 - X5 skills in https://github.com/distort86/cursor-skills (`crm-ticket-implementation`, `crm-ticket-shipping`, `crm-ticket-adversarial-review`, `crm-pre-push-gate`): one ticket, tests before broadening the change, senior elegant code, stop when the reviewable change exists.
 - AgVend `agv-dev-implement`: a change is done only when its check has been run, and the report says what changed and what proves it.
 
-Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker ticket, or call an X5 or AgVend API. This repository is GitHub. **This worker** does not merge, deploy, or close the issue — `derf-ticket-watch` does that automatically after CI (see `.cursor/skills/derf-project-pipeline/SKILL.md`). Do not tell the user to merge or deploy manually unless watch/runner has failed.
+Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker ticket, or call an X5 or AgVend API. This repository is GitHub. After the PR and audit, **shipping** (merge → deploy → close) follows `.cursor/skills/derf-project-pipeline/SKILL.md` in the agent run — not a manual user step and not «start the watch».
 
 ## Branch and pull request
 

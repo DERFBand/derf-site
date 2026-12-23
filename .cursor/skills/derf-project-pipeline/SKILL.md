@@ -1,38 +1,35 @@
 ---
 name: derf-project-pipeline
 description: >-
-  DERFBand/derf-site shipping is automated: no manual «awaiting-merge» handoff
-  to the user. Use with derf-issue-audit, derf-issue-worker, and derf-ticket-watch
-  when deciding what happens after AUDIT_PASS or a green PR.
+  DERFBand/derf-site: merge and deploy are automatic in the agent workflow — not
+  a manual user step and not a separate «watch» the user must run. Use after
+  AUDIT_PASS, derf-issue-audit, or derf-issue-worker when a PR is green.
 ---
 
-# derf-site — automated shipping
+# derf-site — agent ships (no manual handoff)
 
-In **this repository**, merge, production deploy, and issue close are **not** a manual next step for the human in chat.
+In **this project** there is **no** step where the chat tells the user to merge, deploy, or «start the watch». **Shipping runs in the same agent run** once checks and audit are done.
 
-## What runs automatically
+There is **no** reliance on `derf-ticket-watch` in chat: the user does not run it; do not mention it as «дальше подхватит watch».
 
-`derf-ticket-watch` (and `agents/derf-ticket-runner`) on a green, mergeable covering pull request:
+## What the agent does automatically
 
-1. Merge into `DERFBand/derf-site` `main` (CI must be green).
-2. Deploy with `deploy/derfband.sh` from current `origin/main`.
-3. Close the issue (`Fixes #<n>` on the PR, or `gh issue close` as fallback).
+After **AUDIT_PASS** (or an explicit user request to ship) and **green CI** on the PR:
 
-Read `.cursor/skills/derf-ticket-watch/state.json` for the last deploy note.
+1. **Merge** the pull request into `DERFBand/derf-site` `main` (`gh pr merge`, squash if that is repo convention) when mergeable and not draft.
+2. **Deploy** production using `deploy/derfband.sh` from current `origin/main` on the host (see `README.md`, `lessons.md` issue 40). Do not ask the user to SSH unless the agent cannot reach the host.
+3. **Close** the linked issue when the PR body has `Fixes #<n>` (GitHub may auto-close on merge); otherwise `gh issue close` if appropriate.
+4. **Optional verify:** `deploy/verify-prod-catalog.sh` after deploy when catalogue changed.
+
+Background `agents/derf-ticket-runner` (launchd) may also walk the issue queue; that is **not** a substitute for the chat agent and **not** something to assign to the user.
 
 ## Agent rules
 
-- After **AUDIT_PASS** or a finished worker run: cite the **PR URL** and state that **shipping is automatic** via the ticket watch/runner.
-- **Do not** tell the user their next step is «awaiting-merge», «смержите PR», or «задеплойте с VPS» unless automation **already failed** and `state.json` / runner logs show it.
-- **Do not** treat «worker does not merge» (issue-worker skill) as «nobody merges» — the **runner/watch** merges; the issue worker only opens the PR.
-- Merge or deploy from an agent chat **only** when the user explicitly orders it (e.g. «мержи #252»), or when repairing a recorded watch failure.
-
-## After deploy (verification)
-
-Optional catalogue check: `deploy/verify-prod-catalog.sh` against production. The watch deploy is the canonical ship; verification is diagnostic, not a gate before merge.
+- **Do not** end with «awaiting-merge», «смержите PR», «задеплойте с VPS», or «запустите watch».
+- **Do** merge and deploy in-session when credentials and network allow; report PR URL, merge SHA, and deploy outcome.
+- If `gh pr merge` or deploy fails, fix or retry (conflicts, CI, permissions) — still **do not** default to «сделайте сами» unless the user must supply a secret or physical action only they can do.
 
 ## Related skills
 
-- `derf-ticket-watch` — merge + deploy + close loop
-- `derf-issue-audit` — ends at AUDIT_PASS, then this pipeline
-- `derf-issue-worker` — opens PR only
+- `derf-issue-audit` — ends with AUDIT_PASS, then **this** pipeline runs in the same conversation
+- `derf-issue-worker` — opens PR; same agent or a follow-up run merges via this skill

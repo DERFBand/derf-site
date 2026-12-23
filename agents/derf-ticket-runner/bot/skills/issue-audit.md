@@ -25,7 +25,7 @@ Does **not** call Jira, Mattermost, GitLab MR, or corporate CoPilot. GitHub + lo
 
 Read `.cursor/skills/derf-issue-learn/lessons.md` before round 1.
 
-Read `.cursor/skills/derf-project-pipeline/SKILL.md` before exit: **no manual awaiting-merge** handoff to the user (merge/deploy/close are automatic via `derf-ticket-watch`).
+Read `.cursor/skills/derf-project-pipeline/SKILL.md` before exit: **agent merges and deploys** in-session — no manual handoff, no «watch» for the user.
 
 ## Hard rules
 
@@ -87,7 +87,7 @@ Optional: parallel Task subagents, one angle id each, read-only, same worktree p
 
 **AUDIT_PASS** only after Double-CLEAN + proof set green; cite PR URL or commit.
 
-After AUDIT_PASS: state that **`derf-ticket-watch` ships automatically** (merge → deploy → close). Do not assign merge or VPS deploy to the user unless watch/runner already failed (see [project-pipeline.md](project-pipeline.md)).
+After AUDIT_PASS: **run** [project-pipeline.md](project-pipeline.md) (merge PR → deploy → close issue). Do not assign merge or deploy to the user; do not mention `derf-ticket-watch`.
 
 ## Related
 

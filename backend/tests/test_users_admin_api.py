@@ -14,6 +14,33 @@ def test_users_admin_requires_superuser(client, user_headers, admin_headers):
     assert any(row["username"] == "catalog-admin" for row in response.json())
 
 
+def test_users_admin_patch_requires_superuser(client, user_headers, admin_headers):
+    username = f"member-{uuid4().hex[:8]}"
+    register_user(client, username)
+    me = client.get("/api/v1/auth/me", headers=auth_headers(login_token(client, username))).json()
+    path = f"/api/v1/admin/users/{me['id']}"
+    assert client.patch(path, json={"is_active": False}).status_code == 401
+    assert client.patch(path, json={"is_active": False}, headers=user_headers).status_code == 403
+
+
+def test_users_admin_patch_missing_user_returns_404(client, admin_headers):
+    assert (
+        client.patch(
+            "/api/v1/admin/users/9999999",
+            json={"is_superuser": True},
+            headers=admin_headers,
+        ).status_code
+        == 404
+    )
+
+
+def test_users_admin_patch_without_fields_returns_400(client, admin_headers):
+    me = client.get("/api/v1/auth/me", headers=admin_headers).json()
+    assert (
+        client.patch(f"/api/v1/admin/users/{me['id']}", json={}, headers=admin_headers).status_code == 400
+    )
+
+
 def test_users_admin_patch_superuser_and_active(client, admin_headers):
     username = f"member-{uuid4().hex[:8]}"
     register_user(client, username)

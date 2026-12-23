@@ -31,3 +31,5 @@ Superuser JWT required for all routes under `/api/v1/admin/catalog`.
 3. **Public read API** — unchanged (`/api/v1/events`, `/api/v1/content/*`, `/api/v1/media/list`).
 
 Legacy routes (`POST /api/v1/events/bulk-add`, `POST /api/v1/content/releases`, media upload/patch) call the same service layer.
+
+User accounts (list, active flag, superuser) are documented in [users-admin-api.md](users-admin-api.md). The site UI at `/admin` exposes photos, catalogue JSON CRUD, and users for superusers.

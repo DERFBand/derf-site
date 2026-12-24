@@ -253,8 +253,12 @@ describe('locale dictionaries', () => {
     expect(english.fallback.media).toBe('Media')
     expect(russian.meta.suffix).toBe('Официальный сайт')
     expect(english.meta.suffix).toBe('Official')
-    expect(russian.meta.description).toBe('D.E.R.F. — официальный сайт группы')
-    expect(english.meta.description).toBe('D.E.R.F. official band website')
+    expect(russian.meta.description).toBe(
+      'D.E.R.F. — хэви-метал с элементами хард-рока, дума, готики и индастриала. Официальный сайт группы.',
+    )
+    expect(english.meta.description).toBe(
+      'D.E.R.F. — heavy metal with hard rock, doom, gothic and industrial colours. Official band website.',
+    )
     expect(english.meta.pages.home).toContain('DERF')
     expect(english.meta.pages.home).toContain('Saint Petersburg')
     expect(russian.meta.pages.home).toContain('DERF')

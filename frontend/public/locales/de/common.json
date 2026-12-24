@@ -122,6 +122,14 @@
     "page": "Diese Seite wurde nicht gefunden.",
     "messages": "Es gibt noch keine Nachrichten."
   },
+  "emptyUpcoming": {
+    "heading": "Noch kein nächstes Konzert angekündigt",
+    "leadBeforeVk": "Neue Termine kündigen wir zuerst bei",
+    "leadBetween": "und",
+    "leadAfter": " an.",
+    "pastCta": "Vergangene Konzerte und Aufnahmen",
+    "featuredPast": "{{title}}"
+  },
   "status": {
     "loading": "Wird geladen…",
     "failed": "Die Daten konnten nicht geladen werden."

@@ -124,6 +124,14 @@
     "messages": "Сообщений пока нет.",
     "page": "Такой страницы нет."
   },
+  "emptyUpcoming": {
+    "heading": "Следующий концерт пока не объявлен",
+    "leadBeforeVk": "О новых датах мы сообщаем в",
+    "leadBetween": "и",
+    "leadAfter": ".",
+    "pastCta": "Прошедшие концерты и записи",
+    "featuredPast": "{{title}}"
+  },
   "status": {
     "loading": "Загрузка…",
     "failed": "Не удалось загрузить данные."

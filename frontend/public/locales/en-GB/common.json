@@ -122,6 +122,14 @@
     "messages": "No messages yet.",
     "page": "This page could not be found."
   },
+  "emptyUpcoming": {
+    "heading": "No upcoming shows announced yet",
+    "leadBeforeVk": "New dates are announced on",
+    "leadBetween": "and",
+    "leadAfter": " first.",
+    "pastCta": "Past shows and recordings",
+    "featuredPast": "{{title}}"
+  },
   "status": {
     "loading": "Loading…",
     "failed": "The data could not be loaded."

@@ -3,6 +3,7 @@ import { useTranslation } from 'next-i18next'
 
 import PlatformMark from './PlatformMark'
 import ShowImage from './ShowImage'
+import EmptyUpcomingShows from './EmptyUpcomingShows'
 import { HERO_CARD_PHOTO_URL, HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { dateLocale } from '../lib/locale'
 import { formatReleaseDate } from '../lib/releaseDate'
@@ -21,6 +22,7 @@ function formatEventDate(value, locale) {
 export default function Hero({
   latestRelease,
   nextEvent,
+  siteLinks = [],
   backgroundImage = HERO_PHOTO_URL,
   cardImage = HERO_CARD_PHOTO_URL,
   onListen,
@@ -134,7 +136,9 @@ export default function Hero({
                   </div>
                 </div>
               </article>
-            ) : null}
+            ) : (
+              <EmptyUpcomingShows siteLinks={siteLinks} compact headingTag="h2" />
+            )}
           </div>
 
           <div className="flex flex-wrap gap-3">

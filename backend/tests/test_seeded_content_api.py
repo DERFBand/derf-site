@@ -1403,6 +1403,20 @@ def test_home_has_no_upcoming_after_last_december_2026_gig(client, monkeypatch):
     assert home["upcoming_events"] == []
 
 
+def test_home_has_no_upcoming_after_last_december_2026_gig(client, monkeypatch):
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 31, 12, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    home = client.get("/api/v1/content/home", params={"lang": "en"}).json()
+    assert home["next_event"] is None
+    assert home["upcoming_events"] == []
+
+
 def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
     from datetime import datetime
 

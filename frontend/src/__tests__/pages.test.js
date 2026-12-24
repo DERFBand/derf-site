@@ -781,7 +781,7 @@ describe('pages data loading', () => {
     await waitFor(() => expect(screen.getByText('Old show')).toBeInTheDocument())
     const titles = screen.getAllByText(/show/i).map((node) => node.textContent)
     expect(titles.indexOf('Newer past show')).toBeLessThan(titles.indexOf('Old show'))
-    expect(screen.getByText('empty.upcomingShows')).toBeInTheDocument()
+    expect(screen.getByText('emptyUpcoming.heading')).toBeInTheDocument()
     expect(screen.queryByText('empty.events')).not.toBeInTheDocument()
     expect(screen.queryByText('empty.pastShows')).not.toBeInTheDocument()
   })

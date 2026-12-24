@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
 
 import CatalogStatus from '../components/CatalogStatus'
+import EmptyUpcomingShows from '../components/EmptyUpcomingShows'
 import EventCard from '../components/EventCard'
 import JsonLd from '../components/JsonLd'
 import { useSiteSettings } from '../context/SiteSettingsContext'
@@ -11,6 +12,8 @@ import { fetchEvents } from '../lib/contentApi'
 import { buildCatalogStaticResult, loadEvents } from '../lib/contentServer'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { pickFeaturedPastEvent } from '../lib/featuredPastShow'
+import { fetchSiteLinksOnServer } from '../lib/serverFetch'
 import { buildMusicEventsGraph } from '../lib/structuredData'
 import { isUpcomingShow } from '../lib/showTime'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
@@ -18,6 +21,7 @@ import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 const EMPTY_EVENTS = []
 
 export default function Shows({
+  siteLinks = [],
   initialEvents = EMPTY_EVENTS,
   catalogLang: staticLang = null,
   catalogFailed = false,
@@ -46,6 +50,7 @@ export default function Shows({
   }, [events])
 
   const musicEventsJsonLd = buildMusicEventsGraph(events)
+  const featuredPastEvent = pickFeaturedPastEvent(past)
 
   return (
     <>
@@ -69,15 +74,18 @@ export default function Shows({
               <CatalogStatus
                 loading={loading}
                 failed={failed}
-                empty={!upcoming.length}
+                empty={false}
                 loadingLabel={t('status.loading')}
                 failedLabel={t('status.failed')}
-                emptyLabel={t('empty.upcomingShows')}
+                emptyLabel=""
               />
+              {!loading && !failed && !upcoming.length ? (
+                <EmptyUpcomingShows siteLinks={siteLinks} featuredPastEvent={featuredPastEvent} />
+              ) : null}
             </div>
           </div>
 
-          <div>
+          <div id="past-shows">
             <h2 className="text-2xl font-semibold text-white">{t('sections.pastShows')}</h2>
             <div className="mt-5 space-y-4">
               {past.map((event) => (
@@ -104,11 +112,12 @@ export async function getStaticProps({ locale }) {
   const lang = catalogLang(pageLocale)
   const translations = await serverSideTranslations(pageLocale, ['common'])
   try {
-    const initialEvents = await loadEvents(lang)
-    return buildCatalogStaticResult(translations, lang, { initialEvents })
+    const [initialEvents, siteLinks] = await Promise.all([loadEvents(lang), fetchSiteLinksOnServer()])
+    return buildCatalogStaticResult(translations, lang, { initialEvents, siteLinks })
   } catch {
     return buildCatalogStaticResult(translations, lang, {
       initialEvents: [],
+      siteLinks: [],
       catalogFailed: true,
     }, true)
   }

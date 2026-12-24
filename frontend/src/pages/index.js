@@ -117,6 +117,7 @@ export default function Home({
       <Hero
         latestRelease={latestRelease}
         nextEvent={nextShow}
+        siteLinks={siteLinks}
         backgroundImage={heroBackground}
         onListen={startListenOnSite}
       />

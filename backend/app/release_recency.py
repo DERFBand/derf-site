@@ -7,10 +7,10 @@ from app.catalog_loader import catalog_constants
 
 
 def release_new_max_age_days() -> int:
-    raw = catalog_constants().get("release_new_max_age_days", 365)
+    raw = catalog_constants().get("release_new_max_age_days", 90)
     value = int(raw)
     if value < 1:
-        return 365
+        return 90
     return value
 
 

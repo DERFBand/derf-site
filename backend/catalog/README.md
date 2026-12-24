@@ -66,7 +66,7 @@ the lookback window passes.
 
 `/api/v1/content/home` sets `latest_release` only when the newest catalogue
 release (by `release_date`) falls within **`release_new_max_age_days`** in
-`constants.json` (default **365**). Older releases stay on
+`constants.json` (default **90**, about three months). Older releases stay on
 `/api/v1/content/releases`; the homepage omits the «latest release» card and
 on-site player when nothing qualifies.
 

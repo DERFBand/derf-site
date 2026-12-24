@@ -1,5 +1,5 @@
 {
-  "release_new_max_age_days": 365,
+  "release_new_max_age_days": 90,
   "catalog_langs": [
     "de",
     "en",

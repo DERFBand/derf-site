@@ -1065,14 +1065,18 @@ def test_settings_endpoint_returns_db_backed_values(client):
     values = response.json()["values"]
     assert values["site_name"] == "D.E.R.F."
     assert values["site_title_suffix"] == "Official"
-    assert "official band website" in values["site_description"]
+    description = values["site_description"].lower()
+    assert "heavy metal" in description
+    assert "official band website" in description
 
 
 def test_settings_endpoint_localizes_description(client):
     response = client.get("/api/v1/content/settings", params={"lang": "ru"})
     assert response.status_code == 200
     values = response.json()["values"]
-    assert "официальный сайт" in values["site_description"]
+    description = values["site_description"].lower()
+    assert "хэви-метал" in description
+    assert "официальный сайт" in description
     assert values["site_title_suffix"] == "Официальный сайт"
 
 

@@ -21,6 +21,7 @@ from app.home_featured_media import select_home_featured_media
 from app.models import User
 from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead, SongRead
 from app.press_home import select_home_press_items
+from app.release_recency import pick_latest_new_release
 from app.show_time import is_upcoming_show
 
 router = APIRouter()
@@ -92,7 +93,8 @@ async def home_content(lang: Optional[str] = Query(default=None)):
     media = select_home_featured_media(events, all_media)
     press = await list_press_items(lang=lang)
     site_links = await list_site_links(lang=lang)
-    latest_release = ReleaseRead(**releases[0]) if releases else None
+    picked = pick_latest_new_release(releases)
+    latest_release = ReleaseRead(**picked) if picked else None
     upcoming_events: list[EventRead] = []
     for event in events:
         if is_upcoming_show(event.get('start_at')) and not event.get('is_cancelled'):

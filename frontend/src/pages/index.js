@@ -122,6 +122,20 @@ export default function Home({
         onListen={startListenOnSite}
       />
 
+      {!latestRelease ? (
+        <section className="mx-auto max-w-7xl px-4 pt-8 md:px-6">
+          <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
+            <p className="text-sm leading-7 text-zinc-300">{t('empty.noNewStudioRelease')}</p>
+            <Link
+              href="/music"
+              className="mt-5 inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-white/20"
+            >
+              {t('nav.music')}
+            </Link>
+          </article>
+        </section>
+      ) : null}
+
       {canPlayOnSite(latestRelease?.playback_url) ? (
         <section className="mx-auto max-w-7xl px-4 pt-8 md:px-6">
           <article ref={latestReleaseShellRef} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">

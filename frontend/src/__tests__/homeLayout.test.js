@@ -306,6 +306,22 @@ describe('homepage layout', () => {
     expect(screen.getByRole('link', { name: 'sections.chat' })).toHaveAttribute('href', '/chat')
   })
 
+  it('shows the no-new-release notice and a link to the music page', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: null,
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByText('empty.noNewStudioRelease')).toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'nav.music' })).toHaveAttribute('href', '/music')
+  })
+
   it('falls back to the translated media label when a featured item has no title', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: { id: 1, title: 'Hideout' },

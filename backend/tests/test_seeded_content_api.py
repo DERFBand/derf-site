@@ -65,9 +65,7 @@ def test_home_content_includes_seeded_db_data(client):
     assert response.status_code == 200
     data = response.json()
 
-    assert data["latest_release"] is not None
-    assert data["latest_release"]["title"] == "Vollständig"
-    assert data["latest_release"]["playback_url"] == "https://www.youtube.com/watch?v=TTzgTo5lWBg"
+    assert data["latest_release"] is None
     assert len(data["press_items"]) > 0
     assert len(data["site_links"]) > 0
 

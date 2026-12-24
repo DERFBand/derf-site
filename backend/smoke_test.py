@@ -52,8 +52,7 @@ def main() -> None:
         home = client.get("/api/v1/content/home", params={"lang": "en"})
         assert home.status_code == 200
         latest = home.json().get("latest_release")
-        assert latest is not None
-        assert latest.get("title") == "Vollständig"
+        assert latest is None
 
         songs = client.get("/api/v1/content/songs")
         assert songs.status_code == 200

@@ -120,7 +120,8 @@
     "threads": "Es gibt noch keine Themen.",
     "posts": "In diesem Thema gibt es noch keine Nachrichten.",
     "page": "Diese Seite wurde nicht gefunden.",
-    "messages": "Es gibt noch keine Nachrichten."
+    "messages": "Es gibt noch keine Nachrichten.",
+    "noNewStudioRelease": "Derzeit gibt es keine neue Studioveröffentlichung für die Startseite."
   },
   "emptyUpcoming": {
     "heading": "Noch kein nächstes Konzert angekündigt",

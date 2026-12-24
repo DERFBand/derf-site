@@ -16,7 +16,7 @@ See `backend/docs/catalog-admin-api.md`.
 | `archive_press_urls.json` | Legacy press URLs removed on re-seed |
 | `site_links.json` | Official links in the footer |
 | `site_settings.json` | Site name, title suffixes, descriptions |
-| `constants.json` | Streaming URLs, link labels, recording credits |
+| `constants.json` | Streaming URLs, link labels, recording credits, `release_new_max_age_days` |
 
 After editing JSON, re-run seeding (deploy or `seed_default_data.py`) so the
 database picks up changes. Tests in `tests/test_seeded_content_api.py` assert
@@ -61,6 +61,14 @@ qualifies:
 After re-seed, no JSON edit is required when a new concert lands: add the event
 row and gallery entries, and the home strip picks them up automatically until
 the lookback window passes.
+
+## Home latest release
+
+`/api/v1/content/home` sets `latest_release` only when the newest catalogue
+release (by `release_date`) falls within **`release_new_max_age_days`** in
+`constants.json` (default **90**, about three months). Older releases stay on
+`/api/v1/content/releases`; the homepage omits the «latest release» card and
+on-site player when nothing qualifies.
 
 ## Adding the next concert
 

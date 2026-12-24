@@ -455,6 +455,7 @@ describe('components', () => {
 
   it('does not send Listen to Band.link when the homepage has not attached a player', () => {
     render(<Hero latestRelease={{ title: 'Rel', external_url: 'https://band.link/UXd3W' }} />)
+    expect(screen.getByRole('link', { name: 'actions.streaming' })).toHaveAttribute('href', 'https://band.link/UXd3W')
     expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toHaveAttribute('href', '/music')
   })
 

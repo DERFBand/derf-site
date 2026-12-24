@@ -408,7 +408,8 @@ describe('homepage layout', () => {
     )
   })
 
-  it('keeps Listen on the music page when the latest release cannot play on the site', async () => {
+  it('scrolls to the home music block when the latest release cannot play on the site', async () => {
+    window.HTMLElement.prototype.scrollIntoView = jest.fn()
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: {
         id: 1,
@@ -426,7 +427,8 @@ describe('homepage layout', () => {
     render(<Home />)
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
-    expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toHaveAttribute('href', '/music')
-    expect(screen.queryByRole('button', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
+    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
   })
 })

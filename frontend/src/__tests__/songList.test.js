@@ -149,6 +149,16 @@ describe('SongList language labels', () => {
     expect(still).not.toHaveClass('w-12')
   })
 
+  it('labels live catalogue songs on the home strip', async () => {
+    fetchSongs.mockResolvedValueOnce([
+      { id: 1, title: 'Ловец', language: 'ru', is_live: true, playback_url: 'https://vkvideo.ru/video-211531138_456239187' },
+    ])
+
+    render(<SongList />)
+
+    await waitFor(() => expect(screen.getByText('Live gespielt')).toBeInTheDocument())
+  })
+
   it('lists a song that has no still', async () => {
     fetchSongs.mockResolvedValueOnce([
       { id: 1, slug: 'hideout', title: 'Hideout', language: 'en' },

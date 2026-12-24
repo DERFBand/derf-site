@@ -49,6 +49,7 @@ export default function SongList({ initialSongs = EMPTY_SONGS, catalogLang: stat
               </span>
               <span className="flex items-center gap-3">
                 <span className="text-xs text-zinc-500">{formatSongLanguages(song.language, t, locale)}</span>
+                {song.is_live ? <span className="text-xs text-zinc-500">{t('music.playedLive')}</span> : null}
                 {canPlay ? (
                   <button
                     type="button"

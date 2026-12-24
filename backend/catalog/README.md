@@ -61,3 +61,11 @@ qualifies:
 After re-seed, no JSON edit is required when a new concert lands: add the event
 row and gallery entries, and the home strip picks them up automatically until
 the lookback window passes.
+
+## Adding the next concert
+
+Add a row to `events.json` with `start_at` as naive Europe/Moscow wall time,
+`ticket_url` / `source_url` when you have them, and `translations` for `en`,
+`ru`, `de`, and `fr`. Re-run seeding so `/api/v1/content/home` lists the show
+in `next_event`. When catalog admin (issue #249) is live, prefer that UI over
+hand-editing JSON.

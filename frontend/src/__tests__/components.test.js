@@ -487,9 +487,10 @@ describe('components', () => {
     expect(screen.getByText('Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB.')).toBeInTheDocument()
   })
 
-  it('keeps a shows link without inventing a concert when no next event is set', () => {
+  it('shows announcement copy without inventing a concert when no next event is set', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={null} />)
-    expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
+    expect(screen.getByText('emptyUpcoming.heading')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'emptyUpcoming.pastCta' })).toHaveAttribute('href', '/shows#past-shows')
     expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
   })
 

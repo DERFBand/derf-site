@@ -122,6 +122,14 @@
     "page": "Cette page est introuvable.",
     "messages": "Il n'y a pas encore de messages."
   },
+  "emptyUpcoming": {
+    "heading": "Aucun prochain concert annoncé pour le moment",
+    "leadBeforeVk": "Les prochaines dates sont d'abord annoncées sur",
+    "leadBetween": "et",
+    "leadAfter": ".",
+    "pastCta": "Concerts passés et enregistrements",
+    "featuredPast": "{{title}}"
+  },
   "status": {
     "loading": "Chargement…",
     "failed": "Les données n'ont pas pu être chargées."

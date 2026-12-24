@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 
+import ShowImage from './ShowImage'
 import { HERO_CARD_PHOTO_URL, HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { dateLocale } from '../lib/locale'
+import { formatReleaseDate } from '../lib/releaseDate'
 import { formatShowDate } from '../lib/showTime'
 
 function formatEventDate(value, locale) {
@@ -15,9 +17,21 @@ function formatEventDate(value, locale) {
   })
 }
 
-export default function Hero({ nextEvent, backgroundImage = HERO_PHOTO_URL, cardImage = HERO_CARD_PHOTO_URL, onListen }) {
+export default function Hero({
+  latestRelease,
+  nextEvent,
+  backgroundImage = HERO_PHOTO_URL,
+  cardImage = HERO_CARD_PHOTO_URL,
+  onListen,
+}) {
   const { t, i18n } = useTranslation('common')
   const locale = i18n.language || 'en-GB'
+  const releaseTitle = latestRelease?.title || latestRelease?.slug || null
+  const releaseDate = latestRelease?.release_date
+    ? formatReleaseDate(latestRelease.release_date, locale)
+    : ''
+  const releaseHref = latestRelease?.external_url || '/music'
+  const releaseIsExternal = Boolean(latestRelease?.external_url)
   const showPlace = [nextEvent?.venue, nextEvent?.city].filter(Boolean).join(' · ')
   const showDate = nextEvent?.start_at ? formatEventDate(nextEvent.start_at, locale) : ''
   const showHref = nextEvent?.id ? `/shows/${nextEvent.id}` : null
@@ -47,21 +61,87 @@ export default function Hero({ nextEvent, backgroundImage = HERO_PHOTO_URL, card
             <p className="max-w-2xl text-base leading-7 text-zinc-300 sm:text-lg">{t('hero.body')}</p>
           </div>
 
-          {showHref ? (
-            <div className="rounded-3xl border border-white/10 bg-black/45 p-5 backdrop-blur-xl">
-              <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
-              <Link href={showHref} className="mt-3 block">
-                <h2 className="text-2xl font-semibold text-white">{nextEvent.title}</h2>
-              </Link>
-              {showPlace || showDate || nextEvent?.description ? (
-                <div className="mt-3 space-y-1 text-sm leading-6 text-zinc-400">
-                  {showPlace ? <p>{showPlace}</p> : null}
-                  {showDate ? <p>{showDate}</p> : null}
-                  {nextEvent?.description ? <p>{nextEvent.description}</p> : null}
+          <div className="grid gap-4 md:grid-cols-2">
+            {releaseTitle ? (
+              <article className="rounded-3xl border border-white/10 bg-black/45 p-5 backdrop-blur-xl">
+                <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
+                <h2 className="mt-3 text-2xl font-semibold text-white">{releaseTitle}</h2>
+                {releaseDate ? <p className="mt-2 text-sm text-zinc-400">{releaseDate}</p> : null}
+                <div className="mt-4">
+                  {releaseIsExternal ? (
+                    <a
+                      href={releaseHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-red-500/40 hover:bg-red-500/10"
+                    >
+                      {t('actions.openRelease')}
+                    </a>
+                  ) : (
+                    <Link
+                      href={releaseHref}
+                      className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-red-500/40 hover:bg-red-500/10"
+                    >
+                      {t('actions.openRelease')}
+                    </Link>
+                  )}
                 </div>
-              ) : null}
-            </div>
-          ) : null}
+              </article>
+            ) : null}
+
+            {showHref ? (
+              <article className="overflow-hidden rounded-3xl border border-white/10 bg-black/45 backdrop-blur-xl">
+                {nextEvent?.image_url ? (
+                  <ShowImage
+                    src={nextEvent.image_url}
+                    alt={nextEvent.title || t('sections.nextShow')}
+                    layout="square"
+                  />
+                ) : null}
+                <div className="p-5">
+                  <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
+                  <Link href={showHref} className="mt-3 block">
+                    <h2 className="text-2xl font-semibold text-white">{nextEvent.title}</h2>
+                  </Link>
+                  {showPlace || showDate || nextEvent?.description ? (
+                    <div className="mt-3 space-y-1 text-sm leading-6 text-zinc-400">
+                      {showPlace ? <p>{showPlace}</p> : null}
+                      {showDate ? <p>{showDate}</p> : null}
+                      {nextEvent?.description ? <p>{nextEvent.description}</p> : null}
+                    </div>
+                  ) : null}
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {nextEvent?.ticket_url ? (
+                      <a
+                        href={nextEvent.ticket_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white"
+                      >
+                        {t('actions.tickets')}
+                      </a>
+                    ) : null}
+                    {nextEvent?.source_url ? (
+                      <a
+                        href={nextEvent.source_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100"
+                      >
+                        {t('actions.source')}
+                      </a>
+                    ) : null}
+                    <Link
+                      href={showHref}
+                      className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100"
+                    >
+                      {t('actions.showDetails')}
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            ) : null}
+          </div>
 
           <div className="flex flex-wrap gap-3">
             {onListen ? (

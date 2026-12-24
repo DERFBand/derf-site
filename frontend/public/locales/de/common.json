@@ -12,10 +12,13 @@
   },
   "hero": {
     "eyebrow": "Offizielle Bandseite",
-    "body": "D.E.R.F. steht für die vier Sprachen der Songs: Deutsch, English, Русский und Français. Hard Rock mit klassischem Heavy Metal, Doom, Thrash, Industrial und Gothic. Emotionale Geschichten über Verzweiflung und Katharsis.",
+    "body": "D.E.R.F. steht für die vier Sprachen der Songs: Deutsch, English, Русский und Français. Heavy Metal mit Hard Rock, Doom, Gothic und Industrial. Emotionale Geschichten über Verzweiflung und Katharsis.",
     "primaryCta": "Jetzt anhören",
     "secondaryCta": "Konzerte ansehen",
     "photoAlt": "D.E.R.F. mit Bass, Gitarre und Schlagzeugstöcken vor einem Steinbogen"
+  },
+  "home": {
+    "musicLead": "Studiosingles und der vollständige Songkatalog stehen auf der Musikseite."
   },
   "sections": {
     "latestRelease": "Neueste Veröffentlichung",
@@ -258,7 +261,7 @@
   },
   "about": {
     "title": "Die Band",
-    "body": "Der Name D.E.R.F. steht für die vier Sprachen der Songs: Deutsch (D), English (E), Русский (R) und Français (F). Die Songs sind Geschichten, impressionistisch geschrieben, in Verzweiflung oder in Katharsis.",
+    "body": "Die Songs sind Geschichten, impressionistisch geschrieben, in Verzweiflung oder in Katharsis.",
     "lineupTitle": "Besetzung",
     "alexey": "Alexey Dobrov — Gitarre und Gesang",
     "stanislav": "Stanislav Nazarov — Schlagzeug und Gesang",

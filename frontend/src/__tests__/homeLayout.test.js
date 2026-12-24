@@ -90,7 +90,7 @@ describe('homepage layout', () => {
     expect(image.parentElement).toHaveClass('aspect-square')
     expect(image.parentElement).not.toHaveClass('aspect-[16/10]')
     const heading = screen.getByRole('heading', { name: 'Jamfest' })
-    expect(heading.compareDocumentPosition(image) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(image.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://vk.cc/d0pF1t')
     expect(screen.getByRole('link', { name: 'actions.source' })).toHaveAttribute('href', 'https://vk.com/wall-211531138_1')
     expect(screen.getByText('Doors open at 19:00.')).toBeInTheDocument()
@@ -167,7 +167,7 @@ describe('homepage layout', () => {
     expect(document.querySelector('iframe')).toBeNull()
   })
 
-  it('shows the latest release cover when cover_url is present', async () => {
+  it('does not repeat the release cover on the homepage when only the hero names the release', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: {
         id: 1,
@@ -184,12 +184,7 @@ describe('homepage layout', () => {
     render(<Home />)
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
-    const cover = screen.getByRole('img', { name: 'Hideout' })
-    expect(cover).toHaveAttribute('src', 'https://example.com/hideout-cover.jpg')
-    expect(cover).toHaveClass('object-contain')
-    expect(cover).not.toHaveClass('object-cover')
-    expect(cover.parentElement).toHaveClass('aspect-square')
-    expect(cover.parentElement).not.toHaveClass('aspect-[16/10]')
+    expect(screen.queryByRole('img', { name: 'Hideout' })).not.toBeInTheDocument()
   })
 
   it('shows a song image in the homepage song list when image_url is present', async () => {

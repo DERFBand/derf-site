@@ -12,7 +12,7 @@
   },
   "hero": {
     "eyebrow": "Site officiel du groupe",
-    "body": "D.E.R.F. désigne Deutsch, English, Русский et Français — quatre langues au catalogue, avec des passages en français dans Schmerz. Hard rock avec heavy metal classique, doom, thrash, industrial et gothic. Histoires émotionnelles sur le désespoir et la catharsis.",
+    "body": "D.E.R.F. désigne les quatre langues des chansons : Deutsch, English, Русский et Français. Hard rock avec heavy metal classique, doom, thrash, industrial et gothic. Histoires émotionnelles sur le désespoir et la catharsis.",
     "primaryCta": "Écouter",
     "secondaryCta": "Voir les concerts",
     "photoAlt": "D.E.R.F. avec basse, guitare et baguettes devant une arche en pierre"
@@ -227,8 +227,8 @@
     "description": "D.E.R.F. — site officiel du groupe",
     "homeTitle": "D.E.R.F. — Site officiel du groupe de metal de Saint-Pétersbourg (DERF)",
     "pages": {
-      "home": "D.E.R.F. (DERF) — groupe de hard rock de Saint-Pétersbourg. Chansons en Deutsch, English, Русский et Français, avec des passages en français dans Schmerz : heavy metal classique, doom, thrash, industrial et gothique.",
-      "music": "Sorties et chansons de D.E.R.F. — hard rock et metal de Saint-Pétersbourg, en quatre langues du catalogue (français dans Schmerz).",
+      "home": "D.E.R.F. (DERF) — groupe de heavy metal de Saint-Pétersbourg. Chansons en Deutsch, English, Русский et Français : hard rock, doom, gothique et industrial.",
+      "music": "Sorties et chansons de D.E.R.F. — hard rock et metal de Saint-Pétersbourg, en quatre langues.",
       "shows": "Concerts à venir et passés de D.E.R.F. à Saint-Pétersbourg et ailleurs. Dates, salles et billets.",
       "media": "Photos, vidéos et audio de D.E.R.F. — concerts, répétitions et studio.",
       "press": "Articles et interviews sur D.E.R.F., le groupe de hard rock de Saint-Pétersbourg.",
@@ -258,7 +258,7 @@
   },
   "about": {
     "title": "Le groupe",
-    "body": "Le nom D.E.R.F. désigne les quatre langues des chansons : allemand (D), anglais (E), russe (R) et français (F), avec le français entendu dans Schmerz. Les chansons sont des histoires écrites de façon impressionniste, dans le désespoir ou dans la catharsis.",
+    "body": "Le nom D.E.R.F. désigne les quatre langues des chansons : allemand (D), anglais (E), russe (R) et français (F). Les chansons sont des histoires écrites de façon impressionniste, dans le désespoir ou dans la catharsis.",
     "lineupTitle": "Formation",
     "alexey": "Alexey Dobrov — guitare et chant",
     "stanislav": "Stanislav Nazarov — batterie et chant",

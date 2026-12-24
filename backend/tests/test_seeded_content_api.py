@@ -72,6 +72,19 @@ def test_home_content_includes_seeded_db_data(client):
     assert len(data["site_links"]) > 0
 
 
+def test_home_press_prioritises_external_interviews_over_vk_articles(client):
+    home = client.get("/api/v1/content/home", params={"lang": "en"}).json()
+    urls = [item["url"] for item in home["press_items"]]
+    assert urls[:2] == [
+        "https://muzsmi.ru/2024/12/18/gruppa-d-e-r-f-4-yazika-i-1-cel-na-troix/",
+        "http://www.heavymusic.ru/article/1009/",
+    ]
+    assert all(item["kind"] == "interview" for item in home["press_items"][:2])
+    press_page = client.get("/api/v1/content/press", params={"lang": "en"}).json()
+    assert press_page[0]["url"] == "https://vk.com/@derfmusic-blagodarnosti-post-1"
+    assert urls[0] != press_page[0]["url"]
+
+
 def _release_by_slug(releases, slug: str) -> dict:
     matches = [item for item in releases if item["slug"] == slug]
     assert len(matches) == 1

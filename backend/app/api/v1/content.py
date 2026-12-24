@@ -19,6 +19,7 @@ from app.crud import (
 )
 from app.models import User
 from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead, SongRead
+from app.press_home import select_home_press_items
 from app.show_time import is_upcoming_show
 
 router = APIRouter()
@@ -100,6 +101,6 @@ async def home_content(lang: Optional[str] = Query(default=None)):
         next_event=next_event,
         upcoming_events=upcoming_events[:5],
         featured_media=_as_model_list(media[:6], MediaItemRead),
-        press_items=_as_model_list(press[:4], PressItemRead),
+        press_items=_as_model_list(select_home_press_items(press), PressItemRead),
         site_links=_as_model_list(site_links, SiteLinkRead),
     )

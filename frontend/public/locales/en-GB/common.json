@@ -21,7 +21,7 @@
     "musicLead": "Studio singles and the full song catalogue are on the music page."
   },
   "sections": {
-    "latestRelease": "Latest release",
+    "latestRelease": "Latest studio single",
     "nextShow": "Next show",
     "alsoUpcoming": "Also this December",
     "featuredMedia": "Featured media",
@@ -41,6 +41,7 @@
   },
   "actions": {
     "openRelease": "Open release",
+    "streaming": "Streaming",
     "allReleases": "All releases",
     "allShows": "All shows",
     "allMedia": "All media",

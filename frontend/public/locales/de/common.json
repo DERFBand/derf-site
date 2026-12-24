@@ -21,7 +21,7 @@
     "musicLead": "Studiosingles und der vollständige Songkatalog stehen auf der Musikseite."
   },
   "sections": {
-    "latestRelease": "Neueste Veröffentlichung",
+    "latestRelease": "Neueste Studio-Single",
     "nextShow": "Nächstes Konzert",
     "alsoUpcoming": "Auch im Dezember",
     "featuredMedia": "Ausgewählte Medien",
@@ -41,6 +41,7 @@
   },
   "actions": {
     "openRelease": "Veröffentlichung öffnen",
+    "streaming": "Streaming",
     "allReleases": "Alle Veröffentlichungen",
     "allShows": "Alle Konzerte",
     "allMedia": "Alle Medien",

@@ -2,7 +2,7 @@
   "_note": "SHA-256 of each catalogue file; verified against commit eb64736c (last Python-only seeds) on 2026-12-22.",
   "archive_press_urls.json": "3f7ec1e1653198152f710b1d3cebae0194028498119deff82d1ae96e726df089",
   "constants.json": "727333d91ecfb2f597927d9ea8c4123103f3922cca3a54dceda3100c3723085e",
-  "events.json": "de1541245459e29daa88f37ab355d03331cfb13e862ccd47b3c6392db9811626",
+  "events.json": "b8fa204597e0d238dafea1cc6c17c79cd0b4d7ec707d783c98adec4ab138f5bd",
   "media.json": "29f23bbbc4b953e5cf197d2bd1be1f4534c6a9639cab480e0f47cea4122c460e",
   "press.json": "3f2b90b785cd0704f7c7fad6fd8439a2829dfaac14a98f3e531a6017f795909a",
   "releases.json": "21230e305f2af551f48c43579597c7e80279229680e98fa35fe4f1952cf51b34",

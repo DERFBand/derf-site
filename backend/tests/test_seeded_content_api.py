@@ -1112,7 +1112,7 @@ def test_catalog_follows_the_requested_language(client):
         assert french["venue"]
         assert not any("\u0400" <= char <= "\u04ff" for char in german["venue"])
         assert not any("\u0400" <= char <= "\u04ff" for char in french["venue"])
-        if english["venue"] in {"ГаражСарай", "Ионотека", "Страсть Фест"}:
+        if english["venue"] in {"Ионотека", "Страсть Фест"}:
             assert english["venue"] not in german["title"]
             assert english["venue"] not in french["title"]
 
@@ -1228,14 +1228,14 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
 
     premiere = _event_starting(english, "2024-02-01T19:00:00")
     premiere_ru = _event_starting(russian, "2024-02-01T19:00:00")
-    assert premiere["venue"] == "ГаражСарай"
+    assert premiere["venue"] == "GarazhSaray"
     assert premiere["source_url"] == "https://vk.com/event224271480"
     assert premiere_ru["city"] == "Санкт-Петербург"
     assert premiere_ru["title"] == "Сольный концерт D.E.R.F. в «ГаражСарае»"
 
     may_show = _event_starting(english, "2024-05-25T19:00:00")
     may_show_ru = _event_starting(russian, "2024-05-25T19:00:00")
-    assert may_show["venue"] == "ГаражСарай"
+    assert may_show["venue"] == "GarazhSaray"
     assert may_show["source_url"] == "http://www.heavymusic.ru/article/1009/"
     assert may_show_ru["city"] == "Санкт-Петербург"
     assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
@@ -1268,7 +1268,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert december_fest["source_url"] == "https://vkvideo.ru/video-211531138_456239147"
 
     garage_july = _event_starting(english, "2025-07-13T19:00:00")
-    assert garage_july["venue"] == "ГаражСарай"
+    assert garage_july["venue"] == "GarazhSaray"
     assert garage_july["source_url"] == "https://vkvideo.ru/video-211531138_456239119"
 
     money_august = _event_starting(english, "2025-08-24T20:20:00")
@@ -1278,7 +1278,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     imported = {
         "2026-03-26T18:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239166"),
         "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/wall-211531138_368"),
-        "2026-07-19T19:00:00": ("ГаражСарай", "https://vk.com/wall-211531138_379"),
+        "2026-07-19T19:00:00": ("GarazhSaray", "https://vk.com/wall-211531138_379"),
         "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/wall-211531138_386"),
         "2026-11-15T19:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239191"),
     }
@@ -1355,8 +1355,8 @@ def test_reseed_updates_the_existing_concert_instead_of_inserting_a_duplicate(cl
     assert client.post("/api/v1/events/bulk-add", headers=admin_headers).status_code == 200
     events = client.get("/api/v1/events", params={"lang": "en"}).json()
     restored = _event_starting(events, "2024-02-01T19:00:00")
-    assert restored["venue"] == "ГаражСарай"
-    assert restored["title"] == "Concert by D.E.R.F. at ГаражСарай"
+    assert restored["venue"] == "GarazhSaray"
+    assert restored["title"] == "Concert by D.E.R.F. at GarazhSaray"
     assert len(events) == before
 
 
@@ -1382,7 +1382,7 @@ def test_reseed_removes_a_same_day_duplicate_concert(client, admin_headers):
     events = client.get("/api/v1/events", params={"lang": "en"}).json()
     matches = [item for item in events if str(item["start_at"]).startswith("2024-02-01")]
     assert len(matches) == 1
-    assert matches[0]["venue"] == "ГаражСарай"
+    assert matches[0]["venue"] == "GarazhSaray"
 
 
 def test_home_has_no_upcoming_after_last_december_2026_gig(client, monkeypatch):
@@ -1419,7 +1419,7 @@ def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):
     assert "500 RUB" in next_show["description"]
     assert next_show_ru["title"] == "D.E.R.F. на New Year Gig"
     assert "500 ₽" in next_show_ru["description"]
-    assert next_show["venue"] == "ГаражСарай"
+    assert next_show["venue"] == "GarazhSaray"
     assert next_show_de["title"] == "D.E.R.F. beim New Year Gig"
     assert next_show_de["venue"] == "GarazhSaray"
     assert next_show_fr["title"] == "D.E.R.F. au New Year Gig"

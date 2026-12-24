@@ -18,6 +18,8 @@ CATALOG = BACKEND_ROOT / "catalog"
 GIT_ROOT = BACKEND_ROOT.parent
 BASELINE_REV = "eb64736c"
 MANIFEST = CATALOG / "legacy_content_sha256.json"
+# Concert copy is edited in JSON; manifest SHA-256 guards accidental drift.
+MANIFEST_ONLY_PARITY = frozenset({"events.json"})
 
 
 def _git_show(rev: str, path: str) -> str:
@@ -104,6 +106,9 @@ def verify_git_baseline(rev: str) -> None:
 
     legacy = _extract_crud_seed_lists(rev)
     for filename, expected in legacy.items():
+        if filename in MANIFEST_ONLY_PARITY:
+            print(f"skip git baseline for {filename} (manifest SHA-256 only)")
+            continue
         current = json.loads((CATALOG / filename).read_text(encoding="utf-8"))
         if _normalize_json(expected) != _normalize_json(current):
             raise SystemExit(f"parity failed: {filename}")

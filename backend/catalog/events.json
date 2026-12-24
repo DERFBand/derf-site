@@ -1,7 +1,7 @@
 [
   {
-    "title": "Concert by D.E.R.F. at ГаражСарай",
-    "venue": "ГаражСарай",
+    "title": "Concert by D.E.R.F. at GarazhSaray",
+    "venue": "GarazhSaray",
     "city": "Saint Petersburg",
     "start_at": "2024-02-01T19:00:00",
     "ticket_url": null,
@@ -9,8 +9,8 @@
     "image_url": "/assets/gallery/videos/yt-m2gLL2wddSQ.jpg",
     "translations": {
       "en": {
-        "title": "Concert by D.E.R.F. at ГаражСарай",
-        "venue": "ГаражСарай",
+        "title": "Concert by D.E.R.F. at GarazhSaray",
+        "venue": "GarazhSaray",
         "city": "Saint Petersburg",
         "description": null
       },
@@ -35,8 +35,8 @@
     }
   },
   {
-    "title": "Concert by D.E.R.F. at ГаражСарай",
-    "venue": "ГаражСарай",
+    "title": "Concert by D.E.R.F. at GarazhSaray",
+    "venue": "GarazhSaray",
     "city": "Saint Petersburg",
     "start_at": "2024-05-25T19:00:00",
     "ticket_url": null,
@@ -44,8 +44,8 @@
     "image_url": "/assets/gallery/photos/457239057.jpg",
     "translations": {
       "en": {
-        "title": "Concert by D.E.R.F. at ГаражСарай",
-        "venue": "ГаражСарай",
+        "title": "Concert by D.E.R.F. at GarazhSaray",
+        "venue": "GarazhSaray",
         "city": "Saint Petersburg",
         "description": null
       },
@@ -175,8 +175,8 @@
     }
   },
   {
-    "title": "Concert by D.E.R.F. at ГаражСарай",
-    "venue": "ГаражСарай",
+    "title": "Concert by D.E.R.F. at GarazhSaray",
+    "venue": "GarazhSaray",
     "city": "Saint Petersburg",
     "start_at": "2025-07-13T19:00:00",
     "ticket_url": null,
@@ -184,8 +184,8 @@
     "image_url": "/assets/gallery/videos/vk-456239119.jpg",
     "translations": {
       "en": {
-        "title": "Concert by D.E.R.F. at ГаражСарай",
-        "venue": "ГаражСарай",
+        "title": "Concert by D.E.R.F. at GarazhSaray",
+        "venue": "GarazhSaray",
         "city": "Saint Petersburg",
         "description": null
       },
@@ -491,7 +491,7 @@
   },
   {
     "title": "D.E.R.F. at Wolfram Fest",
-    "venue": "ГаражСарай",
+    "venue": "GarazhSaray",
     "city": "Saint Petersburg",
     "start_at": "2026-07-19T19:00:00",
     "ticket_url": null,
@@ -500,7 +500,7 @@
     "translations": {
       "en": {
         "title": "D.E.R.F. at Wolfram Fest",
-        "venue": "ГаражСарай",
+        "venue": "GarazhSaray",
         "city": "Saint Petersburg",
         "description": null
       },
@@ -631,7 +631,7 @@
   },
   {
     "title": "D.E.R.F. at New Year Gig",
-    "venue": "ГаражСарай",
+    "venue": "GarazhSaray",
     "city": "Saint Petersburg",
     "start_at": "2026-12-27T19:00:00",
     "ticket_url": "tel:+79992345633",
@@ -640,7 +640,7 @@
     "translations": {
       "en": {
         "title": "D.E.R.F. at New Year Gig",
-        "venue": "ГаражСарай",
+        "venue": "GarazhSaray",
         "city": "Saint Petersburg",
         "description": "New Year Gig mini-fest at GarazhSaray: SUPERTIME, D.E.R.F., VKhS, PerepAd and NAPROTIV. Vasilyevsky Island, 10th Line V.O., 57b. Doors 19:00. Suggested donation 500 RUB. Table reservations: +7 (999) 234-56-33."
       },

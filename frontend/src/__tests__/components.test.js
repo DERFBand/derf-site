@@ -435,7 +435,12 @@ describe('components', () => {
   })
 
   it('renders Hero primary sections', () => {
-    render(<Hero nextEvent={{ id: 1, title: 'Gig', start_at: '2030-01-01T19:00:00' }} />)
+    render(
+      <Hero
+        latestRelease={{ title: 'Rel' }}
+        nextEvent={{ id: 1, title: 'Gig', start_at: '2030-01-01T19:00:00' }}
+      />,
+    )
     const heading = screen.getByRole('heading', { name: 'brand' })
     expect(heading).toBeInTheDocument()
     expect(heading).toHaveClass('tracking-[0.18em]')
@@ -443,7 +448,8 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
     expect(screen.getByText('sections.latestRelease')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Rel' })).toBeInTheDocument()
-    expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
+    expect(screen.getByText('sections.nextShow')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Gig' })).toBeInTheDocument()
   })
 
   it('keeps Listen on the site when the latest release has a Band.link URL', () => {

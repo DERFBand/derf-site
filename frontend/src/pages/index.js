@@ -8,11 +8,9 @@ import Hero from '../components/Hero'
 import JsonLd from '../components/JsonLd'
 import PageHead from '../components/PageHead'
 import PressPicture from '../components/PressPicture'
-import PlatformMark from '../components/PlatformMark'
-import ReleaseCover from '../components/ReleaseCover'
 import SiteEmbed from '../components/SiteEmbed'
 import SongList from '../components/SongList'
-import { canPlayOnSite, embedSrc } from '../lib/embedUrl'
+import { embedSrc } from '../lib/embedUrl'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
 import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
@@ -28,7 +26,6 @@ import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
 import { fetchSiteLinksOnServer } from '../lib/serverFetch'
 import { buildMusicGroupJsonLd, sameAsFromSiteLinks } from '../lib/structuredData'
-import { formatReleaseDate } from '../lib/releaseDate'
 import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
 
@@ -82,8 +79,6 @@ export default function Home({
     initiallyFailed: catalogFailed,
   })
   const [featuredMediaId, setFeaturedMediaId] = useState(null)
-  const latestReleaseShellRef = useRef(null)
-  const latestReleasePlayerRef = useRef(null)
   const musicSectionRef = useRef(null)
 
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
@@ -100,9 +95,6 @@ export default function Home({
 
   function startListenOnSite() {
     musicSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    if (canPlayOnSite(latestRelease?.playback_url)) {
-      latestReleasePlayerRef.current?.play()
-    }
   }
 
   return (
@@ -132,42 +124,6 @@ export default function Home({
             >
               {t('nav.music')}
             </Link>
-          </article>
-        </section>
-      ) : null}
-
-      {canPlayOnSite(latestRelease?.playback_url) ? (
-        <section className="mx-auto max-w-7xl px-4 pt-8 md:px-6">
-          <article ref={latestReleaseShellRef} className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
-            {latestRelease?.cover_url ? (
-              <ReleaseCover src={latestRelease.cover_url} alt={latestRelease.title || t('sections.latestRelease')} />
-            ) : null}
-            <div className="p-6">
-              <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
-              <h2 className="mt-3 text-2xl font-semibold text-white">{latestRelease.title}</h2>
-              {latestRelease?.release_date ? (
-                <p className="mt-3 text-sm text-zinc-500">{formatReleaseDate(latestRelease.release_date, locale)}</p>
-              ) : null}
-              <div className="mt-5">
-                <SiteEmbed
-                  ref={latestReleasePlayerRef}
-                  url={latestRelease.playback_url}
-                  title={latestRelease.title || t('sections.latestRelease')}
-                />
-              </div>
-              {latestRelease?.external_url ? (
-                <a
-                  href={latestRelease.external_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20"
-                >
-                  <PlatformMark name="bandlink" />
-                  {t('actions.streaming')}
-                </a>
-              ) : null}
-              {latestRelease?.description ? <p className="mt-4 text-xs leading-5 text-zinc-500">{latestRelease.description}</p> : null}
-            </div>
           </article>
         </section>
       ) : null}

@@ -222,6 +222,9 @@
     "audio": "Audio",
     "media": "Media"
   },
+  "media": {
+    "gigPoster": "Gig poster"
+  },
   "fallback": {
     "media": "Media"
   },

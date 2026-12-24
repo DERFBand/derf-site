@@ -22,6 +22,8 @@ async function fetchSortedMedia(lang) {
   const data = await fetchMediaList({ lang })
   return sortMedia(data)
 }
+
+// Gallery card titles: see mediaCardLabel in MediaGrid (issue #262).
 const EMPTY_LABEL_BY_FILTER = {
   photo: 'empty.photos',
   video: 'empty.videos',

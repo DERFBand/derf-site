@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from app.catalog_admin.schemas import MediaAdminWrite
 from app.catalog_admin.service import admin_update, upsert_media
 from app.core.security import get_current_superuser
-from app.crud import list_media
+from app.crud import list_events, list_media
+from app.home_featured_media import select_home_featured_media
 from app.models import User
 from app.schemas import MediaItemRead
 from app.services.media_storage import UploadRejected, save_upload_file
@@ -79,4 +80,11 @@ async def patch_media(
 
 @router.get('/media/list', response_model=list[MediaItemRead])
 async def api_list_media(media_type: str | None = None, featured_only: bool = False, lang: str | None = None):
-    return [MediaItemRead(**item) for item in await list_media(media_type=media_type, featured_only=featured_only, lang=lang)]
+    if featured_only:
+        events = await list_events(lang=lang)
+        media_items = await list_media(lang=lang)
+        rows = select_home_featured_media(events, media_items)
+        if media_type:
+            rows = [item for item in rows if item.get("media_type") == media_type]
+        return [MediaItemRead(**item) for item in rows]
+    return [MediaItemRead(**item) for item in await list_media(media_type=media_type, featured_only=False, lang=lang)]

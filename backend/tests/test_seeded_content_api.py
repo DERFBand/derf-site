@@ -595,7 +595,7 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert any(item["is_featured"] for item in payload)
 
 
-def test_featured_media_is_a_gallery_concert_photo_not_the_hero_file(client):
+def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(client):
     english = client.get("/api/v1/media/list", params={"lang": "en", "featured_only": True})
     german = client.get("/api/v1/media/list", params={"lang": "de", "featured_only": True})
     french = client.get("/api/v1/media/list", params={"lang": "fr", "featured_only": True})
@@ -606,22 +606,26 @@ def test_featured_media_is_a_gallery_concert_photo_not_the_hero_file(client):
     assert home_en.status_code == 200
 
     featured_en = english.json()
-    assert len(featured_en) == 1
+    assert len(featured_en) >= 3
     card = featured_en[0]
-    assert card["url"] == "/assets/gallery/photos/457239447.jpg"
-    assert card["source_id"] != "bg-hero"
-    assert card["title"] == "D.E.R.F. at JamFest, 26 October 2025"
-    assert card["album_title"] == "D.E.R.F. at JamFest 2025-10-26"
-    assert german.json()[0]["title"] == "D.E.R.F. beim JamFest, 26. Oktober 2025"
-    assert french.json()[0]["title"] == "D.E.R.F. au JamFest, 26 octobre 2025"
+    assert card["media_type"] == "video"
+    assert card["url"] == "https://vkvideo.ru/video-211531138_456239198"
+    assert card["thumbnail_url"] == "/assets/gallery/videos/vk-456239198.jpg"
+    assert "2026-12-19" in card["title"]
+    assert "Свежесть Фест" in card["title"]
+    assert all("2026-12-19" in item["title"] for item in featured_en)
+    assert german.json()[0]["title"] == card["title"]
+    assert french.json()[0]["title"] == card["title"]
 
     home_featured = home_en.json()["featured_media"]
-    assert len(home_featured) == 1
     assert home_featured[0]["url"] == card["url"]
 
     all_english = client.get("/api/v1/media/list", params={"lang": "en"}).json()
     not_featured = next(item for item in all_english if item["url"] == "/assets/bg-hero.jpg")
     assert not_featured["is_featured"] is False
+    jamfest = next(item for item in all_english if item["url"] == "/assets/gallery/photos/457239447.jpg")
+    assert jamfest["is_featured"] is True
+    assert all(item["url"] != jamfest["url"] for item in featured_en)
 
 
 def test_media_gallery_lists_public_photos_and_videos_in_both_languages(client):
@@ -1366,6 +1370,20 @@ def test_reseed_removes_a_same_day_duplicate_concert(client, admin_headers):
     matches = [item for item in events if str(item["start_at"]).startswith("2024-02-01")]
     assert len(matches) == 1
     assert matches[0]["venue"] == "ГаражСарай"
+
+
+def test_home_has_no_upcoming_after_last_december_2026_gig(client, monkeypatch):
+    from datetime import datetime
+
+    from app.show_time import SHOW_TIMEZONE
+
+    monkeypatch.setattr(
+        "app.show_time.show_now",
+        lambda: datetime(2026, 12, 31, 12, 0, tzinfo=SHOW_TIMEZONE),
+    )
+    home = client.get("/api/v1/content/home", params={"lang": "en"}).json()
+    assert home["next_event"] is None
+    assert home["upcoming_events"] == []
 
 
 def test_home_next_show_uses_saint_petersburg_time(client, monkeypatch):

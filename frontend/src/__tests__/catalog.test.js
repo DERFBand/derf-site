@@ -97,7 +97,7 @@ describe('locale dictionaries', () => {
     expect(dictionary.status.failed).toBeTruthy()
     expect(dictionary.hero.body).toMatch(/Deutsch/)
     expect(dictionary.hero.body).toMatch(/Français/)
-    expect(dictionary.hero.body).not.toMatch(/heavy rock|rock lourd/i)
+    expect(dictionary.hero.body).not.toMatch(/heavy rock band|groupe de hard rock|Hard-Rock-Band/i)
   })
 
   it('names each media filter empty state without reusing the whole-catalog line', () => {
@@ -117,16 +117,18 @@ describe('locale dictionaries', () => {
     expect(dictionary.empty.media).toBe('There is no media yet.')
   })
 
-  it('calls the Russian phrase тяжёлый рок hard rock in the other languages', () => {
-    expect(read('ru').hero.body).toContain('Тяжёлый рок')
-    expect(read('en-GB').hero.body).toContain('Hard rock')
-    expect(read('de').hero.body).toContain('Hard Rock')
-    expect(read('fr').hero.body).toContain('Hard rock')
+  it('names heavy metal before hard rock in every homepage pitch', () => {
+    expect(read('ru').hero.body).toMatch(/Хэви-метал/i)
+    expect(read('ru').hero.body).toMatch(/хард-рока/i)
+    expect(read('en-GB').hero.body).toMatch(/Heavy metal with hard rock/i)
+    expect(read('de').hero.body).toMatch(/Heavy Metal mit Hard Rock/i)
+    expect(read('fr').hero.body).toMatch(/Heavy metal avec hard rock/i)
   })
 
   it.each(locales)('ships a %s about section with the lineup and Maria Nazarova', (locale) => {
     const dictionary = read(locale)
-    expect(dictionary.about.body).toMatch(/D\.E\.R\.F\./)
+    expect(dictionary.about.body).not.toMatch(/D\.E\.R\.F\./)
+    expect(dictionary.home.musicLead).toBeTruthy()
     expect(dictionary.about.alexey).toBeTruthy()
     expect(dictionary.about.stanislav).toBeTruthy()
     expect(dictionary.about.andrey).toBeTruthy()
@@ -184,7 +186,7 @@ describe('locale dictionaries', () => {
   it('keeps the corrected Russian copy from the language issues', () => {
     const dictionary = read('ru')
     expect(dictionary.hero.body).toContain('об отчаянии')
-    expect(dictionary.hero.body).toContain('хеви')
+    expect(dictionary.hero.body).toMatch(/Хэви-метал/i)
     expect(dictionary.hero.secondaryCta).not.toMatch(/Смотреть/)
     expect(dictionary.auth.subtitle).not.toMatch(/JWT/)
     expect(dictionary.sections.latestRelease).toBe('Новый релиз')
@@ -226,8 +228,8 @@ describe('locale dictionaries', () => {
     const english = read('en-GB')
 
     expect(russian.sections.featuredMedia).toBe('Избранные материалы')
-    expect(russian.hero.body).toContain('классический хеви, дум, трэш, индастриал и готик')
-    expect(russian.hero.body).not.toMatch(/heavy metal|doom|thrash|industrial|gothic/i)
+    expect(russian.hero.body).toContain('хард-рока, дума, готики и индастриала')
+    expect(russian.hero.body).not.toMatch(/классический хеви|тяжёлый рок/i)
     expect(russian.empty.events).toBe('Концерты пока не запланированы.')
     expect(english.empty.events).toBe('No shows are scheduled.')
     expect(russian.sections.pressHighlights).toBe('Главное из прессы')
@@ -236,7 +238,9 @@ describe('locale dictionaries', () => {
     expect(russian.nav.chat).toBe('Живой чат')
     expect(russian.sections.chat).toBe('Живой чат')
     expect(english.nav.chat).toBe('Live chat')
-    expect(english.hero.body.toLowerCase().split('heavy metal').length - 1).toBe(1)
+    expect(english.hero.body.toLowerCase().indexOf('heavy metal')).toBeLessThan(
+      english.hero.body.toLowerCase().indexOf('hard rock'),
+    )
     expect(russian.fallback.media).toBe('Медиа')
     expect(english.fallback.media).toBe('Media')
     expect(russian.meta.suffix).toBe('Официальный сайт')

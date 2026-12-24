@@ -435,9 +435,9 @@ describe('components', () => {
     expect(heading).toHaveClass('tracking-[0.18em]')
     expect(screen.getByRole('link', { name: 'hero.primaryCta' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
-    expect(screen.queryByText('sections.latestRelease')).not.toBeInTheDocument()
+    expect(screen.getByText('sections.latestRelease')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Rel' })).toBeInTheDocument()
     expect(screen.queryByText('sections.nextShow')).not.toBeInTheDocument()
-    expect(screen.queryByText('Rel')).not.toBeInTheDocument()
   })
 
   it('keeps Listen on the site when the latest release has a Band.link URL', () => {

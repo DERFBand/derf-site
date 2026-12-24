@@ -21,7 +21,7 @@
     "musicLead": "Les singles studio et le catalogue complet des chansons sont sur la page Musique."
   },
   "sections": {
-    "latestRelease": "Sortie la plus récente",
+    "latestRelease": "Dernier single studio",
     "nextShow": "Prochain concert",
     "alsoUpcoming": "Aussi en décembre",
     "featuredMedia": "Médias à la une",
@@ -41,6 +41,7 @@
   },
   "actions": {
     "openRelease": "Ouvrir la sortie",
+    "streaming": "Streaming",
     "allReleases": "Toutes les sorties",
     "allShows": "Tous les concerts",
     "allMedia": "Tous les médias",

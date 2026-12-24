@@ -21,7 +21,7 @@
     "musicLead": "Студийные синглы и полный каталог песен — на странице «Музыка»."
   },
   "sections": {
-    "latestRelease": "Новый релиз",
+    "latestRelease": "Последний студийный сингл",
     "nextShow": "Ближайший концерт",
     "alsoUpcoming": "Ещё в декабре",
     "featuredMedia": "Избранные материалы",
@@ -41,6 +41,7 @@
   },
   "actions": {
     "openRelease": "Открыть релиз",
+    "streaming": "Стриминг",
     "allReleases": "Все релизы",
     "allShows": "Все концерты",
     "allMedia": "Все медиа",

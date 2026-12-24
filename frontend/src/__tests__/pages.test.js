@@ -171,9 +171,9 @@ describe('pages data loading', () => {
     expect(releaseCover).not.toHaveClass('object-cover')
     expect(releaseCover.parentElement).toHaveClass('aspect-square')
     expect(releaseCover.parentElement).not.toHaveClass('aspect-[16/10]')
-    const openReleaseLinks = screen.getAllByRole('link', { name: 'actions.openRelease' })
-    expect(openReleaseLinks.length).toBeGreaterThan(0)
-    openReleaseLinks.forEach((link) => {
+    const streamingLinks = screen.getAllByRole('link', { name: 'actions.streaming' })
+    expect(streamingLinks.length).toBeGreaterThan(0)
+    streamingLinks.forEach((link) => {
       expect(link).toHaveAttribute('href', 'https://band.link/UXd3W')
     })
     expect(screen.getByRole('link', { name: 'music.services.spotify' })).toHaveAttribute(
@@ -209,7 +209,7 @@ describe('pages data loading', () => {
       'https://zvuk.com/release/40824805',
     )
     expect(screen.getByRole('link', { name: 'music.services.spotify' }).querySelector('svg')).not.toBeNull()
-    screen.getAllByRole('link', { name: 'actions.openRelease' }).forEach((link) => {
+    screen.getAllByRole('link', { name: 'actions.streaming' }).forEach((link) => {
       expect(link.querySelector('svg')).not.toBeNull()
     })
     expect(screen.getByText('music.youtubeMusicTopic')).toBeInTheDocument()
@@ -398,7 +398,7 @@ describe('pages data loading', () => {
     expect(screen.getByText('music.youtubeMusicTopic')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'music.services.kion' })).not.toBeInTheDocument()
     expect(screen.queryByText('music.notOnService')).not.toBeInTheDocument()
-    screen.getAllByRole('link', { name: 'actions.openRelease' }).forEach((link) => {
+    screen.getAllByRole('link', { name: 'actions.streaming' }).forEach((link) => {
       expect(link).toHaveAttribute('href', 'https://band.link/SJMpv')
     })
   })
@@ -454,7 +454,7 @@ describe('pages data loading', () => {
     fetchSongs.mockResolvedValueOnce([])
     render(<Music />)
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
-    expect(screen.queryByRole('link', { name: 'actions.openRelease' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'actions.streaming' })).not.toBeInTheDocument()
   })
 
   it('names the YouTube Music Topic recording only when that service is linked', async () => {

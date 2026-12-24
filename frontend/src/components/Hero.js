@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 
+import PlatformMark from './PlatformMark'
 import ShowImage from './ShowImage'
 import { HERO_CARD_PHOTO_URL, HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { dateLocale } from '../lib/locale'
@@ -30,8 +31,7 @@ export default function Hero({
   const releaseDate = latestRelease?.release_date
     ? formatReleaseDate(latestRelease.release_date, locale)
     : ''
-  const releaseHref = latestRelease?.external_url || '/music'
-  const releaseIsExternal = Boolean(latestRelease?.external_url)
+  const streamingUrl = latestRelease?.external_url || null
   const showPlace = [nextEvent?.venue, nextEvent?.city].filter(Boolean).join(' · ')
   const showDate = nextEvent?.start_at ? formatEventDate(nextEvent.start_at, locale) : ''
   const showHref = nextEvent?.id ? `/shows/${nextEvent.id}` : null
@@ -67,25 +67,19 @@ export default function Hero({
                 <div className="text-xs text-zinc-500">{t('sections.latestRelease')}</div>
                 <h2 className="mt-3 text-2xl font-semibold text-white">{releaseTitle}</h2>
                 {releaseDate ? <p className="mt-2 text-sm text-zinc-400">{releaseDate}</p> : null}
-                <div className="mt-4">
-                  {releaseIsExternal ? (
+                {streamingUrl ? (
+                  <div className="mt-4">
                     <a
-                      href={releaseHref}
+                      href={streamingUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-red-500/40 hover:bg-red-500/10"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-red-500/40 hover:bg-red-500/10"
                     >
-                      {t('actions.openRelease')}
+                      <PlatformMark name="bandlink" />
+                      {t('actions.streaming')}
                     </a>
-                  ) : (
-                    <Link
-                      href={releaseHref}
-                      className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-red-500/40 hover:bg-red-500/10"
-                    >
-                      {t('actions.openRelease')}
-                    </Link>
-                  )}
-                </div>
+                  </div>
+                ) : null}
               </article>
             ) : null}
 

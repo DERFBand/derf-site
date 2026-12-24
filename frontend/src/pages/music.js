@@ -67,7 +67,7 @@ export default function Music({
           {primaryRelease?.external_url ? (
             <a href={primaryRelease.external_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold text-zinc-100 hover:border-white/20">
               <PlatformMark name="bandlink" />
-              {t('actions.openRelease')}
+              {t('actions.streaming')}
             </a>
           ) : null}
         </div>
@@ -99,7 +99,7 @@ export default function Music({
                   {release.external_url ? (
                     <a href={release.external_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-white/20">
                       <PlatformMark name="bandlink" />
-                      {t('actions.openRelease')}
+                      {t('actions.streaming')}
                     </a>
                   ) : null}
                 </div>

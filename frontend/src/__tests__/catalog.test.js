@@ -197,7 +197,7 @@ describe('locale dictionaries', () => {
     expect(dictionary.hero.body).toMatch(/Хэви-метал/i)
     expect(dictionary.hero.secondaryCta).not.toMatch(/Смотреть/)
     expect(dictionary.auth.subtitle).not.toMatch(/JWT/)
-    expect(dictionary.sections.latestRelease).toBe('Новый релиз')
+    expect(dictionary.sections.latestRelease).toBe('Последний студийный сингл')
     expect(dictionary.empty.events).toContain('Концерт')
     expect(dictionary.pages.login).toBe(dictionary.nav.login)
     expect(dictionary.actions.signUp).toBe('Зарегистрироваться')

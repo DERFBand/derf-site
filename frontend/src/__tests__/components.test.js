@@ -435,7 +435,7 @@ describe('components', () => {
   })
 
   it('renders Hero primary sections', () => {
-    render(<Hero latestRelease={{ title: 'Rel' }} />)
+    render(<Hero nextEvent={{ id: 1, title: 'Gig', start_at: '2030-01-01T19:00:00' }} />)
     const heading = screen.getByRole('heading', { name: 'brand' })
     expect(heading).toBeInTheDocument()
     expect(heading).toHaveClass('tracking-[0.18em]')

@@ -125,12 +125,12 @@ describe('homepage layout', () => {
     expect(screen.getByText('19 December 2026 at 19:00')).toBeInTheDocument()
   })
 
-  it('embeds the latest release Spotify player in the release card', async () => {
+  it('does not render a second release player block below the hero', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: {
         id: 1,
         title: 'Vollständig',
-        playback_url: 'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
+        playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
       },
       next_event: null,
       press_items: [],
@@ -141,14 +141,8 @@ describe('homepage layout', () => {
 
     render(<Home />)
 
-    const frame = await screen.findByTitle('Vollständig')
-    expect(frame.tagName).toBe('IFRAME')
-    expect(frame).toHaveAttribute(
-      'src',
-      'https://open.spotify.com/embed/album/2J79c26jw3fviDgsM2tDVl',
-    )
-    expect(frame).toHaveClass('w-full')
-    expect(frame.closest('article')).not.toBeNull()
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(document.querySelector('iframe[title="Vollständig"]')).toBeNull()
   })
 
   it('does not embed a player when the latest release has no playback URL', async () => {
@@ -368,9 +362,7 @@ describe('homepage layout', () => {
     expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
   })
 
-  it('plays the latest release on the site from the hero Listen button', async () => {
-    const play = jest.fn().mockResolvedValue(undefined)
-    window.HTMLMediaElement.prototype.play = play
+  it('scrolls to the home music block from the hero Listen button', async () => {
     window.HTMLElement.prototype.scrollIntoView = jest.fn()
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: {
@@ -388,63 +380,10 @@ describe('homepage layout', () => {
 
     render(<Home />)
 
-    await waitFor(() => expect(screen.getByLabelText('Hideout')).toHaveAttribute('src', '/assets/audio/hideout.mp3'))
-    expect(screen.queryByRole('link', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
-    expect(play).toHaveBeenCalled()
-    expect(screen.queryByTitle('Hideout')).not.toBeInTheDocument()
-  })
-
-  it('starts the latest YouTube release from the hero Listen button', async () => {
-    window.HTMLElement.prototype.scrollIntoView = jest.fn()
-    fetchHomeContent.mockResolvedValueOnce({
-      latest_release: {
-        id: 1,
-        title: 'Vollständig',
-        playback_url: 'https://www.youtube.com/watch?v=TTzgTo5lWBg',
-        external_url: 'https://band.link/UXd3W',
-      },
-      next_event: null,
-      press_items: [],
-      featured_media: [],
-    })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
-
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByTitle('Vollständig')).toHaveAttribute(
-      'src',
-      'https://www.youtube.com/embed/TTzgTo5lWBg',
-    ))
-    fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
-    expect(screen.getByTitle('Vollständig')).toHaveAttribute(
-      'src',
-      'https://www.youtube.com/embed/TTzgTo5lWBg?autoplay=1',
-    )
-  })
-
-  it('scrolls to the home music block when the latest release cannot play on the site', async () => {
-    window.HTMLElement.prototype.scrollIntoView = jest.fn()
-    fetchHomeContent.mockResolvedValueOnce({
-      latest_release: {
-        id: 1,
-        title: 'Vollständig',
-        playback_url: 'https://band.link/UXd3W',
-        external_url: 'https://band.link/UXd3W',
-      },
-      next_event: null,
-      press_items: [],
-      featured_media: [],
-    })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
-
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
     expect(screen.queryByRole('link', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
     expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()
+    expect(document.querySelector('audio[aria-label="Hideout"]')).toBeNull()
   })
 })

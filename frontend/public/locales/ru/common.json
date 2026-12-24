@@ -221,6 +221,9 @@
     "audio": "Аудио",
     "media": "Медиа"
   },
+  "media": {
+    "gigPoster": "Афиша концерта"
+  },
   "fallback": {
     "media": "Медиа"
   },

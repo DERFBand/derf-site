@@ -343,21 +343,25 @@ describe('components', () => {
           media_type: 'photo',
           url: '/assets/gallery/photos/457239546.jpg',
           title: 'Posters',
+          caption: 'Posters',
+          album_title: 'Posters',
+          source_id: '457239546',
         }]}
       />
     )
+    const posterLabel = /media\.gigPoster — /
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
-    const view = screen.getByRole('dialog', { name: 'Posters' })
+    fireEvent.click(screen.getByRole('button', { name: posterLabel }))
+    const view = screen.getByRole('dialog', { name: posterLabel })
     expect(view.querySelector('img')).toHaveAttribute('src', '/assets/gallery/photos/457239546.jpg')
     fireEvent.click(screen.getByRole('button', { name: 'actions.closePhoto' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Posters/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
+    expect(screen.getByRole('button', { name: posterLabel })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: posterLabel }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Posters/ }))
-    fireEvent.click(screen.getByRole('dialog', { name: 'Posters' }))
+    fireEvent.click(screen.getByRole('button', { name: posterLabel }))
+    fireEvent.click(screen.getByRole('dialog', { name: posterLabel }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -418,14 +422,16 @@ describe('components', () => {
       <MediaGrid
         items={[{
           id: 1,
-          url: 'https://m/poster.jpg',
+          url: '/assets/gallery/photos/457239546.jpg',
           media_type: 'photo',
           title: 'Posters',
           caption: 'Posters',
+          album_title: 'Posters',
+          source_id: '457239546',
         }]}
       />
     )
-    expect(screen.getAllByText('Posters')).toHaveLength(1)
+    expect(screen.getAllByText(/media\.gigPoster — /)).toHaveLength(1)
   })
 
   it('renders Hero primary sections', () => {

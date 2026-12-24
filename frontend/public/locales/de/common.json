@@ -219,6 +219,9 @@
     "audio": "Audio",
     "media": "Medien"
   },
+  "media": {
+    "gigPoster": "Konzertplakat"
+  },
   "fallback": {
     "media": "Medien"
   },

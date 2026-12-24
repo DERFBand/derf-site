@@ -219,6 +219,9 @@
     "audio": "Audio",
     "media": "Médias"
   },
+  "media": {
+    "gigPoster": "Affiche de concert"
+  },
   "fallback": {
     "media": "Médias"
   },

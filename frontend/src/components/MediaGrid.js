@@ -3,6 +3,7 @@ import { useTranslation } from 'next-i18next'
 
 import { categoryLabel } from '../lib/catalog'
 import { embedSrc } from '../lib/embedUrl'
+import { mediaCardCaption, mediaCardLabel } from '../lib/mediaCardLabel'
 import { galleryHref, galleryImageSrc } from '../lib/mediaUrl'
 import SiteEmbed from './SiteEmbed'
 
@@ -36,12 +37,8 @@ function MediaThumbnail({ src, title, badge, showPlay }) {
   )
 }
 
-function itemTitle(item, t) {
-  return item.title || item.alt_text || item.caption || t('fallback.media')
-}
-
 export default function MediaGrid({ items = [] }) {
-  const { t } = useTranslation('common')
+  const { t, i18n } = useTranslation('common')
   const [activeId, setActiveId] = useState(null)
   const openPhoto = items.find((item) => item.id === activeId && item.media_type === 'photo') || null
   const photoOpen = Boolean(openPhoto)
@@ -57,14 +54,17 @@ export default function MediaGrid({ items = [] }) {
 
   if (!items.length) return null
 
-  const openPhotoTitle = openPhoto ? itemTitle(openPhoto, t) : ''
+  const labelOptions = { t, locale: i18n.language }
+  const cardLabel = (item) => mediaCardLabel(item, labelOptions)
+  const openPhotoTitle = openPhoto ? cardLabel(openPhoto) : ''
 
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((item) => {
           const src = galleryImageSrc(item)
-          const title = itemTitle(item, t)
+          const title = cardLabel(item)
+          const caption = mediaCardCaption(item, title)
           const badge = categoryLabel(t, item.media_type || 'media')
           const isStreamable = item.media_type === 'video' || item.media_type === 'audio'
           const canEmbed = isStreamable && embedSrc(item.url)
@@ -80,7 +80,7 @@ export default function MediaGrid({ items = [] }) {
                 <div className="space-y-2 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-2">
-                      <LinkMeta title={title} caption={item.caption} />
+                      <LinkMeta title={title} caption={caption} />
                     </div>
                     <button
                       type="button"
@@ -105,7 +105,7 @@ export default function MediaGrid({ items = [] }) {
               >
                 <MediaThumbnail src={src} title={title} badge={badge} showPlay={canEmbed} />
                 <div className="space-y-2 p-4">
-                  <LinkMeta title={title} caption={item.caption} />
+                  <LinkMeta title={title} caption={caption} />
                 </div>
               </button>
             )
@@ -121,7 +121,7 @@ export default function MediaGrid({ items = [] }) {
             >
               <MediaThumbnail src={src} title={title} badge={badge} showPlay={isStreamable} />
               <div className="space-y-2 p-4">
-                <LinkMeta title={title} caption={item.caption} />
+                <LinkMeta title={title} caption={caption} />
               </div>
             </a>
           )
@@ -145,7 +145,7 @@ export default function MediaGrid({ items = [] }) {
               className="mx-auto h-auto max-h-[80vh] w-auto max-w-full"
             />
             <div className="mt-4 flex items-start justify-between gap-3">
-              <LinkMeta title={openPhotoTitle} caption={openPhoto.caption} />
+              <LinkMeta title={openPhotoTitle} caption={mediaCardCaption(openPhoto, openPhotoTitle)} />
               <button
                 type="button"
                 onClick={() => setActiveId(null)}

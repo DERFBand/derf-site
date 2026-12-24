@@ -131,6 +131,7 @@ describe('locale dictionaries', () => {
     expect(dictionary.about.stanislav).toBeTruthy()
     expect(dictionary.about.andrey).toBeTruthy()
     expect(dictionary.about.contactPerson).toBeTruthy()
+    expect(dictionary.about.contactRole).toBeTruthy()
     expect(dictionary.about.email).toBeUndefined()
   })
 
@@ -179,6 +180,13 @@ describe('locale dictionaries', () => {
   it('names Maria Nazarova in English and Мария Назарова in Russian', () => {
     expect(read('en-GB').about.contactPerson).toBe('Maria Nazarova')
     expect(read('ru').about.contactPerson).toBe('Мария Назарова')
+  })
+
+  it('ships the approved contact role line in every locale', () => {
+    expect(read('ru').about.contactRole).toBe('Концерты, бронь и деловые вопросы')
+    expect(read('en-GB').about.contactRole).toBe('Gigs, bookings and enquiries')
+    expect(read('de').about.contactRole).toBe('Konzerte, Buchungen und Anfragen')
+    expect(read('fr').about.contactRole).toBe('Concerts, réservations et demandes')
   })
 
   it('keeps the corrected Russian copy from the language issues', () => {

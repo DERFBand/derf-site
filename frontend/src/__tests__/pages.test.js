@@ -82,6 +82,7 @@ describe('pages data loading', () => {
     expect(screen.getByText('about.stanislav')).toBeInTheDocument()
     expect(screen.getByText('about.andrey')).toBeInTheDocument()
     expect(screen.getByText('about.contactPerson')).toBeInTheDocument()
+    expect(screen.getByText('about.contactRole')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'D.E.R.F.Metal.Band@gmail.com' })).toHaveAttribute(
       'href',
       'mailto:D.E.R.F.Metal.Band@gmail.com',

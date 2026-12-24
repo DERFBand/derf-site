@@ -130,6 +130,7 @@ export default function Home({
           </ul>
           <h3 className="mt-8 text-lg font-semibold text-white">{t('about.contactTitle')}</h3>
           <p className="mt-3 text-sm leading-6 text-zinc-300">{t('about.contactPerson')}</p>
+          <p className="mt-1 text-sm leading-6 text-zinc-400">{t('about.contactRole')}</p>
           <p className="mt-2 text-sm leading-6 text-zinc-300">
             <a href={`mailto:${PUBLIC_EMAIL}`} className="text-zinc-100 underline decoration-white/20 underline-offset-4">
               {PUBLIC_EMAIL}

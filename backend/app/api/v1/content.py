@@ -17,6 +17,7 @@ from app.crud import (
     list_site_links,
     list_songs,
 )
+from app.home_featured_media import select_home_featured_media
 from app.models import User
 from app.schemas import EventRead, HomeContent, MediaItemRead, PressItemRead, ReleaseCreate, ReleaseRead, SiteLinkRead, SiteSettingsRead, SongRead
 from app.press_home import select_home_press_items
@@ -87,7 +88,8 @@ async def api_get_settings(lang: Optional[str] = Query(default=None)):
 async def home_content(lang: Optional[str] = Query(default=None)):
     releases = await list_releases(lang=lang)
     events = await list_events(lang=lang)
-    media = await list_media(featured_only=True, lang=lang)
+    all_media = await list_media(lang=lang)
+    media = select_home_featured_media(events, all_media)
     press = await list_press_items(lang=lang)
     site_links = await list_site_links(lang=lang)
     latest_release = ReleaseRead(**releases[0]) if releases else None

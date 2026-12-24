@@ -42,3 +42,22 @@ PYTHONPATH=. python scripts/catalog_fingerprint.py  # counts + media URL hash
 
 `golden_fingerprint.json` holds the expected post-seed counts for CI and prod
 checks (528 media rows, 93 videos, 80 VK videos, 20 concerts).
+
+## Home featured media
+
+The homepage featured strip (`/api/v1/content/home` and `/api/v1/media/list?
+featured_only=true`) does **not** follow `is_featured` when a recent past concert
+qualifies:
+
+1. Take past, non-cancelled events within **120 days** (`HOME_FEATURED_GIG_LOOKBACK_DAYS`
+   in `app/home_featured_media.py`), newest first.
+2. Keep only rows that have an `image_url` or `source_url` in `events.json`.
+3. For the first qualifying gig, include gallery items whose URL/thumbnail matches
+   the event image, whose VK id matches the event source link, or whose title
+   contains the concert date (`YYYY-MM-DD`).
+4. If nothing matches, fall back to catalogue rows with `is_featured: true`
+   (manual override for older gigs).
+
+After re-seed, no JSON edit is required when a new concert lands: add the event
+row and gallery entries, and the home strip picks them up automatically until
+the lookback window passes.

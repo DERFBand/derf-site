@@ -3,7 +3,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { listPublicUrlPaths, pathToOutFile } from './catalog-urls.mjs'
+import { CATALOG_DIR, listPublicUrlPaths } from './catalog-urls.mjs'
+import {
+  computeCatalogDigest,
+  mirrorPath,
+  planPrerenderPaths,
+} from '../src/lib/prerenderPlan.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND_ROOT = path.resolve(__dirname, '..')
@@ -12,16 +17,40 @@ const DEFAULT_BASE = process.env.PRERENDER_BASE_URL || 'http://127.0.0.1:4173'
 const DEFAULT_PORT = Number(process.env.PRERENDER_PORT || 4173)
 const READY_ATTR = 'data-prerender-ready'
 const READY_TIMEOUT_MS = Number(process.env.PRERENDER_TIMEOUT_MS || 120000)
+const STATE_FILE = '.prerender-state.json'
 
 function parseArgs(argv) {
-  const options = { out: DEFAULT_OUT, base: DEFAULT_BASE, serve: false }
+  const options = {
+    out: DEFAULT_OUT,
+    base: DEFAULT_BASE,
+    serve: false,
+    incremental: false,
+    concurrency: Number(process.env.PRERENDER_CONCURRENCY || 2),
+  }
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]
     if (arg === '--out') options.out = path.resolve(argv[++index])
     else if (arg === '--base') options.base = argv[++index]
     else if (arg === '--serve') options.serve = true
+    else if (arg === '--incremental') options.incremental = true
+    else if (arg === '--concurrency') options.concurrency = Math.max(1, Number(argv[++index]) || 1)
   }
   return options
+}
+
+function readState(outDir) {
+  const file = path.join(outDir, STATE_FILE)
+  if (!fs.existsSync(file)) return null
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+function writeState(outDir, payload) {
+  const file = path.join(outDir, STATE_FILE)
+  fs.writeFileSync(file, `${JSON.stringify(payload, null, 0)}\n`)
 }
 
 function startNextServer(port) {
@@ -52,12 +81,6 @@ async function loadPlaywright() {
 function urlForPath(base, urlPath) {
   const trimmed = urlPath === '/' ? '' : urlPath
   return `${base.replace(/\/$/, '')}${trimmed || '/'}`
-}
-
-function mirrorPath(urlPath) {
-  if (urlPath === '/' || urlPath === '') return 'index.html'
-  const withoutSlash = urlPath.replace(/^\//, '').replace(/\/$/, '')
-  return path.join(withoutSlash, 'index.html')
 }
 
 function homeLangForUrlPath(urlPath) {
@@ -150,12 +173,25 @@ async function showPathsFromApi(apiBase) {
   })
 }
 
+async function runPool(items, concurrency, worker) {
+  let nextIndex = 0
+  const runners = Array.from({ length: concurrency }, async () => {
+    while (nextIndex < items.length) {
+      const current = nextIndex
+      nextIndex += 1
+      await worker(items[current])
+    }
+  })
+  await Promise.all(runners)
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   const buildIdFile = path.join(FRONTEND_ROOT, '.next', 'BUILD_ID')
   if (!fs.existsSync(buildIdFile)) {
     throw new Error('Missing .next build. Run npm run build first.')
   }
+  const buildId = fs.readFileSync(buildIdFile, 'utf8').trim()
   fs.mkdirSync(options.out, { recursive: true })
 
   let server
@@ -172,22 +208,44 @@ async function main() {
     ...(await showPathsFromApi(apiBase)),
     ...(await forumPathsFromApi(apiBase)),
   ]
-  const paths = listPublicUrlPaths(extraDetailPaths)
+  const allPaths = listPublicUrlPaths(extraDetailPaths)
+  const catalogDigest = computeCatalogDigest(CATALOG_DIR)
+  const state = readState(options.out)
+  const paths = planPrerenderPaths(allPaths, {
+    buildId,
+    catalogDigest,
+    incremental: options.incremental,
+    outDir: options.out,
+    state,
+  })
+  console.log(
+    `Prerender plan: ${paths.length}/${allPaths.length} URLs (incremental=${options.incremental}, concurrency=${options.concurrency})`,
+  )
+
   let failures = 0
   try {
-    for (const urlPath of paths) {
+    await runPool(paths, options.concurrency, async (urlPath) => {
       try {
         await prerenderUrl(browser, base, options.out, urlPath, apiBase)
       } catch (error) {
         failures += 1
         console.error(`prerender ${urlPath} failed:`, error)
       }
-    }
+    })
   } finally {
     await browser.close()
     if (server) server.kill('SIGTERM')
   }
-  console.log(`Prerendered ${paths.length - failures}/${paths.length} URLs into ${options.out}`)
+
+  if (failures === 0) {
+    writeState(options.out, {
+      buildId,
+      catalogDigest,
+      renderedAt: new Date().toISOString(),
+      urlCount: allPaths.length,
+    })
+  }
+  console.log(`Prerendered ${paths.length - failures}/${paths.length} planned URLs into ${options.out}`)
   if (failures > 0) {
     process.exitCode = 1
   }

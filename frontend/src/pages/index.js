@@ -97,6 +97,7 @@ export default function Home() {
         siteLinks={siteLinks}
         backgroundImage={heroBackground}
         onListen={startListenOnSite}
+        nextEventLoading={homeLoading}
       />
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">

@@ -524,6 +524,18 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'hero.secondaryCta' })).toHaveAttribute('href', '/shows')
   })
 
+  it('shows loading copy in the concert card while home catalog is loading', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={null} nextEventLoading />)
+    expect(screen.getByText('status.loading')).toBeInTheDocument()
+    expect(screen.queryByText('emptyUpcoming.heading')).not.toBeInTheDocument()
+  })
+
+  it('shows empty-upcoming copy after home catalog load or fetch failure when there is no next event', () => {
+    render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={null} nextEventLoading={false} />)
+    expect(screen.getByText('emptyUpcoming.heading')).toBeInTheDocument()
+    expect(screen.queryByText('status.loading')).not.toBeInTheDocument()
+  })
+
   it('uses the concert photo instead of the logo placeholder', () => {
     const { container } = render(<Hero latestRelease={{ title: 'Rel' }} />)
     const painted = Array.from(container.querySelectorAll('[style]')).map((node) => node.getAttribute('style') || '')

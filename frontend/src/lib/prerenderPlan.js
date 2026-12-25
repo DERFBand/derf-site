@@ -1,8 +1,11 @@
+/**
+ * Jest entry point. Keep behaviour aligned with frontend/scripts/prerender-plan.mjs (Node prerender).
+ */
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale.js'
+import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale'
 
 const HUB_SEGMENTS = new Set(['', 'music', 'shows', 'media', 'press', 'forum'])
 const CATALOG_FILES = ['events.json', 'forum_thread_ids.json', 'songs.json']

@@ -304,8 +304,22 @@ write_api_url "${BUILD}/frontend/.env.local"
 limit_build_workers "${BUILD}/frontend/next.config.js"
 pushd "${BUILD}/frontend" >/dev/null
 run_capped npm ci
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+    break
+  fi
+  sleep 1
+done
+if ! curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+  echo "Backend must be healthy on 127.0.0.1:8000 before the frontend build (catalog SSG)."
+  exit 1
+fi
 build_frontend() {
-  run_capped env NODE_OPTIONS=--max-old-space-size=768 NEXT_PUBLIC_API_URL="${API_URL}" NEXT_TELEMETRY_DISABLED=1 npm run build
+  run_capped env NODE_OPTIONS=--max-old-space-size=768 \
+    NEXT_PUBLIC_API_URL="${API_URL}" \
+    CATALOG_API_BASE_URL=http://127.0.0.1:8000 \
+    NEXT_TELEMETRY_DISABLED=1 \
+    npm run build
 }
 if ! build_frontend; then
   poly="node_modules/next/dist/build/polyfills/polyfill-nomodule.js"

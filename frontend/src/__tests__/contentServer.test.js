@@ -23,6 +23,24 @@ describe('contentServer', () => {
     expect(releases[0].title).toBe('Save Your Life')
   })
 
+  it('uses CATALOG_API_BASE_URL for server-side catalogue loads when set', async () => {
+  const previous = process.env.CATALOG_API_BASE_URL
+  process.env.CATALOG_API_BASE_URL = 'http://127.0.0.1:8000'
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => [],
+  })
+  await loadReleases('ru')
+  expect(global.fetch).toHaveBeenCalledWith(
+    expect.objectContaining({
+      href: 'http://127.0.0.1:8000/api/v1/content/releases?lang=ru',
+    }),
+    expect.any(Object),
+  )
+  if (previous === undefined) delete process.env.CATALOG_API_BASE_URL
+  else process.env.CATALOG_API_BASE_URL = previous
+  })
+
   it('builds static page results with a revalidate interval', () => {
     const result = buildCatalogStaticResult({ _nextI18Next: {} }, 'en', { initialReleases: [] })
     expect(result.revalidate).toBe(CATALOG_REVALIDATE_SECONDS)

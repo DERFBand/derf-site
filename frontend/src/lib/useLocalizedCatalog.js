@@ -43,7 +43,7 @@ export function useLocalizedCatalog({ staticLang, initialValue, fetchValue, init
         if (!cancelled) setLoading(false)
       })
     return () => { cancelled = true }
-  }, [lang, staticLang, initiallyFailed, fetchValue, initialValue])
+  }, [lang, staticLang, initiallyFailed, fetchValue])
 
   return { value, loading, failed, lang }
 }

@@ -16,6 +16,7 @@ TLS_WS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-ws.locations.conf"
 TLS_API_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-api.locations.conf"
 TLS_WWW_SERVER = REPO_ROOT / "deploy" / "derf-tls-www.server.conf"
 DEPLOY_SCRIPT = REPO_ROOT / "deploy" / "derfband.sh"
+VERIFY_PROD_SEO = REPO_ROOT / "deploy" / "verify-prod-seo.sh"
 WWW_REDIRECT = "return 301 https://YOUR_DOMAIN$request_uri;"
 LIVE_WWW_REDIRECT = "return 301 https://derfband.com$request_uri;"
 PUBLIC_ROOT = "/var/www/derf-site/frontend/public"
@@ -235,6 +236,21 @@ def test_deploy_script_can_refresh_prerender_snapshots():
     assert "PRERENDER_MIN_NODE_MAJOR" in prerender_helper.read_text(encoding="utf-8")
 
 
+def test_deploy_script_warns_when_prerender_output_is_empty():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "snapshot_count" in script
+    assert "no prerender HTML after a successful browser install" in script
+    assert "verify-prod-seo.sh" in script
+
+
+def test_verify_prod_seo_script_checks_snapshots_and_public_html():
+    script = VERIFY_PROD_SEO.read_text(encoding="utf-8")
+    assert "index.html" in script
+    assert "ru/index.html" in script
+    assert "data-prerender-ready" in script
+    assert "CHECK_PUBLIC_HTML" in script
+
+
 def test_deploy_script_requires_nginx_to_redirect_www():
     script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
     assert "https://www.derfband.com:8443/ru" in script
@@ -282,6 +298,8 @@ def test_root_readme_lists_every_page_and_the_next_proxy_layout():
     assert "/var/www/derf-prerender" in readme
     assert "Node.js 20" in readme
     assert "deploy/prerender-node.sh" in readme
+    assert "One-time nginx merge for prerender HTML" in readme
+    assert "verify-prod-seo.sh" in readme
     assert "location /api/` proxies to FastAPI on port 8000" in readme
     assert "location /api/v1/ws/` proxies the websocket to FastAPI" in readme
     assert "location = /media`" in readme

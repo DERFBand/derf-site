@@ -298,9 +298,15 @@ describe('community pages', () => {
   it('loads chat history and stays on the websocket', async () => {
     mockUser = { username: 'listener' }
     window.localStorage.setItem('derf_access_token', 'listener-token')
-    fetchChatMessages.mockResolvedValue([{ id: 1, content: 'hello live room', sent_at: '2026-01-01T10:00:00' }])
+    fetchChatMessages.mockResolvedValue([{
+      id: 1,
+      content: 'hello live room',
+      sender_name: 'listener',
+      sent_at: '2026-01-01T10:00:00',
+    }])
     render(<Chat />)
     await waitFor(() => expect(screen.getByText('hello live room')).toBeInTheDocument())
+    expect(screen.getByText('listener')).toBeInTheDocument()
     await waitFor(() => expect(FakeSocket.instances).toHaveLength(1))
     const socket = FakeSocket.instances[0]
     expect(socket.url).toBe('ws://localhost:8000/api/v1/ws/live')

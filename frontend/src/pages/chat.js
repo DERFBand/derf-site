@@ -145,7 +145,10 @@ export default function Chat() {
         <div className="mt-5 space-y-3">
           {messages.map((message) => (
             <article key={message.id} className="rounded-2xl border border-white/8 bg-black/20 p-4">
-              <p className="text-sm leading-6 text-zinc-200">{message.content}</p>
+              <div className="text-xs font-medium text-zinc-400">
+                {message.sender_name || t('forum.unknownAuthor')}
+              </div>
+              <p className="mt-1 text-sm leading-6 text-zinc-200">{message.content}</p>
               {message.sent_at ? (
                 <div className="mt-2 text-xs text-zinc-500">
                   {formatDate(message.sent_at, locale)}

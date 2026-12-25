@@ -1,8 +1,6 @@
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
-import { useRef, useState } from 'react'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
+import { useEffect, useRef, useState } from 'react'
 import CatalogStatus from '../components/CatalogStatus'
 import Hero from '../components/Hero'
 import JsonLd from '../components/JsonLd'
@@ -13,32 +11,14 @@ import SongList from '../components/SongList'
 import { embedSrc } from '../lib/embedUrl'
 import { categoryLabel } from '../lib/catalog'
 import { PUBLIC_EMAIL } from '../lib/contact'
-import { fetchHomeContent, fetchMediaList } from '../lib/contentApi'
-import {
-  buildCatalogStaticResult,
-  loadHomeContent,
-  loadMediaList as loadMediaListServer,
-  loadSongs,
-} from '../lib/contentServer'
+import { fetchHomeContent, fetchMediaList, fetchSiteLinks, fetchSongs } from '../lib/contentApi'
 import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
-import { fetchSiteLinksOnServer } from '../lib/serverFetch'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 import { buildMusicGroupJsonLd, sameAsFromSiteLinks } from '../lib/structuredData'
-import { formatShowDate } from '../lib/showTime'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
-
-function formatDate(value, locale) {
-  if (!value) return ''
-  return formatShowDate(value, dateLocale(locale), {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
 
 function FeaturedMediaThumb({ item, title }) {
   return (
@@ -57,31 +37,35 @@ async function fetchFeaturedMedia(lang) {
   return fetchMediaList({ featured_only: true, lang })
 }
 
-export default function Home({
-  siteLinks = [],
-  initialHome = null,
-  initialFeaturedMedia = EMPTY_MEDIA,
-  initialSongs = EMPTY_SONGS,
-  catalogLang: staticLang = null,
-  catalogFailed = false,
-}) {
+export default function Home() {
+  const [siteLinks, setSiteLinks] = useState([])
   const { t, i18n } = useTranslation('common')
   const { value: home, loading: homeLoading, failed: homeFailed } = useLocalizedCatalog({
-    staticLang,
-    initialValue: initialHome,
+    staticLang: null,
+    initialValue: null,
     fetchValue: fetchHomeContent,
-    initiallyFailed: catalogFailed,
   })
   const { value: featuredMedia, loading: mediaLoading, failed: mediaFailed } = useLocalizedCatalog({
-    staticLang,
-    initialValue: initialFeaturedMedia,
+    staticLang: null,
+    initialValue: EMPTY_MEDIA,
     fetchValue: fetchFeaturedMedia,
-    initiallyFailed: catalogFailed,
+  })
+  const { value: songs, loading: songsLoading } = useLocalizedCatalog({
+    staticLang: null,
+    initialValue: EMPTY_SONGS,
+    fetchValue: fetchSongs,
   })
   const [featuredMediaId, setFeaturedMediaId] = useState(null)
   const musicSectionRef = useRef(null)
-
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
+
+  useEffect(() => {
+    fetchSiteLinks(lang)
+      .then((links) => setSiteLinks(links || []))
+      .catch(() => setSiteLinks([]))
+  }, [lang])
+
+  usePrerenderReady(!homeLoading && !mediaLoading && !songsLoading)
 
   const latestRelease = home?.latest_release || null
   const nextShow = home?.next_event || null
@@ -109,24 +93,82 @@ export default function Home({
       <Hero
         latestRelease={latestRelease}
         nextEvent={nextShow}
+        alsoUpcoming={alsoUpcoming}
         siteLinks={siteLinks}
         backgroundImage={heroBackground}
         onListen={startListenOnSite}
       />
 
-      {!latestRelease ? (
-        <section className="mx-auto max-w-7xl px-4 pt-8 md:px-6">
-          <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
-            <p className="text-sm leading-7 text-zinc-300">{t('empty.noNewStudioRelease')}</p>
-            <Link
-              href="/music"
-              className="mt-5 inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-white/20"
-            >
-              {t('nav.music')}
-            </Link>
-          </article>
-        </section>
-      ) : null}
+      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
+        <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
+          <div className="text-xs text-zinc-500">{t('sections.featuredMedia')}</div>
+          <div className="mt-3 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {(featuredMedia || []).slice(0, 3).map((item) => {
+              const title = item.title || item.alt_text || item.caption || t('fallback.media')
+              const canEmbed = (item.media_type === 'video' || item.media_type === 'audio') && embedSrc(item.url)
+              const isPlaying = featuredMediaId === item.id
+              if (canEmbed && isPlaying) {
+                return (
+                  <div key={item.id} className="space-y-3 rounded-2xl border border-white/8 bg-black/20 p-3 md:col-span-2 lg:col-span-3">
+                    <SiteEmbed url={item.url} title={title} />
+                    <button
+                      type="button"
+                      onClick={() => setFeaturedMediaId(null)}
+                      className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200"
+                    >
+                      {t('actions.closePlayer')}
+                    </button>
+                  </div>
+                )
+              }
+              if (canEmbed) {
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setFeaturedMediaId(item.id)}
+                    className="group flex w-full items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 text-left transition hover:border-white/15 hover:bg-white/[0.04]"
+                  >
+                    <FeaturedMediaThumb item={item} title={title} />
+                    <div>
+                      <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
+                      <div className="mt-1 text-sm font-semibold text-white">{title}</div>
+                    </div>
+                  </button>
+                )
+              }
+              const href = item.media_type === 'photo' ? galleryPageHref(item) : galleryHref(item)
+              const cardClassName = 'group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]'
+              const body = (
+                <>
+                  <FeaturedMediaThumb item={item} title={title} />
+                  <div>
+                    <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
+                    <div className="mt-1 text-sm font-semibold text-white">{title}</div>
+                  </div>
+                </>
+              )
+              return item.media_type === 'photo' ? (
+                <Link key={item.id} href={href} className={cardClassName}>
+                  {body}
+                </Link>
+              ) : (
+                <a key={item.id} href={href} target="_blank" rel="noreferrer" className={cardClassName}>
+                  {body}
+                </a>
+              )
+            })}
+          </div>
+          <CatalogStatus
+            loading={mediaLoading}
+            failed={mediaFailed}
+            empty={!(featuredMedia || []).length}
+            loadingLabel={t('status.loading')}
+            failedLabel={t('status.failed')}
+            emptyLabel={t('empty.media')}
+          />
+        </article>
+      </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
         <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl md:p-8">
@@ -147,95 +189,6 @@ export default function Home({
               {PUBLIC_EMAIL}
             </a>
           </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
-        <div className={`grid gap-5 ${alsoUpcoming.length ? 'lg:grid-cols-2' : 'lg:grid-cols-1'}`}>
-          {alsoUpcoming.length ? (
-            <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
-              <div className="text-xs text-zinc-500">{t('sections.alsoUpcoming')}</div>
-              <ul className="mt-5 space-y-3">
-                {alsoUpcoming.map((event) => (
-                  <li key={event.id}>
-                    <Link href={`/shows/${event.id}`} className="group block rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-red-500/25 hover:bg-white/[0.04]">
-                      <div className="text-sm font-semibold text-white group-hover:text-red-200">{event.title}</div>
-                      <div className="mt-1 text-xs text-zinc-400">{formatDate(event.start_at, locale)}</div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ) : null}
-
-          <article className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
-            <div className="text-xs text-zinc-500">{t('sections.featuredMedia')}</div>
-            <div className="mt-3 space-y-4">
-              {(featuredMedia || []).slice(0, 3).map((item) => {
-                const title = item.title || item.alt_text || item.caption || t('fallback.media')
-                const canEmbed = (item.media_type === 'video' || item.media_type === 'audio') && embedSrc(item.url)
-                const isPlaying = featuredMediaId === item.id
-                if (canEmbed && isPlaying) {
-                  return (
-                    <div key={item.id} className="space-y-3 rounded-2xl border border-white/8 bg-black/20 p-3">
-                      <SiteEmbed url={item.url} title={title} />
-                      <button
-                        type="button"
-                        onClick={() => setFeaturedMediaId(null)}
-                        className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-zinc-200"
-                      >
-                        {t('actions.closePlayer')}
-                      </button>
-                    </div>
-                  )
-                }
-                if (canEmbed) {
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setFeaturedMediaId(item.id)}
-                      className="group flex w-full items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 text-left transition hover:border-white/15 hover:bg-white/[0.04]"
-                    >
-                      <FeaturedMediaThumb item={item} title={title} />
-                      <div>
-                        <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
-                        <div className="mt-1 text-sm font-semibold text-white">{title}</div>
-                      </div>
-                    </button>
-                  )
-                }
-                const href = item.media_type === 'photo' ? galleryPageHref(item) : galleryHref(item)
-                const cardClassName = 'group flex items-center gap-4 rounded-2xl border border-white/8 bg-black/20 p-3 transition hover:border-white/15 hover:bg-white/[0.04]'
-                const body = (
-                  <>
-                    <FeaturedMediaThumb item={item} title={title} />
-                    <div>
-                      <div className="text-xs text-zinc-500">{categoryLabel(t, item.media_type)}</div>
-                      <div className="mt-1 text-sm font-semibold text-white">{title}</div>
-                    </div>
-                  </>
-                )
-                return item.media_type === 'photo' ? (
-                  <Link key={item.id} href={href} className={cardClassName}>
-                    {body}
-                  </Link>
-                ) : (
-                  <a key={item.id} href={href} target="_blank" rel="noreferrer" className={cardClassName}>
-                    {body}
-                  </a>
-                )
-              })}
-              <CatalogStatus
-                loading={mediaLoading}
-                failed={mediaFailed}
-                empty={!(featuredMedia || []).length}
-                loadingLabel={t('status.loading')}
-                failedLabel={t('status.failed')}
-                emptyLabel={t('empty.media')}
-              />
-            </div>
-          </article>
         </div>
       </section>
 
@@ -275,8 +228,11 @@ export default function Home({
           <div ref={musicSectionRef} className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <h2 className="text-2xl font-semibold text-white">{t('sections.music')}</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{t('home.musicLead')}</p>
+            {!latestRelease ? (
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{t('empty.noNewStudioRelease')}</p>
+            ) : null}
             <h3 className="mt-6 text-sm font-semibold text-white">{t('sections.songs')}</h3>
-            <SongList initialSongs={initialSongs} catalogLang={staticLang} />
+            <SongList initialSongs={songs || EMPTY_SONGS} catalogLang={lang} />
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/music" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
                 {t('sections.music')}
@@ -296,29 +252,6 @@ export default function Home({
 }
 
 export async function getStaticProps({ locale }) {
-  const pageLocale = locale || DEFAULT_LOCALE
-  const lang = catalogLang(pageLocale)
-  const translations = await serverSideTranslations(pageLocale, ['common'])
-  try {
-    const [initialHome, initialFeaturedMedia, initialSongs, siteLinks] = await Promise.all([
-      loadHomeContent(lang),
-      loadMediaListServer({ featured_only: true, lang }),
-      loadSongs(lang),
-      fetchSiteLinksOnServer(),
-    ])
-    return buildCatalogStaticResult(translations, lang, {
-      initialHome,
-      initialFeaturedMedia,
-      initialSongs,
-      siteLinks,
-    })
-  } catch {
-    return buildCatalogStaticResult(translations, lang, {
-      initialHome: null,
-      initialFeaturedMedia: [],
-      initialSongs: [],
-      siteLinks: [],
-      catalogFailed: true,
-    }, true)
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

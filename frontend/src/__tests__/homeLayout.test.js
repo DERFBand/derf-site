@@ -19,16 +19,18 @@ jest.mock('../lib/contentApi', () => ({
   fetchHomeContent: jest.fn(),
   fetchMediaList: jest.fn(),
   fetchSongs: jest.fn(),
+  fetchSiteLinks: jest.fn(),
 }))
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import Home from '../pages/index'
-import { fetchHomeContent, fetchMediaList, fetchSongs } from '../lib/contentApi'
+import { fetchHomeContent, fetchMediaList, fetchSiteLinks, fetchSongs } from '../lib/contentApi'
 
 describe('homepage layout', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    fetchSiteLinks.mockResolvedValue([])
   })
 
   it('states the latest release and the next show once, and links the hero card to media', async () => {
@@ -189,7 +191,7 @@ describe('homepage layout', () => {
       featured_media: [],
     })
     fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([{
+    fetchSongs.mockResolvedValue([{
       id: 3,
       slug: 'schmerz',
       title: 'Schmerz',
@@ -272,7 +274,7 @@ describe('homepage layout', () => {
       featured_media: [],
     })
     fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([{
+    fetchSongs.mockResolvedValue([{
       id: 3,
       slug: 'schmerz',
       title: 'Schmerz',
@@ -300,7 +302,7 @@ describe('homepage layout', () => {
     expect(screen.getByRole('link', { name: 'sections.chat' })).toHaveAttribute('href', '/chat')
   })
 
-  it('shows the no-new-release notice and a link to the music page', async () => {
+  it('shows the no-new-release notice in the music block with a link to the music page', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: null,
       next_event: null,
@@ -313,7 +315,31 @@ describe('homepage layout', () => {
     render(<Home />)
 
     await waitFor(() => expect(screen.getByText('empty.noNewStudioRelease')).toBeInTheDocument())
-    expect(screen.getByRole('link', { name: 'nav.music' })).toHaveAttribute('href', '/music')
+    expect(screen.getByRole('link', { name: 'sections.music' })).toHaveAttribute('href', '/music')
+  })
+
+  it('shows further upcoming gigs in the hero when latest_release is absent', async () => {
+    fetchHomeContent.mockResolvedValueOnce({
+      latest_release: null,
+      next_event: {
+        id: 1,
+        title: 'December gig A',
+        start_at: '2026-12-27T20:00:00',
+      },
+      upcoming_events: [
+        { id: 1, title: 'December gig A', start_at: '2026-12-27T20:00:00' },
+        { id: 2, title: 'December gig B', start_at: '2026-12-30T19:00:00', venue: 'Club', city: 'Town' },
+      ],
+      press_items: [],
+      featured_media: [],
+    })
+    fetchMediaList.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValueOnce([])
+
+    render(<Home />)
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'December gig B' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'December gig A' })).toBeInTheDocument()
   })
 
   it('falls back to the translated media label when a featured item has no title', async () => {
@@ -344,22 +370,24 @@ describe('homepage layout', () => {
       featured_media: [],
     })
     fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
+    fetchSongs.mockResolvedValue([])
     const siteLinks = [
       { id: 1, url: 'https://vk.com/derfmusic' },
       { id: 2, url: 'https://band.link/UXd3W' },
     ]
 
-    const { container } = render(<Home siteLinks={siteLinks} />)
+    fetchSiteLinks.mockResolvedValue(siteLinks)
+    const { container } = render(<Home />)
 
-    await waitFor(() => expect(fetchHomeContent).toHaveBeenCalled())
-    const jsonLd = container.querySelector('script[type="application/ld+json"]')
-    expect(jsonLd).toBeTruthy()
-    const payload = JSON.parse(jsonLd.textContent)
+    await waitFor(() => {
+      const jsonLd = container.querySelector('script[type="application/ld+json"]')
+      const payload = JSON.parse(jsonLd.textContent)
+      expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
+    })
+    const payload = JSON.parse(container.querySelector('script[type="application/ld+json"]').textContent)
     expect(payload['@type']).toBe('MusicGroup')
     expect(payload.name).toBe('D.E.R.F.')
     expect(payload.alternateName).toBe('DERF')
-    expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
   })
 
   it('scrolls to the home music block from the hero Listen button', async () => {

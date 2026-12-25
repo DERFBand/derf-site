@@ -234,8 +234,13 @@ import sys
 from pathlib import Path
 path = Path(sys.argv[1])
 lines = path.read_text().splitlines() if path.exists() else []
-kept = [line for line in lines if not line.startswith("NEXT_PUBLIC_API_URL=")]
+kept = [
+    line for line in lines
+    if not line.startswith("NEXT_PUBLIC_API_URL=")
+    and not line.startswith("CATALOG_API_BASE_URL=")
+]
 kept.append("NEXT_PUBLIC_API_URL=https://derfband.com")
+kept.append("CATALOG_API_BASE_URL=http://127.0.0.1:8000")
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text("\n".join(kept) + "\n")
 PY

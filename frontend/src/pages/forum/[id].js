@@ -3,8 +3,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { useEffect, useMemo, useState } from 'react'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import ForumPostCard from '../../components/ForumPostCard'
 import { useAuth } from '../../context/AuthContext'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
@@ -13,6 +11,7 @@ import { buildForumPostTree, flattenForumPostTree } from '../../lib/forumPostTre
 import { createPost, editPost, fetchThread, fetchThreadPosts } from '../../lib/forumApi'
 import { DEFAULT_LOCALE } from '../../lib/locale'
 import { buildPageTitle } from '../../lib/pageTitle'
+import { usePrerenderReady } from '../../lib/usePrerenderReady'
 
 const EMPTY_POSTS = []
 
@@ -26,13 +25,14 @@ function canEditPost(user, post) {
   return Boolean(user.is_superuser && post.vk_user_id === COMMUNITY_VK_ID)
 }
 
-export default function ForumThread({ thread: loadedThread = null, posts: loadedPosts = EMPTY_POSTS }) {
+export default function ForumThread() {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const { user } = useAuth()
-  const [thread, setThread] = useState(loadedThread)
-  const [posts, setPosts] = useState(loadedPosts)
+  const [thread, setThread] = useState(null)
+  const [posts, setPosts] = useState(EMPTY_POSTS)
+  const [loading, setLoading] = useState(true)
   const [content, setContent] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [editContent, setEditContent] = useState('')
@@ -48,11 +48,9 @@ export default function ForumThread({ thread: loadedThread = null, posts: loaded
   )
 
   useEffect(() => {
-    if (!router.isReady || !threadId) return
-    setMissing(false)
-    setThread(loadedThread)
-    setPosts(loadedPosts)
-    if (loadedThread) return undefined
+    if (!router.isReady || !threadId) return undefined
+  setMissing(false)
+    setLoading(true)
     let cancelled = false
     Promise.all([fetchThread(threadId), fetchThreadPosts(threadId)])
       .then(([threadData, postData]) => {
@@ -68,8 +66,13 @@ export default function ForumThread({ thread: loadedThread = null, posts: loaded
         }
         console.error(loadError)
       })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
     return () => { cancelled = true }
-  }, [router.isReady, threadId, loadedThread, loadedPosts])
+  }, [router.isReady, threadId])
+
+  usePrerenderReady(Boolean(router.isReady && (thread || missing)))
 
   const submit = async (event) => {
     event.preventDefault()
@@ -211,33 +214,12 @@ export default function ForumThread({ thread: loadedThread = null, posts: loaded
   )
 }
 
-export async function getServerSideProps({ params, locale }) {
-  const threadId = params?.id
-  if (!threadId || !/^\d+$/.test(String(threadId))) {
-    return { notFound: true }
-  }
+export async function getStaticPaths() {
+  const { forumThreadIdsFromCatalog, staticPathsForIds } = require('../../lib/catalogStaticPaths.server')
+  return staticPathsForIds(forumThreadIdsFromCatalog())
+}
 
-  let thread = null
-  let posts = []
-  try {
-    const [threadData, postData] = await Promise.all([
-      fetchThread(threadId),
-      fetchThreadPosts(threadId),
-    ])
-    thread = threadData
-    posts = postData
-  } catch (error) {
-    if (isMissingThread(error)) {
-      return { notFound: true }
-    }
-    // The page still loads when the API is unreachable; the client fetch then decides.
-  }
-
-  return {
-    props: {
-      thread,
-      posts,
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
-  }
+export async function getStaticProps({ locale }) {
+  const { translationsOnlyStaticProps } = require('../../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

@@ -17,11 +17,13 @@ jest.mock('../context/SiteSettingsContext', () => ({
 
 jest.mock('../lib/contentApi', () => ({
   fetchEvents: jest.fn(),
+  fetchSiteLinks: jest.fn(),
 }))
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 
 import Shows from '../pages/shows'
+import { fetchEvents, fetchSiteLinks } from '../lib/contentApi'
 
 const upcomingConcert = {
   id: 14,
@@ -44,20 +46,18 @@ describe('shows list', () => {
   beforeEach(() => {
     jest.useFakeTimers()
     jest.setSystemTime(new Date('2026-12-20T12:00:00.000Z'))
+    fetchSiteLinks.mockResolvedValue([])
   })
 
   afterEach(() => {
     jest.useRealTimers()
   })
 
-  it('opens each past and upcoming concert from its card', () => {
-    render(
-      <Shows
-        initialEvents={[upcomingConcert, pastConcert]}
-        catalogLang="ru"
-      />,
-    )
+  it('opens each past and upcoming concert from its card', async () => {
+    fetchEvents.mockResolvedValueOnce([upcomingConcert, pastConcert])
+    render(<Shows />)
 
+    await waitFor(() => expect(screen.getByRole('link', { name: /Underground Metal Fest XII/ })).toBeInTheDocument())
     expect(screen.getByRole('link', { name: /Underground Metal Fest XII/ })).toHaveAttribute('href', '/shows/14')
     expect(screen.getByRole('link', { name: /Свежесть Фест/ })).toHaveAttribute('href', '/shows/13')
     expect(screen.getByRole('link', { name: 'actions.source' })).toHaveAttribute(

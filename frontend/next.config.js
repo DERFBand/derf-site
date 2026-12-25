@@ -2,12 +2,13 @@ const { i18n } = require('./next-i18next.config')
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
+const isDev = process.env.NODE_ENV !== 'production'
+
 module.exports = {
   reactStrictMode: true,
-  // Next.js otherwise rewrites /en-GB to / before middleware, which hides the duplicate URL.
-  skipMiddlewareUrlNormalize: true,
   i18n,
   async rewrites() {
+    if (!isDev) return []
     return [
       {
         source: '/api/:path*',

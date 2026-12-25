@@ -32,4 +32,19 @@ describe('useLocalizedCatalog', () => {
     expect(result.current.loading).toBe(false)
     await waitFor(() => expect(fetchSongs).not.toHaveBeenCalled())
   })
+
+  it('follows updated static values when the parent fetch completes later', async () => {
+    const { result, rerender } = renderHook(
+      ({ initialValue }) => useLocalizedCatalog({
+        staticLang: 'en',
+        initialValue,
+        fetchValue: fetchSongs,
+      }),
+      { initialProps: { initialValue: [] } },
+    )
+    expect(result.current.value).toEqual([])
+    rerender({ initialValue: [{ id: 2, title: 'Schmerz' }] })
+    await waitFor(() => expect(result.current.value[0].title).toBe('Schmerz'))
+    expect(fetchSongs).not.toHaveBeenCalled()
+  })
 })

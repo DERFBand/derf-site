@@ -2,7 +2,7 @@ import PageHead from '../../components/PageHead'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
+import { useEffect, useState } from 'react'
 
 import JsonLd from '../../components/JsonLd'
 import ShowImage from '../../components/ShowImage'
@@ -13,6 +13,7 @@ import { buildShowMetaDescription } from '../../lib/pageMeta'
 import { buildPageTitle } from '../../lib/pageTitle'
 import { buildMusicEventJsonLd } from '../../lib/structuredData'
 import { formatShowDate, offersShowTickets } from '../../lib/showTime'
+import { usePrerenderReady } from '../../lib/usePrerenderReady'
 
 function formatDate(value, locale) {
   return formatShowDate(value, dateLocale(locale), {
@@ -24,20 +25,46 @@ function formatDate(value, locale) {
   })
 }
 
-export default function ShowDetails({ event, failed, metaDescription }) {
+export default function ShowDetails() {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const lang = catalogLang(router.locale || DEFAULT_LOCALE)
+  const showId = router.query.id
+  const [event, setEvent] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [missing, setMissing] = useState(false)
+
+  useEffect(() => {
+    if (!router.isReady || !showId || !/^\d+$/.test(String(showId))) return undefined
+    let cancelled = false
+    setMissing(false)
+    setFailed(false)
+    fetchEvents(lang)
+      .then((events) => {
+        if (cancelled) return
+        const match = events.find((item) => String(item.id) === String(showId)) || null
+        if (!match) setMissing(true)
+        else setEvent(match)
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => { cancelled = true }
+  }, [router.isReady, showId, lang])
+
+  usePrerenderReady(Boolean(router.isReady && (event || missing || failed)))
+
   const place = event ? [event.venue, event.city].filter(Boolean).join(' · ') : ''
   const pageTitle = buildPageTitle(event?.title || t('sections.shows'), siteName)
+  const metaDescription = event ? buildShowMetaDescription(event) : t('meta.pages.shows')
   const musicEventJsonLd = event ? buildMusicEventJsonLd(event) : null
 
   return (
     <>
       <PageHead
         title={pageTitle}
-        description={metaDescription || (event ? buildShowMetaDescription(event) : t('meta.pages.shows'))}
+        description={metaDescription}
         image={event?.image_url || undefined}
         path={event ? `/shows/${event.id}` : undefined}
       />
@@ -49,7 +76,8 @@ export default function ShowDetails({ event, failed, metaDescription }) {
         </Link>
 
         {failed ? <p className="mt-8 text-sm text-zinc-400">{t('status.failed')}</p> : null}
-        {!failed && !event ? <p className="mt-8 text-sm text-zinc-400">{t('shows.missing')}</p> : null}
+        {missing ? <p className="mt-8 text-sm text-zinc-400">{t('shows.missing')}</p> : null}
+        {!failed && !missing && !event ? <p className="mt-8 text-sm text-zinc-400">{t('status.loading')}</p> : null}
 
         {event ? (
           <article className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
@@ -84,30 +112,12 @@ export default function ShowDetails({ event, failed, metaDescription }) {
   )
 }
 
-export async function getServerSideProps({ params, locale }) {
-  const showId = params?.id
-  if (!showId || !/^\d+$/.test(String(showId))) {
-    return { notFound: true }
-  }
+export async function getStaticPaths() {
+  const { showIdsFromCatalog, staticPathsForIds } = require('../../lib/catalogStaticPaths.server')
+  return staticPathsForIds(showIdsFromCatalog())
+}
 
-  let event = null
-  let failed = false
-  try {
-    const events = await fetchEvents(catalogLang(locale || DEFAULT_LOCALE))
-    event = events.find((item) => String(item.id) === String(showId)) || null
-    if (!event) {
-      return { notFound: true }
-    }
-  } catch {
-    failed = true
-  }
-
-  return {
-    props: {
-      event,
-      failed,
-      metaDescription: event ? buildShowMetaDescription(event) : '',
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
-  }
+export async function getStaticProps({ locale }) {
+  const { translationsOnlyStaticProps } = require('../../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

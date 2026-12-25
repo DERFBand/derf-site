@@ -2,13 +2,11 @@ import PageHead from '../components/PageHead'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { useEffect, useMemo, useState } from 'react'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import CatalogStatus from '../components/CatalogStatus'
 import MediaGrid from '../components/MediaGrid'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchMediaList } from '../lib/contentApi'
-import { buildCatalogStaticResult, loadMediaList } from '../lib/contentServer'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { albumChips, groupMediaByAlbum, sortMedia } from '../lib/mediaOrder'
@@ -111,21 +109,17 @@ function visibleGroups(groups, visibleCount) {
   return shown
 }
 
-export default function Media({
-  initialItems = EMPTY_ITEMS,
-  catalogLang: staticLang = null,
-  catalogFailed = false,
-}) {
+export default function Media() {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   const { siteName } = useSiteSettings()
   const { value: items, loading, failed } = useLocalizedCatalog({
-    staticLang,
-    initialValue: initialItems,
+    staticLang: null,
+    initialValue: EMPTY_ITEMS,
     fetchValue: fetchSortedMedia,
-    initiallyFailed: catalogFailed,
   })
+  usePrerenderReady(!loading)
   const [filter, setFilter] = useState('photo')
   const [album, setAlbum] = useState('all')
   const [videoMode, setVideoMode] = useState('concert')
@@ -298,16 +292,6 @@ export default function Media({
 }
 
 export async function getStaticProps({ locale }) {
-  const pageLocale = locale || DEFAULT_LOCALE
-  const lang = catalogLang(pageLocale)
-  const translations = await serverSideTranslations(pageLocale, ['common'])
-  try {
-    const initialItems = sortMedia(await loadMediaList({ lang }))
-    return buildCatalogStaticResult(translations, lang, { initialItems })
-  } catch {
-    return buildCatalogStaticResult(translations, lang, {
-      initialItems: [],
-      catalogFailed: true,
-    }, true)
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

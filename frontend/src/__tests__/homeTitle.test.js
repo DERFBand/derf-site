@@ -22,6 +22,7 @@ jest.mock('../lib/contentApi', () => ({
   fetchHomeContent: jest.fn(),
   fetchMediaList: jest.fn(),
   fetchSongs: jest.fn(),
+  fetchSiteLinks: jest.fn(),
 }))
 
 import fs from 'fs'
@@ -30,7 +31,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 
 import Home from '../pages/index'
 import { SITE_LOCALES } from '../lib/locale'
-import { fetchHomeContent, fetchMediaList, fetchSongs } from '../lib/contentApi'
+import { fetchHomeContent, fetchMediaList, fetchSiteLinks, fetchSongs } from '../lib/contentApi'
 
 const HOME_TITLES = {
   de: 'D.E.R.F. — Offizielle Website der Metal-Band aus Sankt Petersburg (DERF)',
@@ -61,6 +62,7 @@ describe('homepage title', () => {
     })
     fetchMediaList.mockResolvedValue([])
     fetchSongs.mockResolvedValue([])
+    fetchSiteLinks.mockResolvedValue([])
   })
 
   it.each(SITE_LOCALES)('gives the %s homepage its own official title', (locale) => {

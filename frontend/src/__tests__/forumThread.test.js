@@ -36,9 +36,9 @@ jest.mock('../lib/forumApi', () => ({
   editPost: jest.fn(),
 }))
 
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 
-import ForumThread, { getServerSideProps } from '../pages/forum/[id]'
+import ForumThread, { getStaticProps } from '../pages/forum/[id]'
 import { fetchThread, fetchThreadPosts } from '../lib/forumApi'
 
 const thread = {
@@ -66,16 +66,18 @@ describe('forum thread page', () => {
     fetchThreadPosts.mockReturnValue(new Promise(() => {}))
   })
 
-  it('uses the thread title in the first HTML', () => {
-    render(<ForumThread thread={thread} posts={posts} />)
+  it('uses the thread title in the first HTML', async () => {
+    fetchThread.mockResolvedValueOnce(thread)
+    fetchThreadPosts.mockResolvedValueOnce(posts)
+    render(<ForumThread />)
 
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Что за образ в «Ловце»' })).toBeInTheDocument())
     expect(pageTitle()).toBe('Что за образ в «Ловце» — D.E.R.F.')
-    expect(screen.getByRole('heading', { name: 'Что за образ в «Ловце»' })).toBeInTheDocument()
     expect(screen.getByText('Hello forum')).toBeInTheDocument()
     expect(screen.queryByText('empty.posts')).not.toBeInTheDocument()
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
-    expect(fetchThread).not.toHaveBeenCalled()
-    expect(fetchThreadPosts).not.toHaveBeenCalled()
+    expect(fetchThread).toHaveBeenCalledWith('4')
+    expect(fetchThreadPosts).toHaveBeenCalledWith('4')
   })
 
   it('keeps the forum list title until a thread is known', () => {
@@ -86,54 +88,10 @@ describe('forum thread page', () => {
   })
 })
 
-describe('forum thread server props', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
-  it('loads the thread named by the path before the page renders', async () => {
-    fetchThread.mockResolvedValueOnce(thread)
-    fetchThreadPosts.mockResolvedValueOnce(posts)
-
-    await expect(getServerSideProps({ params: { id: '4' }, locale: 'ru' })).resolves.toEqual({
-      props: {
-        thread,
-        posts,
-        _nextI18Next: { initialLocale: 'ru' },
-      },
-    })
-    expect(fetchThread).toHaveBeenCalledWith('4')
-    expect(fetchThreadPosts).toHaveBeenCalledWith('4')
-  })
-
-  it('returns not found when the thread is missing', async () => {
-    const missing = new Error('missing')
-    missing.response = { status: 404 }
-    fetchThread.mockRejectedValueOnce(missing)
-
-    await expect(getServerSideProps({ params: { id: '9999' }, locale: 'en-GB' })).resolves.toEqual({
-      notFound: true,
-    })
-    expect(fetchThread).toHaveBeenCalledWith('9999')
-  })
-
-  it('still renders when the thread cannot be read', async () => {
-    fetchThread.mockRejectedValueOnce(new Error('unavailable'))
-    fetchThreadPosts.mockRejectedValueOnce(new Error('unavailable'))
-
-    await expect(getServerSideProps({ params: { id: '4' }, locale: 'ru' })).resolves.toEqual({
-      props: {
-        thread: null,
-        posts: [],
-        _nextI18Next: { initialLocale: 'ru' },
-      },
-    })
-  })
-
-  it('refuses a path that is not a thread id', async () => {
-    await expect(getServerSideProps({ params: { id: 'lovets' }, locale: 'ru' })).resolves.toEqual({
-      notFound: true,
-    })
-    expect(fetchThread).not.toHaveBeenCalled()
+describe('forum thread static props', () => {
+  it('returns translations without embedding forum API data in static props', async () => {
+    const result = await getStaticProps({ locale: 'ru' })
+    expect(result.props._nextI18Next.initialLocale).toBe('ru')
+    expect(result.props.thread).toBeUndefined()
   })
 })

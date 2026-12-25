@@ -5,8 +5,8 @@ describe('next.config redirects', () => {
     expect(config.redirects).toBeUndefined()
   })
 
-  it('lets middleware read the original /en-GB request path', () => {
-    expect(config.skipMiddlewareUrlNormalize).toBe(true)
+  it('does not rely on removed Next middleware', () => {
+    expect(config.skipMiddlewareUrlNormalize).toBeUndefined()
   })
 })
 

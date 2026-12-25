@@ -1,12 +1,10 @@
 import PageHead from '../components/PageHead'
 import { useTranslation } from 'next-i18next'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import CatalogStatus from '../components/CatalogStatus'
 import PressPicture from '../components/PressPicture'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchPressItems } from '../lib/contentApi'
-import { buildCatalogStaticResult, loadPressItems } from '../lib/contentServer'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
@@ -14,19 +12,15 @@ import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
 const EMPTY_ITEMS = []
 
-export default function Press({
-  initialItems = EMPTY_ITEMS,
-  catalogLang: staticLang = null,
-  catalogFailed = false,
-}) {
+export default function Press() {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const { value: items, loading, failed } = useLocalizedCatalog({
-    staticLang,
-    initialValue: initialItems,
+    staticLang: null,
+    initialValue: EMPTY_ITEMS,
     fetchValue: fetchPressItems,
-    initiallyFailed: catalogFailed,
   })
+  usePrerenderReady(!loading)
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   const locale = i18n.language || lang
 
@@ -71,16 +65,6 @@ export default function Press({
 }
 
 export async function getStaticProps({ locale }) {
-  const pageLocale = locale || DEFAULT_LOCALE
-  const lang = catalogLang(pageLocale)
-  const translations = await serverSideTranslations(pageLocale, ['common'])
-  try {
-    const initialItems = await loadPressItems(lang)
-    return buildCatalogStaticResult(translations, lang, { initialItems })
-  } catch {
-    return buildCatalogStaticResult(translations, lang, {
-      initialItems: [],
-      catalogFailed: true,
-    }, true)
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

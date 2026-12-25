@@ -98,6 +98,15 @@ function HeroShowCard({ event, locale, t, compact = false }) {
   )
 }
 
+function HeroNextShowLoading({ t }) {
+  return (
+    <article className="rounded-3xl border border-white/10 bg-black/45 p-5 backdrop-blur-xl">
+      <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
+      <p className="mt-3 text-sm text-zinc-500">{t('status.loading')}</p>
+    </article>
+  )
+}
+
 export default function Hero({
   latestRelease,
   nextEvent,
@@ -106,6 +115,7 @@ export default function Hero({
   backgroundImage = HERO_PHOTO_URL,
   cardImage = HERO_CARD_PHOTO_URL,
   onListen,
+  nextEventLoading = false,
 }) {
   const { t, i18n } = useTranslation('common')
   const locale = i18n.language || 'en-GB'
@@ -190,6 +200,8 @@ export default function Hero({
                   </div>
                 ) : null}
               </div>
+            ) : nextEventLoading ? (
+              <HeroNextShowLoading t={t} />
             ) : (
               <EmptyUpcomingShows siteLinks={siteLinks} compact headingTag="h2" />
             )}

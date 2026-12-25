@@ -419,6 +419,23 @@ if [[ "${ready}" -ne 1 ]]; then
 fi
 
 PRERENDER_ROOT="${PRERENDER_ROOT:-/var/www/derf-prerender}"
+PRERENDER_MODE="${PRERENDER_MODE:-background}"
+PRERENDER_LOCK="${PRERENDER_LOCK:-/run/lock/derf-prerender.lock}"
+PRERENDER_CONCURRENCY="${PRERENDER_CONCURRENCY:-2}"
+PRERENDER_JOB="${ROOT}/deploy/prerender-job.sh"
+
+warn_empty_prerender_root() {
+  local snapshot_count=0
+  if [[ -d "${PRERENDER_ROOT}" ]]; then
+    snapshot_count="$(find "${PRERENDER_ROOT}" -type f -name 'index.html' 2>/dev/null | wc -l | tr -d '[:space:]')"
+  fi
+  if [[ "${snapshot_count}" -eq 0 ]]; then
+    echo "WARNING: ${PRERENDER_ROOT} has no prerender HTML yet."
+    echo "Crawlers without JavaScript may only see the Next.js shell until the prerender job finishes."
+    echo "Merge deploy/derf-tls-prerender.locations.conf into ${NGINX_SITE}, reload nginx, then rerun deploy/verify-prod-seo.sh on the host."
+  fi
+}
+
 sync_prerender_snapshots() {
   local script="${ROOT}/frontend/scripts/prerender.mjs"
   [[ -f "${script}" ]] || return 0
@@ -426,12 +443,15 @@ sync_prerender_snapshots() {
     echo "Skipping prerender (SKIP_PRERENDER=1)."
     return 0
   fi
-  mkdir -p "${PRERENDER_ROOT}"
-  local prerender_node prerender_path
+  if [[ ! -x "${PRERENDER_JOB}" && ! -f "${PRERENDER_JOB}" ]]; then
+    echo "WARNING: ${PRERENDER_JOB} is missing; skipping prerender."
+    return 0
+  fi
   if ! load_prerender_node_helpers; then
     echo "WARNING: deploy/prerender-node.sh is missing; skipping prerender."
     return 0
   fi
+  local prerender_node=""
   if ! prerender_node="$(select_prerender_node)"; then
     echo "WARNING: No Node.js binary found; skipping prerender."
     return 0
@@ -440,30 +460,23 @@ sync_prerender_snapshots() {
     echo "WARNING: Prerender needs Node.js ${PRERENDER_MIN_NODE_MAJOR}+ (selected ${prerender_node}, major $(node_major_version "${prerender_node}" || echo unknown))."
     echo "Install Node 20 on the server (for example the node20 package from NodeSource) and rerun deploy."
   fi
-  prerender_path="$(prerender_node_path_prefix "${prerender_node}"):${PATH}"
-  pushd "${ROOT}/frontend" >/dev/null
-  if ! env PATH="${prerender_path}" "${prerender_node}" ./node_modules/.bin/playwright install chromium; then
-    echo "WARNING: Playwright browser install failed; skipping prerender. The live Next.js site is still serving."
-    popd >/dev/null
+  chmod +x "${PRERENDER_JOB}" 2>/dev/null || true
+  mkdir -p "${PRERENDER_ROOT}"
+  local staging="/var/tmp/derf-prerender-staging-$$"
+  if [[ "${PRERENDER_MODE}" == "foreground" ]]; then
+    echo "Prerender (foreground, concurrency=${PRERENDER_CONCURRENCY}) into staging, then publish."
+    STAGING="${staging}" ROOT="${ROOT}" PRERENDER_ROOT="${PRERENDER_ROOT}" \
+      PRERENDER_LOCK="${PRERENDER_LOCK}" PRERENDER_CONCURRENCY="${PRERENDER_CONCURRENCY}" \
+      bash "${PRERENDER_JOB}" || echo "Prerender step failed; the live Next.js site is still serving."
+    warn_empty_prerender_root
     return 0
   fi
-  if PATH="${prerender_path}" PRERENDER_API_URL=http://127.0.0.1:8000 \
-    run_capped "${prerender_node}" scripts/prerender.mjs --out "${PRERENDER_ROOT}" --base http://127.0.0.1:3000; then
-    chown -R derf:derf "${PRERENDER_ROOT}"
-    echo "Prerender snapshots updated under ${PRERENDER_ROOT}."
-  else
-    echo "Prerender step failed; the live Next.js site is still serving."
-  fi
-  local snapshot_count=0
-  if [[ -d "${PRERENDER_ROOT}" ]]; then
-    snapshot_count="$(find "${PRERENDER_ROOT}" -type f -name 'index.html' 2>/dev/null | wc -l | tr -d '[:space:]')"
-  fi
-  if [[ "${snapshot_count}" -eq 0 ]]; then
-    echo "WARNING: ${PRERENDER_ROOT} has no prerender HTML after a successful browser install."
-    echo "Crawlers without JavaScript will not see gig or song titles in the initial HTML."
-    echo "Merge deploy/derf-tls-prerender.locations.conf into ${NGINX_SITE}, reload nginx, then rerun deploy/verify-prod-seo.sh on the host."
-  fi
-  popd >/dev/null
+  echo "Prerender (background, concurrency=${PRERENDER_CONCURRENCY}); deploy continues. Log: ${PRERENDER_LOG:-/var/log/derf-prerender.log}"
+  nohup env STAGING="${staging}" ROOT="${ROOT}" PRERENDER_ROOT="${PRERENDER_ROOT}" \
+    PRERENDER_LOCK="${PRERENDER_LOCK}" PRERENDER_CONCURRENCY="${PRERENDER_CONCURRENCY}" \
+    bash "${PRERENDER_JOB}" >/dev/null 2>&1 &
+  echo "Prerender job started in background (pid $!)."
+  warn_empty_prerender_root
 }
 sync_prerender_snapshots
 

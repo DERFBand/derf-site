@@ -228,11 +228,15 @@ def test_deploy_script_can_refresh_prerender_snapshots():
     assert "sync_prerender_snapshots" in script
     assert "/var/www/derf-prerender" in script
     assert "SKIP_PRERENDER" in script
+    assert "PRERENDER_MODE" in script
+    assert "prerender-job.sh" in script
     assert "load_prerender_node_helpers" in script
     assert "select_prerender_node" in script
     assert "playwright install chromium >/dev/null" not in script
-    assert 'env PATH="${prerender_path}" PRERENDER_API_URL' not in script
-    assert 'PATH="${prerender_path}" PRERENDER_API_URL=http://127.0.0.1:8000' in script
+    assert 'PATH="${prerender_path}" PRERENDER_API_URL=http://127.0.0.1:8000' not in script
+    prerender_job = REPO_ROOT / "deploy" / "prerender-job.sh"
+    assert prerender_job.is_file()
+    assert "--incremental" in prerender_job.read_text(encoding="utf-8")
     prerender_helper = REPO_ROOT / "deploy" / "prerender-node.sh"
     assert prerender_helper.is_file()
     assert "PRERENDER_MIN_NODE_MAJOR" in prerender_helper.read_text(encoding="utf-8")

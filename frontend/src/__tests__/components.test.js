@@ -493,28 +493,32 @@ describe('components', () => {
     expect(screen.getByText('Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB.')).toBeInTheDocument()
   })
 
-  it('shows more December gigs in the hero when there is no latest-release card', () => {
+  it('shows the nearest upcoming gigs as matching full show cards', () => {
     render(
       <Hero
-        nextEvent={{
-          id: 1,
-          title: 'New Year Gig',
-          start_at: '2026-12-27T20:00:00',
-        }}
-        alsoUpcoming={[
+        upcomingEvents={[
+          {
+            id: 1,
+            title: 'New Year Gig',
+            start_at: '2026-12-27T20:00:00',
+            image_url: '/assets/gallery/photos/new-year.jpg',
+          },
           {
             id: 7,
             title: 'Underground Metal Fest XII',
             start_at: '2026-12-30T19:00:00',
             venue: 'Ионотека',
             city: 'Moscow',
+            image_url: '/assets/gallery/photos/umf.jpg',
           },
         ]}
       />,
     )
     expect(screen.getByRole('heading', { name: 'New Year Gig' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Underground Metal Fest XII' })).toBeInTheDocument()
-    expect(screen.getAllByText('sections.alsoUpcoming')).toHaveLength(1)
+    expect(screen.getByText('sections.nextShow')).toBeInTheDocument()
+    expect(screen.getByText('sections.upcomingShows')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'actions.showDetails' })).toHaveLength(2)
   })
 
   it('shows announcement copy without inventing a concert when no next event is set', () => {

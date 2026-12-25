@@ -120,8 +120,7 @@
     "threads": "Il n'y a pas encore de sujets.",
     "posts": "Il n'y a pas encore de messages dans ce sujet.",
     "page": "Cette page est introuvable.",
-    "messages": "Il n'y a pas encore de messages.",
-    "noNewStudioRelease": "Il n'y a pas de nouvelle sortie studio à mettre en avant sur la page d'accueil pour le moment."
+    "messages": "Il n'y a pas encore de messages."
   },
   "emptyUpcoming": {
     "heading": "Aucun prochain concert annoncé pour le moment",

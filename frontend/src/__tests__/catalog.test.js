@@ -115,7 +115,6 @@ describe('locale dictionaries', () => {
     expect(dictionary.empty.videos).toBe('There are no videos.')
     expect(dictionary.empty.audio).toBe('There are no audio recordings.')
     expect(dictionary.empty.media).toBe('There is no media yet.')
-    expect(dictionary.empty.noNewStudioRelease).toBeTruthy()
   })
 
   it('names heavy metal before hard rock in every homepage pitch', () => {

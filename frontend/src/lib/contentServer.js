@@ -2,11 +2,16 @@ import { API_BASE_URL } from './api'
 
 const REQUEST_TIMEOUT_MS = 20000
 
+/** Server-only base URL for SSG/ISR (deploy sets localhost during next build). */
+function catalogApiBaseUrl() {
+  return process.env.CATALOG_API_BASE_URL || API_BASE_URL
+}
+
 export const CATALOG_REVALIDATE_SECONDS = 300
 export const CATALOG_FAILED_REVALIDATE_SECONDS = 60
 
 async function fetchCatalog(path, params = {}) {
-  const url = new URL(path, API_BASE_URL)
+  const url = new URL(path, catalogApiBaseUrl())
   for (const [key, value] of Object.entries(params)) {
     if (value != null && value !== '') url.searchParams.set(key, String(value))
   }

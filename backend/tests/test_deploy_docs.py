@@ -13,6 +13,7 @@ NGINX_CONF = REPO_ROOT / "frontend" / "nginx.conf"
 TLS_MEDIA_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-media.locations.conf"
 TLS_ASSETS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-assets.locations.conf"
 TLS_WS_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-ws.locations.conf"
+TLS_API_LOCATIONS = REPO_ROOT / "deploy" / "derf-tls-api.locations.conf"
 TLS_WWW_SERVER = REPO_ROOT / "deploy" / "derf-tls-www.server.conf"
 DEPLOY_SCRIPT = REPO_ROOT / "deploy" / "derfband.sh"
 WWW_REDIRECT = "return 301 https://YOUR_DOMAIN$request_uri;"
@@ -166,6 +167,8 @@ def test_nginx_serves_next_pictures_and_proxies_api_websocket_and_media():
 
     api = locations["/api/"]
     assert "proxy_pass http://127.0.0.1:8000" in api
+    assert "OPTIONS" in api
+    assert "limit_except" in api
 
     websocket = locations["/api/v1/ws/"]
     assert "proxy_pass http://127.0.0.1:8000" in websocket
@@ -247,6 +250,21 @@ def test_tls_ws_snippet_matches_nginx_websocket_location():
     snippet = parse_nginx_locations(TLS_WS_LOCATIONS.read_text(encoding="utf-8"))
     key = "/api/v1/ws/"
     assert normalized_location_body(nginx[key]) == normalized_location_body(snippet[key])
+
+
+def test_tls_api_snippet_matches_nginx_api_location():
+    nginx = parse_nginx_locations(NGINX_CONF.read_text(encoding="utf-8"))
+    snippet = parse_nginx_locations(TLS_API_LOCATIONS.read_text(encoding="utf-8"))
+    assert normalized_location_body(nginx["/api/"]) == normalized_location_body(
+        snippet["/api/"],
+    )
+
+
+def test_deploy_script_requires_api_options_preflight():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "OPTIONS" in script
+    assert "deploy/derf-tls-api.locations.conf" in script
+    assert "/api/v1/content/home" in script
 
 
 def test_root_readme_lists_every_page_and_the_next_proxy_layout():

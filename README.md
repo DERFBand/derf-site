@@ -101,6 +101,24 @@ A reverse proxy in front of this tree serves the Next.js process, the picture fi
 
 `deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, `deploy/derf-tls-api.locations.conf`, `deploy/derf-tls-ws.locations.conf`, `deploy/derf-tls-www.server.conf`, `deploy/derf-tls-en-gb-redirect.conf`, and `deploy/derf-tls-prerender.locations.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
 
+### One-time nginx merge for prerender HTML
+
+Without `deploy/derf-tls-prerender.locations.conf` merged into `/etc/nginx/sites-available/derf-tls`, `location /` keeps proxying every page to Next.js. The deploy script still writes snapshots under `/var/www/derf-prerender`, but nginx never serves them, so crawlers without JavaScript only see the static shell.
+
+On the VPS, in the `server` block that listens on `127.0.0.1:8443` for `derfband.com`:
+
+1. Replace the existing `location / { … proxy_pass http://127.0.0.1:3000; … }` block with the contents of `deploy/derf-tls-prerender.locations.conf` (`location /` with `root /var/www/derf-prerender` and `location @derf_next` for the fallback proxy).
+2. Run `sudo nginx -t` and reload nginx (`sudo systemctl reload nginx` or your usual command).
+
+Confirm the merge is active:
+
+```bash
+grep -F '/var/www/derf-prerender' /etc/nginx/sites-available/derf-tls
+curl -fsS https://derfband.com/ | grep -F 'data-prerender-ready="true"'
+```
+
+From the repository (operator machine or the VPS checkout), run `deploy/verify-prod-seo.sh`. It checks that `index.html` and `ru/index.html` exist under `/var/www/derf-prerender` when that directory is visible, optionally checks the live nginx file on the host, and when the public homepage is prerendered it expects an upcoming concert title from the API to appear in the HTML.
+
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 
 ```bash

@@ -435,6 +435,15 @@ sync_prerender_snapshots() {
   else
     echo "Prerender step failed; the live Next.js site is still serving."
   fi
+  local snapshot_count=0
+  if [[ -d "${PRERENDER_ROOT}" ]]; then
+    snapshot_count="$(find "${PRERENDER_ROOT}" -type f -name 'index.html' 2>/dev/null | wc -l | tr -d '[:space:]')"
+  fi
+  if [[ "${snapshot_count}" -eq 0 ]]; then
+    echo "WARNING: ${PRERENDER_ROOT} has no prerender HTML after a successful browser install."
+    echo "Crawlers without JavaScript will not see gig or song titles in the initial HTML."
+    echo "Merge deploy/derf-tls-prerender.locations.conf into ${NGINX_SITE}, reload nginx, then rerun deploy/verify-prod-seo.sh on the host."
+  fi
   popd >/dev/null
 }
 sync_prerender_snapshots

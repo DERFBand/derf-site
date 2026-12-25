@@ -297,8 +297,8 @@ export default function Media({
 }
 
 export async function getStaticProps({ locale }) {
-  const { buildCatalogPageProps } = require('../lib/catalogStaticPaths.server')
-  const { loadSortedMedia } = require('../lib/contentServer')
+  const { buildCatalogPageProps } = await import('../lib/catalogStaticPaths.server')
+  const { loadSortedMedia } = await import('../lib/contentServer')
   return buildCatalogPageProps(
     locale,
     async (lang) => ({ initialMediaItems: await loadSortedMedia(lang) }),

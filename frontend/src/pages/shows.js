@@ -115,8 +115,8 @@ export default function Shows({
 }
 
 export async function getStaticProps({ locale }) {
-  const { buildCatalogPageProps } = require('../lib/catalogStaticPaths.server')
-  const { loadEvents, loadSiteLinks } = require('../lib/contentServer')
+  const { buildCatalogPageProps } = await import('../lib/catalogStaticPaths.server')
+  const { loadEvents, loadSiteLinks } = await import('../lib/contentServer')
   return buildCatalogPageProps(
     locale,
     async (lang) => {

@@ -28,7 +28,11 @@ The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/cha
 
 The brand kit and copy pack for the official accounts live in `brand/`. That pack does not post anything.
 
+<<<<<<< HEAD
 Rendered concert short clips are published with the MCP tools in `docs/short-clips-publish.md`. Those tools call `upload-short` and do not drive a browser.
+=======
+Concert short clips are cut from `tools/short-clips/` with a `clip-set.yaml` recipe. Operator recordings, preview frames, rendered MP4s, and `captions.json` stay in `/tmp/derf-short-clips/` or another workspace named by `SHORT_CLIPS_ROOT`.
+>>>>>>> ec4e8de8 (Add a clip-set pipeline that fetches, previews, renders, and captions concert shorts.)
 
 ---
 
@@ -238,5 +242,6 @@ GitHub Actions workflow runs on every push and pull request:
 - backend smoke checks (`python smoke_test.py`)
 - frontend tests (`npm run test:coverage`)
 - frontend production build (`npm run build`)
+- short-clip tests (`pytest` in `tools/short-clips`)
 
 Frontend CI installs with `npm ci` from `frontend/package-lock.json`.

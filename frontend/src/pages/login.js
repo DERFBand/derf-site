@@ -2,13 +2,10 @@ import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'next-i18next'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { API_BASE_URL } from '../lib/api'
 import { fetchVkLoginStatus } from '../lib/forumApi'
-import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 export default function Login() {
@@ -204,9 +201,6 @@ export default function Login() {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

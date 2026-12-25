@@ -3,8 +3,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
 import { useEffect, useState } from 'react'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import ForumAuthorAvatar from '../components/ForumAuthorAvatar'
 import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
@@ -151,9 +149,6 @@ function ThreadCard({ thread, locale, t }) {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

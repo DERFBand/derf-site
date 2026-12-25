@@ -1,10 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import { useSiteSettings } from '../context/SiteSettingsContext'
-import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 
 export default function NotFound() {
@@ -30,9 +27,6 @@ export default function NotFound() {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

@@ -2,8 +2,6 @@ import PageHead from '../components/PageHead'
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next'
 import { useEffect, useRef, useState } from 'react'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import { useAuth } from '../context/AuthContext'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { LIVE_CHAT_ROOM, chatSocketUrl, fetchChatMessages, sendChatMessage } from '../lib/chatApi'
@@ -190,9 +188,6 @@ export default function Chat() {
 }
 
 export async function getStaticProps({ locale }) {
-  return {
-    props: {
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

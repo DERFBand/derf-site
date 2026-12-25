@@ -26,7 +26,7 @@ def _run_js(code: str) -> str:
     proc = subprocess.run(
         [sys.executable, str(RUN_JS)],
         input=code.encode("utf-8"),
-        capture_output=True,
+        capture_output=True, check=False,
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.decode() or proc.stdout.decode())
@@ -52,7 +52,7 @@ def export_token() -> None:
     proc = subprocess.run(
         [sys.executable, str(RUN_JS)],
         input=EXTRACT.read_bytes(),
-        capture_output=True,
+        capture_output=True, check=False,
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.decode())
@@ -61,8 +61,10 @@ def export_token() -> None:
 
 
 def export_cookies() -> int:
+    import importlib
+
     try:
-        import browser_cookie3  # type: ignore
+        browser_cookie3 = importlib.import_module("browser_cookie3")
     except ImportError as exc:
         raise SystemExit(
             "Установите browser-cookie3 (venv): pip install browser-cookie3"

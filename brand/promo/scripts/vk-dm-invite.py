@@ -155,7 +155,7 @@ def _safari_user_token() -> str:
         [sys.executable, str(runner)],
         input=js,
         capture_output=True,
-        text=True,
+        text=True, check=False,
     )
     if proc.returncode != 0:
         return ""
@@ -517,7 +517,6 @@ def cmd_draft_members(args: argparse.Namespace) -> int:
 
     all_items: list[dict] = []
     offset = 0
-    page = min(args.limit, 1000)
     while len(all_items) < args.limit:
         batch = min(1000, args.limit - len(all_items))
         resp = vk_call(

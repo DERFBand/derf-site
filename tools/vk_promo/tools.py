@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -209,7 +208,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, A
             plan_cmd,
             capture_output=True,
             text=True,
-            cwd=str(REPO),
+            cwd=str(REPO), check=False,
         )
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr or proc.stdout)
@@ -240,7 +239,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, A
             cmd,
             capture_output=True,
             text=True,
-            cwd=str(REPO),
+            cwd=str(REPO), check=False,
         )
         return {
             "ok": proc.returncode == 0,
@@ -255,7 +254,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None = None) -> dict[str, A
             [sys.executable, str(EXPORT)],
             capture_output=True,
             text=True,
-            cwd=str(REPO),
+            cwd=str(REPO), check=False,
         )
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr or proc.stdout)

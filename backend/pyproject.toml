@@ -1,0 +1,101 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["app", "tests"]
+extend-exclude = [".venv-lint"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "N", "UP", "YTT", "S", "BLE", "FBT", "B", "A", "COM", "C4",
+  "DTZ", "T10", "EM", "ISC", "ICN", "G", "PIE", "T20", "PYI", "PT", "Q", "RSE",
+  "RET", "SLF", "SIM", "TID", "TCH", "ARG", "PTH", "ERA", "PD", "PGH", "PL",
+  "TRY", "FLY", "PERF", "RUF",
+]
+ignore = [
+  "COM812",
+  "ISC001",
+  "S101",
+  "FBT001",
+  "FBT002",
+  "PLR0913",
+  "PLR2004",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ARG001"]
+"seed_default_data.py" = ["T201"]
+"smoke_test.py" = ["T201"]
+"tools/**" = ["BLE001", "T201"]
+"brand/promo/**" = ["T201", "S603"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+warn_unused_ignores = true
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_return_any = true
+plugins = []
+exclude = ["^\\.venv-lint/"]
+
+[[tool.mypy.overrides]]
+module = [
+  "sqlmodel.*",
+  "aioredis.*",
+  "jose.*",
+  "passlib.*",
+  "asyncpg.*",
+]
+ignore_missing_imports = true
+
+[tool.pylint.main]
+py-version = "3.11"
+jobs = 0
+recursive = true
+ignore-paths = ["^\\.venv-lint"]
+
+[tool.pylint."messages control"]
+enable = "all"
+disable = [
+  "duplicate-code",
+  "too-few-public-methods",
+  "too-many-public-methods",
+  "too-many-arguments",
+  "too-many-locals",
+  "too-many-branches",
+  "too-many-statements",
+  "too-many-instance-attributes",
+  "missing-module-docstring",
+  "missing-class-docstring",
+  "missing-function-docstring",
+  "line-too-long",
+  "fixme",
+  "invalid-name",
+  "import-outside-toplevel",
+  "c-extension-no-member",
+]
+
+[tool.pylint.format]
+max-line-length = 100
+
+[tool.pylint.design]
+max-args = 12
+max-locals = 25
+
+[tool.pylint.similarities]
+min-similarity-lines = 20
+
+[tool.pylint.master]
+fail-under = 9.0
+extension-pkg-allow-list = "pydantic"
+
+[tool.bandit]
+exclude_dirs = [".venv-lint", "tests"]
+skips = ["B101"]

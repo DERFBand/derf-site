@@ -88,7 +88,7 @@ def serve_stdio() -> None:
 def _dispatch(message: dict[str, Any]) -> dict[str, Any] | None:
     try:
         return handle_rpc(message)
-    except Exception as exc:  # noqa: BLE001 — stdio MCP must not traceback to stderr
+    except Exception as exc:
         message_id = message.get("id")
         if message_id is None:
             return None

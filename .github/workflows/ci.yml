@@ -6,6 +6,38 @@ on:
   pull_request:
 
 jobs:
+  product-linters:
+    name: Product linters (changed vs main)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Fetch main for diff base
+        run: |
+          git remote add upstream https://github.com/DERFBand/derf-site.git 2>/dev/null || true
+          git fetch upstream main
+
+      - name: Lint changed product files
+        env:
+          DERF_PYTHON: python3.11
+          DERF_AUDIT_BASE: upstream/main
+        run: ./scripts/derf-audit/lint-all.sh
+
   backend-tests:
     name: Backend tests
     runs-on: ubuntu-latest

@@ -45,12 +45,9 @@ Read `.cursor/skills/derf-project-pipeline/SKILL.md` before exit: **agent merges
 
 ## Proof set
 
-| Step | Command |
-|------|---------|
-| Backend tests | `cd backend && pytest -q` |
-| Seed + smoke | `seed_default_data.py` then `smoke_test.py` (see CI env vars in `.github/workflows/ci.yml`) |
-| Catalogue parity | `python scripts/verify_catalog_parity.py` when `backend/catalog/` or seed paths change |
-| Frontend | `npm run test:coverage -- --runInBand` and `npm run build` in `frontend/` |
+Единая точка входа — **`./scripts/derf-audit/proof-product.sh`** (линтеры XL, pytest, smoke, frontend tests, build). Быстрый прогон: `--quick`. Детали: `scripts/derf-audit/README.md` и gates **Scripted proof**.
+
+Дополнительно при смене каталога: `python scripts/verify_catalog_parity.py`.
 
 Python **3.11** matches CI.
 

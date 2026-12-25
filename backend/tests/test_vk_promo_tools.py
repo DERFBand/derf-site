@@ -18,7 +18,8 @@ INVITE = REPO_ROOT / "brand" / "promo" / "scripts" / "vk-dm-invite.py"
 
 def _load_invite():
     spec = importlib.util.spec_from_file_location("vk_dm_invite_test", INVITE)
-    assert spec and spec.loader
+    assert spec is not None
+    assert spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
@@ -34,7 +35,7 @@ def test_message_variant_garage_only_for_umf_skip_name():
         "vy_garage_only": "vy garage",
     }
     variant, text = mod.message_variant(
-        templates, "vy", "Иван", "both", ["Голышев"], "Голышев А."
+        templates, "vy", "Иван", "both", ["Голышев"], "Голышев Аль."
     )
     assert variant == "garage-only"
     assert "garage" in text

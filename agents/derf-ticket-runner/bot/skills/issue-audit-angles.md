@@ -44,12 +44,13 @@
 | Round | NEW unlocks |
 | --- | --- |
 | 1 | A, B, C, E, G, M, N, Q |
-| 2 | + D, H (вкл. H14–H16), G8–G10 |
+| 2 | + D (D7–D9 если UI), H (H14–H18), **Y**, **PP**, **XL**, G8–G10, E7–E12 если API |
 | 3 | + I, J, O |
 | 4 | + K, deep H2/H5, P |
 | 5 | + L, F, R |
+| any | + **S–W** по путям в diff (см. gates) |
 
-H5, H12, H13, **H14–H16** открываются с H на раунде 2. **G8–G10** с раунда 2 и **повторяются в каждом** последующем раунде (как fixes добавляют код и тесты). A8, A9, C3, C4, G6, G7, I7 — обязательны с раунда 1. Unlock **не** откладывает перечень функций и I6.
+H5, H12, H13, **H14–H18** на раунде 2. **Y, PP, XL** каждый раунд с product code. **XL — только `./scripts/derf-audit/lint-all.sh`**, не ручные disable. **G8–G10** с раунда 2 и **повторяются в каждом** последующем раунде (как fixes добавляют код и тесты). A8, A9, C3, C4, G6, G7, I7 — обязательны с раунда 1. Unlock **не** откладывает перечень функций и I6.
 
 **Double-CLEAN:** два подряд полных прохода с **0 new sustained** после unlock A–L; любой fix сбрасывает счётчик. Остановка на одном нуле — не done.
 
@@ -114,7 +115,11 @@ H5, H12, H13, **H14–H16** открываются с H на раунде 2. **G
 | D5 | Инструменты | Playwright вместо Cursor Browser без запроса | pytest + CI |
 | D6 | XSS | `dangerouslySetInnerHTML` с пользовательским контентом | Grep frontend diff |
 
-*Нет JS в diff → D1,D3,D6 = N/A одной строкой.*
+| D7 | Скачущая вёрстка | CLS после hydration | Скрины 375/1280 |
+| D8 | Визуальный брак | Сетка, иерархия | file:line |
+| D9 | Блоки «пляшут» | Высота карточек | Скрины |
+
+*Нет JS/CSS в diff → D1,D3,D6–D9 = N/A одной строкой.*
 
 ---
 
@@ -128,6 +133,12 @@ H5, H12, H13, **H14–H16** открываются с H на раунде 2. **G
 | E4 | Pydantic vs dict | `admin_create` dict без валидации → 500 | `parse_admin_write` + 422 |
 | E5 | Response model | Утечка внутренних полей SQLModel | Admin dict helpers |
 | E6 | POST idempotency | Повторный POST song даёт дубль slug | Unique constraint + upsert |
+| E7 | REST ресурсы | Глаголы в URL | Соседи `api/v1` |
+| E8 | HTTP semantics | GET мутирует | RFC 9110 |
+| E9 | Errors | Stack в detail | Единый shape |
+| E10 | Lists | Unbounded list | limit |
+| E11 | Docs vs code | OpenAPI расходится | Diff docs |
+| E12 | Breaking JSON | Публичное поле переименовано | Additive |
 
 ---
 
@@ -178,9 +189,11 @@ H5, H12, H13, **H14–H16** открываются с H на раунде 2. **G
 | H13 | Изящность | Bootstrap и API расходятся в album titles | Album sync after key |
 | H14 | Избыток кода (delete & re-prove) | В **копии** файла в `/tmp` по очереди убрать: лишний параметр, ветку, helper, проверку, комментарий. Если `pytest` зелёный — sustained (лишнее **или** ветка не покрыта — указать вход) | Каждый элемент нужен для теста или публичного контракта |
 | H15 | SOLID | **S:** `service.py` смешивает routing dict + upsert + list getters без границы. **O:** ветка `if resource ==` на каждый новый тип вместо таблицы dispatch. **L:** admin dict shape ломает ожидания caller. **I:** fat handler с SQL. **D:** high-level bootstrap зависит от деталей MediaItem | Одно изменение за раз; или явный `COVERAGE_GAP` «достаточно для каталога v1» |
-| H16 | Лучшие практики слоя | Импорт внутри функции; голый `except`; sync DB в async route без `run_in_executor`; нарушение стиля соседнего `api/v1/*.py`; SQL строкой вместо SQLModel | Как в `backend/app`; ruff-совместимо |
+| H16 | Лучшие практики слоя | **Импорт внутри функции — sustained** | Module-level imports |
+| H17 | Изящество | Можно проще без смены контракта | Прямее структура |
+| H18 | Минимум кода | Тот же behaviour короче | Не путать с H14 |
 
-Углы **H14 и G9** обязательны в **каждом** полном раунде (не только раунд 2), начиная с unlock H/G depth.
+Углы **H14, H17, H18, G9, XL1** обязательны в **каждом** полном раунде (не только раунд 2), начиная с unlock H/G depth.
 
 ---
 
@@ -284,6 +297,50 @@ H5, H12, H13, **H14–H16** открываются с H на раунде 2. **G
 
 ---
 
-См. также [issue-audit-gates.md](issue-audit-gates.md), [issue-audit-self-critique.md](issue-audit-self-critique.md).
+---
+
+## Y. Именование (каждый раунд с code)
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| Y1 | Модули | `utils.py` с доменом | Как соседи |
+| Y2 | Функции | `process`, `handle` | Verb phrase |
+| Y3 | Поля API | `data`, `tmp` | Полные имена |
+| Y4 | Тесты | `test_1` | Сценарий в имени |
+| Y5 | Константы | Magic strings | Named const |
+
+---
+
+## PP. Производительность
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| PP1 | SQL | N+1 | batch/join |
+| PP2 | Algo | O(n²) лишнее | hash/linear |
+| PP3 | React | Лишний re-render | memo/key |
+| PP4 | Bundle | Тяжёлый import | dynamic |
+
+---
+
+## XL. Линтеры (`scripts/derf-audit/`)
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| XL1 | Подавления | noqa, eslint-disable, type: ignore в diff | `check-suppressions.sh` |
+| XL2 | Ruff | failures | `lint-all.sh` |
+| XL3 | Mypy strict | errors | pyproject |
+| XL4 | **Pylint** enable=all | score < 9.0 | touched paths |
+| XL5 | **ESLint** | errors on changed `src/` | `lint-frontend-changed.sh` |
+| XL6 | Biome + bandit | check/security | biome.json |
+
+---
+
+## S–W. Условные
+
+При diff в `deploy/`, shorts, forum, SEO, promo — группы S–W в [issue-audit-gates.md](issue-audit-gates.md).
+
+---
+
+См. также [issue-audit-gates.md](issue-audit-gates.md), [issue-audit-self-critique.md](issue-audit-self-critique.md), `scripts/derf-audit/README.md`.
 
 Дефект качества вне строки таблицы всё равно **In-scope** (обычно H/G/B). Плоский чеклист прошлых тикетов не отменяет каталог.

@@ -10,6 +10,7 @@ The worker and the audit keep a fixed bar. This skill adds only what a finished 
 ## Where the notes live
 
 - Canonical skills: `/Users/alexey.dobrov/derf-site/.cursor/skills/derf-issue-worker/SKILL.md` and `/Users/alexey.dobrov/derf-site/.cursor/skills/derf-issue-audit/SKILL.md`
+- Scripted lint/proof (do not duplicate command lists in skills): `scripts/derf-audit/README.md`
 - Promo drafts and calendars: `brand/promo/` (fold VK promo lessons into worker/audit when they repeat)
 - Accepted lessons: `/Users/alexey.dobrov/derf-site/.cursor/skills/derf-issue-learn/lessons.md`
 - One inbox note per run: `/Users/alexey.dobrov/derf-site/.cursor/skills/derf-issue-learn/inbox/issue-<number>.md`

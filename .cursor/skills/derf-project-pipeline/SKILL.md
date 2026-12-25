@@ -14,7 +14,7 @@ There is **no** reliance on `derf-ticket-watch` in chat: the user does not run i
 
 ## What the agent does automatically
 
-After **AUDIT_PASS** (or an explicit user request to ship) and **green CI** on the PR:
+After **AUDIT_PASS** (or an explicit user request to ship) and **green CI** on the PR (including the **Product linters** job — `scripts/derf-audit/lint-all.sh` vs `upstream/main`):
 
 1. **Merge** the pull request into `DERFBand/derf-site` `main` (`gh pr merge`, squash if that is repo convention) when mergeable and not draft.
 2. **Deploy** production using `deploy/derfband.sh` from current `origin/main` on the host (see `README.md`, `deploy/RUNBOOK-PROD.md`, `lessons.md` issue 40). Triage: `.cursor/skills/derf-deploy-prod/SKILL.md`.

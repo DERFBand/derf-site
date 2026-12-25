@@ -7,3 +7,4 @@ tmp.pbm
 .env
 .env.local
 coverage/
+backend/.venv-lint/

@@ -39,6 +39,18 @@ Round N:
 
 Два **последовательных** полных прохода (A–P, self-hunt, G8/G9/H14) с 0 new sustained, **после** unlock раунда 5 (L, F). Любой fix сбрасывает счётчик. Слабый R1 (пропуск ids, table-only «чисто») не считается.
 
+## Scripted proof (mandatory)
+
+Agents **не** собирают lint-команды вручную. Из корня репозитория:
+
+| Step | Command |
+| --- | --- |
+| XL + linters | `DERF_PYTHON=python3.11 ./scripts/derf-audit/lint-all.sh` |
+| Full product proof | `DERF_PYTHON=python3.11 ./scripts/derf-audit/proof-product.sh` |
+| Fast (no `npm run build`) | `... proof-product.sh --quick` |
+
+`DERF_LINT_MODE=full` — весь `backend/app` (legacy; отдельная волна). CI по умолчанию `changed` vs `upstream/main`.
+
 ## Verdict file
 
 `.tmp/adversarial/ROUNDN_VERDICT.md` или `/tmp/derf-audit/ROUNDN_VERDICT.md`:

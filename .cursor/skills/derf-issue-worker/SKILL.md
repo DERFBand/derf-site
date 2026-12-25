@@ -29,6 +29,7 @@ Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker 
 - Match the language of the file you edit. This repository's code comments are English. Write complete sentences when a comment is necessary.
 - Prefer a small change that fits the existing FastAPI and Next.js Pages Router code. Do not introduce a new framework.
 - When the backend changes, run the existing pytest that covers that behavior. When you add behavior, add a test next to the existing tests.
+- Before opening the pull request, from the repository root run **`DERF_PYTHON=python3.11 ./scripts/derf-audit/proof-product.sh --quick`** (or full `proof-product.sh` when the change touches deploy/build). Do not hand-roll lint commands; CI uses the same scripts.
 - When the change is visible in the browser, exercise that page. If no browser is available, say so in the pull request and name the command you ran instead.
 - The band's English is British. French address is `vous`. German address is `Sie`. Russian address is `вы`. Song titles stay as published. Do not paste song lyrics into the pull request.
 - Issue #10 is the only issue that may remove `frontend/node_modules` from git. Add it to `.gitignore` and leave the working copy able to reinstall.

@@ -26,13 +26,19 @@ async function fetchMusicCatalog(lang) {
   return { releases, songs }
 }
 
-export default function Music() {
+export default function Music({
+  initialReleases = EMPTY_RELEASES,
+  initialSongs = EMPTY_SONGS,
+  catalogLang: staticCatalogLang = null,
+  catalogFailed = false,
+}) {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const { value, loading, failed } = useLocalizedCatalog({
-    staticLang: null,
-    initialValue: { releases: EMPTY_RELEASES, songs: EMPTY_SONGS },
+    staticLang: staticCatalogLang,
+    initialValue: { releases: initialReleases, songs: initialSongs },
     fetchValue: fetchMusicCatalog,
+    initiallyFailed: catalogFailed,
   })
   usePrerenderReady(!loading)
   const releases = value?.releases || []
@@ -174,6 +180,14 @@ export default function Music() {
 }
 
 export async function getStaticProps({ locale }) {
-  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
-  return translationsOnlyStaticProps(locale)
+  const { buildCatalogPageProps } = require('../lib/catalogStaticPaths.server')
+  const { loadMusicCatalog } = require('../lib/contentServer')
+  return buildCatalogPageProps(
+    locale,
+    async (lang) => {
+      const catalog = await loadMusicCatalog(lang)
+      return { initialReleases: catalog.releases, initialSongs: catalog.songs }
+    },
+    { initialReleases: EMPTY_RELEASES, initialSongs: EMPTY_SONGS },
+  )
 }

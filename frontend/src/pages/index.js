@@ -38,33 +38,45 @@ async function fetchFeaturedMedia(lang) {
   return fetchMediaList({ featured_only: true, lang })
 }
 
-export default function Home() {
-  const [siteLinks, setSiteLinks] = useState([])
+export default function Home({
+  initialHome = null,
+  initialFeaturedMedia = EMPTY_MEDIA,
+  initialSongs = EMPTY_SONGS,
+  initialSiteLinks = [],
+  catalogLang: staticCatalogLang = null,
+  catalogFailed = false,
+}) {
+  const [siteLinks, setSiteLinks] = useState(initialSiteLinks)
   const { t, i18n } = useTranslation('common')
   const { value: home, loading: homeLoading, failed: homeFailed } = useLocalizedCatalog({
-    staticLang: null,
-    initialValue: null,
+    staticLang: staticCatalogLang,
+    initialValue: initialHome,
     fetchValue: fetchHomeContent,
+    initiallyFailed: catalogFailed,
   })
   const { value: featuredMedia, loading: mediaLoading, failed: mediaFailed } = useLocalizedCatalog({
-    staticLang: null,
-    initialValue: EMPTY_MEDIA,
+    staticLang: staticCatalogLang,
+    initialValue: initialFeaturedMedia,
     fetchValue: fetchFeaturedMedia,
+    initiallyFailed: catalogFailed,
   })
   const { value: songs, loading: songsLoading } = useLocalizedCatalog({
-    staticLang: null,
-    initialValue: EMPTY_SONGS,
+    staticLang: staticCatalogLang,
+    initialValue: initialSongs,
     fetchValue: fetchSongs,
+    initiallyFailed: catalogFailed,
   })
   const [featuredMediaId, setFeaturedMediaId] = useState(null)
   const musicSectionRef = useRef(null)
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
 
   useEffect(() => {
+    if (staticCatalogLang === lang && initialSiteLinks.length) return undefined
     fetchSiteLinks(lang)
       .then((links) => setSiteLinks(links || []))
       .catch(() => setSiteLinks([]))
-  }, [lang])
+    return undefined
+  }, [lang, staticCatalogLang, initialSiteLinks.length])
 
   usePrerenderReady(
     isHomePrerenderReady({
@@ -239,7 +251,7 @@ export default function Home() {
             <h2 className="text-2xl font-semibold text-white">{t('sections.music')}</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{t('home.musicLead')}</p>
             <h3 className="mt-6 text-sm font-semibold text-white">{t('sections.songs')}</h3>
-            <SongList initialSongs={songs || EMPTY_SONGS} catalogLang={lang} />
+            <SongList initialSongs={songs || EMPTY_SONGS} catalogLang={staticCatalogLang} />
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/music" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">
                 {t('sections.music')}
@@ -259,6 +271,29 @@ export default function Home() {
 }
 
 export async function getStaticProps({ locale }) {
-  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
-  return translationsOnlyStaticProps(locale)
+  const { buildCatalogPageProps } = require('../lib/catalogStaticPaths.server')
+  const {
+    loadFeaturedMedia,
+    loadHomeContent,
+    loadSiteLinks,
+    loadSongs,
+  } = require('../lib/contentServer')
+  return buildCatalogPageProps(
+    locale,
+    async (lang) => {
+      const [initialHome, initialFeaturedMedia, initialSongs, initialSiteLinks] = await Promise.all([
+        loadHomeContent(lang),
+        loadFeaturedMedia(lang),
+        loadSongs(lang),
+        loadSiteLinks(lang),
+      ])
+      return { initialHome, initialFeaturedMedia, initialSongs, initialSiteLinks }
+    },
+    {
+      initialHome: null,
+      initialFeaturedMedia: EMPTY_MEDIA,
+      initialSongs: EMPTY_SONGS,
+      initialSiteLinks: [],
+    },
+  )
 }

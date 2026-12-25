@@ -84,6 +84,9 @@ describe('layout chrome', () => {
     expect(header).toContain('h-12 w-auto')
     expect(header).not.toContain('h-20')
     expect(hero).toContain('min-h-[calc(100vh-var(--header-height))]')
+    expect(hero).toContain('data-hero-catalog-row')
+    expect(hero).toContain('items-start')
+    expect(hero).not.toContain('items-center gap-10 px-4 py-16 md:grid-cols-[1.2fr_0.8fr]')
     expect(hero).not.toContain('92px')
   })
 

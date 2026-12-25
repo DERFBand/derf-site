@@ -227,6 +227,12 @@ def test_deploy_script_can_refresh_prerender_snapshots():
     assert "sync_prerender_snapshots" in script
     assert "/var/www/derf-prerender" in script
     assert "SKIP_PRERENDER" in script
+    assert "load_prerender_node_helpers" in script
+    assert "select_prerender_node" in script
+    assert "playwright install chromium >/dev/null" not in script
+    prerender_helper = REPO_ROOT / "deploy" / "prerender-node.sh"
+    assert prerender_helper.is_file()
+    assert "PRERENDER_MIN_NODE_MAJOR" in prerender_helper.read_text(encoding="utf-8")
 
 
 def test_deploy_script_requires_nginx_to_redirect_www():
@@ -274,6 +280,8 @@ def test_root_readme_lists_every_page_and_the_next_proxy_layout():
 
     assert "derf-tls-prerender.locations.conf" in readme
     assert "/var/www/derf-prerender" in readme
+    assert "Node.js 20" in readme
+    assert "deploy/prerender-node.sh" in readme
     assert "location /api/` proxies to FastAPI on port 8000" in readme
     assert "location /api/v1/ws/` proxies the websocket to FastAPI" in readme
     assert "location = /media`" in readme

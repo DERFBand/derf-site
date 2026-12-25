@@ -25,7 +25,19 @@ jest.mock('../lib/contentApi', () => ({
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import Home from '../pages/index'
-import { fetchHomeContent, fetchMediaList, fetchSiteLinks, fetchSongs } from '../lib/contentApi'
+import { fetchSiteLinks } from '../lib/contentApi'
+
+function renderStaticHome(initialHome, { featuredMedia = [], songs = [], siteLinks = [] } = {}) {
+  return render(
+    <Home
+      initialHome={initialHome}
+      initialFeaturedMedia={featuredMedia}
+      initialSongs={songs}
+      initialSiteLinks={siteLinks}
+      catalogLang="en"
+    />,
+  )
+}
 
 describe('homepage layout', () => {
   beforeEach(() => {
@@ -34,7 +46,7 @@ describe('homepage layout', () => {
   })
 
   it('states the latest release and the next show once, and links the hero card to media', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: {
         id: 2,
@@ -47,12 +59,8 @@ describe('homepage layout', () => {
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { name: 'Hideout' })).toHaveLength(1)
     expect(screen.getAllByText('Jamfest')).toHaveLength(1)
     expect(screen.getAllByText('sections.latestRelease')).toHaveLength(1)
@@ -61,7 +69,7 @@ describe('homepage layout', () => {
   })
 
   it('shows the next-show image when next_event.image_url is present', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: {
         id: 2,
@@ -77,12 +85,8 @@ describe('homepage layout', () => {
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Jamfest' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Jamfest' })).toBeInTheDocument()
     const image = screen.getByRole('img', { name: 'Jamfest' })
     expect(image).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
     expect(image.closest('a')).toBeNull()
@@ -100,7 +104,7 @@ describe('homepage layout', () => {
   })
 
   it('prints the latest release as a calendar date and keeps the next-show clock time', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: {
         id: 1,
         title: 'Vollständig',
@@ -116,19 +120,15 @@ describe('homepage layout', () => {
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument()
     expect(screen.getByText('15 August 2025')).toBeInTheDocument()
     expect(screen.queryByText(/00:00/)).not.toBeInTheDocument()
     expect(screen.getByText('19 December 2026 at 19:00')).toBeInTheDocument()
   })
 
   it('does not render a second release player block below the hero', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: {
         id: 1,
         title: 'Vollständig',
@@ -138,33 +138,25 @@ describe('homepage layout', () => {
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Vollständig' })).toBeInTheDocument()
     expect(document.querySelector('iframe[title="Vollständig"]')).toBeNull()
   })
 
   it('does not embed a player when the latest release has no playback URL', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: null,
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument()
     expect(document.querySelector('iframe')).toBeNull()
   })
 
   it('does not repeat the release cover on the homepage when only the hero names the release', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: {
         id: 1,
         title: 'Hideout',
@@ -174,34 +166,28 @@ describe('homepage layout', () => {
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: 'Hideout' })).not.toBeInTheDocument()
   })
 
   it('shows a song image in the homepage song list when image_url is present', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: null,
       press_items: [],
       featured_media: [],
+    }, {
+      songs: [{
+        id: 3,
+        slug: 'schmerz',
+        title: 'Schmerz',
+        language: 'de',
+        image_url: 'https://example.com/song-schmerz.jpg',
+      }],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValue([{
-      id: 3,
-      slug: 'schmerz',
-      title: 'Schmerz',
-      language: 'de',
-      image_url: 'https://example.com/song-schmerz.jpg',
-    }])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg'))
+    expect(screen.getByRole('img', { name: 'Schmerz' })).toHaveAttribute('src', 'https://example.com/song-schmerz.jpg')
     const still = screen.getByRole('img', { name: 'Schmerz' })
     expect(still).toHaveClass('object-contain')
     expect(still).not.toHaveClass('object-cover')
@@ -212,23 +198,21 @@ describe('homepage layout', () => {
   })
 
   it('keeps a featured portrait photograph readable instead of cropping it into a square', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: null,
       press_items: [],
       featured_media: [],
+    }, {
+      featuredMedia: [{
+        id: 9,
+        media_type: 'photo',
+        url: '/assets/gallery/photos/457239447.jpg',
+        title: 'JamFest',
+      }],
     })
-    fetchMediaList.mockResolvedValueOnce([{
-      id: 9,
-      media_type: 'photo',
-      url: '/assets/gallery/photos/457239447.jpg',
-      title: 'JamFest',
-    }])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('img', { name: 'JamFest' })).toBeInTheDocument())
+    expect(screen.getByRole('img', { name: 'JamFest' })).toBeInTheDocument()
     const photo = screen.getByRole('img', { name: 'JamFest' })
     expect(photo).toHaveAttribute('src', '/assets/gallery/photos/457239447.jpg')
     expect(photo).toHaveClass('object-contain')
@@ -239,24 +223,22 @@ describe('homepage layout', () => {
   })
 
   it('keeps a featured video still readable instead of cropping it into a square', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: null,
       press_items: [],
       featured_media: [],
+    }, {
+      featuredMedia: [{
+        id: 4,
+        media_type: 'video',
+        url: 'https://vkvideo.ru/video-211531138_456239191',
+        thumbnail_url: '/assets/gallery/videos/vk-456239191.jpg',
+        title: 'Time of Requital',
+      }],
     })
-    fetchMediaList.mockResolvedValueOnce([{
-      id: 4,
-      media_type: 'video',
-      url: 'https://vkvideo.ru/video-211531138_456239191',
-      thumbnail_url: '/assets/gallery/videos/vk-456239191.jpg',
-      title: 'Time of Requital',
-    }])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('img', { name: 'Time of Requital' })).toBeInTheDocument())
+    expect(screen.getByRole('img', { name: 'Time of Requital' })).toBeInTheDocument()
     const still = screen.getByRole('img', { name: 'Time of Requital' })
     expect(still).toHaveAttribute('src', '/assets/gallery/videos/vk-456239191.jpg')
     expect(still).toHaveClass('object-contain')
@@ -267,43 +249,37 @@ describe('homepage layout', () => {
   })
 
   it('links a homepage song title to its song page', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: null,
       press_items: [],
       featured_media: [],
+    }, {
+      songs: [{
+        id: 3,
+        slug: 'schmerz',
+        title: 'Schmerz',
+        language: 'de',
+      }],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValue([{
-      id: 3,
-      slug: 'schmerz',
-      title: 'Schmerz',
-      language: 'de',
-    }])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Schmerz' })).toHaveAttribute('href', '/music/schmerz'))
+    expect(screen.getByRole('link', { name: 'Schmerz' })).toHaveAttribute('href', '/music/schmerz')
   })
 
   it('links the community shortcuts to the forum and live chat pages', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: null,
       next_event: null,
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('link', { name: 'sections.forum' })).toHaveAttribute('href', '/forum'))
+    expect(screen.getByRole('link', { name: 'sections.forum' })).toHaveAttribute('href', '/forum')
     expect(screen.getByRole('link', { name: 'sections.chat' })).toHaveAttribute('href', '/chat')
   })
 
   it('shows further upcoming gigs in the hero when latest_release is absent', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: null,
       next_event: {
         id: 1,
@@ -317,57 +293,44 @@ describe('homepage layout', () => {
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'December gig B' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'December gig B' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'December gig A' })).toBeInTheDocument()
   })
 
   it('falls back to the translated media label when a featured item has no title', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: { id: 1, title: 'Hideout' },
       next_event: null,
       press_items: [],
       featured_media: [],
+    }, {
+      featuredMedia: [{
+        id: 9,
+        media_type: 'photo',
+        url: '/assets/gallery/photos/untitled.jpg',
+      }],
     })
-    fetchMediaList.mockResolvedValueOnce([{
-      id: 9,
-      media_type: 'photo',
-      url: '/assets/gallery/photos/untitled.jpg',
-    }])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByText('fallback.media')).toBeInTheDocument())
+    expect(screen.getByText('fallback.media')).toBeInTheDocument()
     expect(screen.queryByText('Media')).not.toBeInTheDocument()
   })
 
   it('embeds MusicGroup JSON-LD with DERF and official profile links', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
-      latest_release: null,
-      next_event: null,
-      press_items: [],
-      featured_media: [],
-    })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValue([])
     const siteLinks = [
       { id: 1, url: 'https://vk.com/derfmusic' },
       { id: 2, url: 'https://band.link/UXd3W' },
     ]
+    const { container } = renderStaticHome({
+      latest_release: null,
+      next_event: null,
+      press_items: [],
+      featured_media: [],
+    }, { siteLinks })
 
-    fetchSiteLinks.mockResolvedValue(siteLinks)
-    const { container } = render(<Home />)
-
-    await waitFor(() => {
-      const jsonLd = container.querySelector('script[type="application/ld+json"]')
-      const payload = JSON.parse(jsonLd.textContent)
-      expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
-    })
+    const jsonLd = container.querySelector('script[type="application/ld+json"]')
+    const payload = JSON.parse(jsonLd.textContent)
+    expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
     const payload = JSON.parse(container.querySelector('script[type="application/ld+json"]').textContent)
     expect(payload['@type']).toBe('MusicGroup')
     expect(payload.name).toBe('D.E.R.F.')
@@ -376,7 +339,7 @@ describe('homepage layout', () => {
 
   it('scrolls to the home music block from the hero Listen button', async () => {
     window.HTMLElement.prototype.scrollIntoView = jest.fn()
-    fetchHomeContent.mockResolvedValueOnce({
+    renderStaticHome({
       latest_release: {
         id: 1,
         title: 'Hideout',
@@ -387,12 +350,8 @@ describe('homepage layout', () => {
       press_items: [],
       featured_media: [],
     })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
 
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: 'Hideout' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'hero.primaryCta' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'hero.primaryCta' }))
     expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled()

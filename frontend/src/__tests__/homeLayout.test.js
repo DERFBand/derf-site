@@ -302,22 +302,6 @@ describe('homepage layout', () => {
     expect(screen.getByRole('link', { name: 'sections.chat' })).toHaveAttribute('href', '/chat')
   })
 
-  it('shows the no-new-release notice in the music block with a link to the music page', async () => {
-    fetchHomeContent.mockResolvedValueOnce({
-      latest_release: null,
-      next_event: null,
-      press_items: [],
-      featured_media: [],
-    })
-    fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([])
-
-    render(<Home />)
-
-    await waitFor(() => expect(screen.getByText('empty.noNewStudioRelease')).toBeInTheDocument())
-    expect(screen.getByRole('link', { name: 'sections.music' })).toHaveAttribute('href', '/music')
-  })
-
   it('shows further upcoming gigs in the hero when latest_release is absent', async () => {
     fetchHomeContent.mockResolvedValueOnce({
       latest_release: null,

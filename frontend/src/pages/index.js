@@ -228,9 +228,6 @@ export default function Home() {
           <div ref={musicSectionRef} className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur-xl">
             <h2 className="text-2xl font-semibold text-white">{t('sections.music')}</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{t('home.musicLead')}</p>
-            {!latestRelease ? (
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">{t('empty.noNewStudioRelease')}</p>
-            ) : null}
             <h3 className="mt-6 text-sm font-semibold text-white">{t('sections.songs')}</h3>
             <SongList initialSongs={songs || EMPTY_SONGS} catalogLang={lang} />
             <div className="mt-6 flex flex-wrap gap-3">

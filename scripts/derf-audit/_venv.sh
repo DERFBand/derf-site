@@ -12,4 +12,7 @@ if [[ ! -x "${VENV}/bin/python" ]]; then
   "${VENV}/bin/pip" install -r "${DERF_ROOT}/backend/requirements-lint.txt"
 fi
 
+# Pylint and mypy need app imports; CI may reuse a lint venv from before runtime deps were added.
+"${VENV}/bin/pip" install -q -r "${DERF_ROOT}/backend/requirements.txt"
+
 export PATH="${VENV}/bin:${PATH}"

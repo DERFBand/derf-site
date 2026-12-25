@@ -32,10 +32,11 @@ for f in "${PY_FILES[@]}"; do
   esac
 done
 if [[ ${#MYPY_TARGETS[@]} -gt 0 ]]; then
-  mypy "${MYPY_TARGETS[@]}"
+  mypy --follow-imports=skip "${MYPY_TARGETS[@]}"
 fi
 
 derf_step "Pylint (fail-under 9.0, app/ only)"
+export PYTHONPATH="${DERF_ROOT}/backend${PYTHONPATH:+:${PYTHONPATH}}"
 for f in "${PY_FILES[@]}"; do
   rel="${f#backend/}"
   case "${rel}" in

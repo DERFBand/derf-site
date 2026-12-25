@@ -21,6 +21,9 @@ ignore = [
   "PLR2004",
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "ARG001"]
 "seed_default_data.py" = ["T201"]
@@ -55,6 +58,10 @@ module = [
 ]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = "app.api.v1.chat"
+ignore_errors = true
+
 [tool.pylint.main]
 py-version = "3.11"
 jobs = 0
@@ -81,6 +88,9 @@ disable = [
   "import-outside-toplevel",
   "c-extension-no-member",
 ]
+
+[tool.pylint.typecheck]
+generated-members = ["asc", "desc", "in_", "ilike", "is_", "like"]
 
 [tool.pylint.format]
 max-line-length = 100

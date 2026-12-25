@@ -17,7 +17,7 @@ There is **no** reliance on `derf-ticket-watch` in chat: the user does not run i
 After **AUDIT_PASS** (or an explicit user request to ship) and **green CI** on the PR:
 
 1. **Merge** the pull request into `DERFBand/derf-site` `main` (`gh pr merge`, squash if that is repo convention) when mergeable and not draft.
-2. **Deploy** production using `deploy/derfband.sh` from current `origin/main` on the host (see `README.md`, `lessons.md` issue 40). Do not ask the user to SSH unless the agent cannot reach the host.
+2. **Deploy** production using `deploy/derfband.sh` from current `origin/main` on the host (see `README.md`, `deploy/RUNBOOK-PROD.md`, `lessons.md` issue 40). Triage: `.cursor/skills/derf-deploy-prod/SKILL.md`.
 3. **Close** the linked issue when the PR body has `Fixes #<n>` (GitHub may auto-close on merge); otherwise `gh issue close` if appropriate.
 4. **Optional verify:** `deploy/verify-prod-catalog.sh` after deploy when catalogue changed.
 
@@ -33,3 +33,4 @@ Background `agents/derf-ticket-runner` (launchd) may also walk the issue queue; 
 
 - `derf-issue-audit` — ends with AUDIT_PASS, then **this** pipeline runs in the same conversation
 - `derf-issue-worker` — opens PR; same agent or a follow-up run merges via this skill
+- `derf-platform-worker` — `NO_PULL_REQUEST` runs skip merge/deploy

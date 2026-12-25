@@ -2,6 +2,8 @@
 
 Thin API clients that upload one vertical MP4 to YouTube Shorts, VK Clips, Instagram Reels, or TikTok and print JSON `{ "url", "id" }`. Credentials come from named environment secrets. The command does not open Safari or any other browser.
 
+**One-time OAuth / token setup:** `.cursor/skills/derf-secrets-oauth/SKILL.md` (paths under `~/.config/derf/`). **Daily waves:** `.cursor/skills/derf-short-publish/SKILL.md`.
+
 Clipping stays in the operator clip workspace. This tool only uploads a finished file.
 
 ## Command

@@ -1,7 +1,6 @@
 import fs from 'fs'
 import path from 'path'
 
-import { buildCatalogStaticResult } from './contentServer'
 import { catalogLang, DEFAULT_LOCALE, SITE_LOCALES } from './locale'
 
 const CATALOG_DIR = path.join(process.cwd(), '..', 'backend', 'catalog')
@@ -65,6 +64,7 @@ export async function translationsOnlyStaticProps(locale) {
 }
 
 export async function buildCatalogPageProps(locale, loadPayload, emptyPayload) {
+  const { buildCatalogStaticResult } = await import('./contentServer')
   const pageLocale = locale || DEFAULT_LOCALE
   const lang = catalogLang(pageLocale)
   const { serverSideTranslations } = await import('next-i18next/serverSideTranslations')

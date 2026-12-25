@@ -493,6 +493,30 @@ describe('components', () => {
     expect(screen.getByText('Entry is 500 RUB, or 400 RUB for people subscribed to Underground Rock SPB.')).toBeInTheDocument()
   })
 
+  it('shows more December gigs in the hero when there is no latest-release card', () => {
+    render(
+      <Hero
+        nextEvent={{
+          id: 1,
+          title: 'New Year Gig',
+          start_at: '2026-12-27T20:00:00',
+        }}
+        alsoUpcoming={[
+          {
+            id: 7,
+            title: 'Underground Metal Fest XII',
+            start_at: '2026-12-30T19:00:00',
+            venue: 'Ионотека',
+            city: 'Moscow',
+          },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'New Year Gig' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Underground Metal Fest XII' })).toBeInTheDocument()
+    expect(screen.getAllByText('sections.alsoUpcoming')).toHaveLength(1)
+  })
+
   it('shows announcement copy without inventing a concert when no next event is set', () => {
     render(<Hero latestRelease={{ title: 'Rel' }} nextEvent={null} />)
     expect(screen.getByText('emptyUpcoming.heading')).toBeInTheDocument()

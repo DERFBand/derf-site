@@ -27,7 +27,10 @@ function HeroShowCard({ event, locale, t, compact = false }) {
 
   if (compact) {
     return (
-      <article className="rounded-3xl border border-white/10 bg-black/45 p-5 backdrop-blur-xl">
+      <article
+        className="rounded-3xl border border-white/10 bg-black/45 p-5 backdrop-blur-xl"
+        data-prerender-upcoming="true"
+      >
         <div className="text-xs text-zinc-500">{t('sections.alsoUpcoming')}</div>
         <Link href={showHref} className="mt-3 block">
           <h2 className="text-xl font-semibold text-white">{event.title}</h2>
@@ -49,7 +52,10 @@ function HeroShowCard({ event, locale, t, compact = false }) {
   }
 
   return (
-    <article className="overflow-hidden rounded-3xl border border-white/10 bg-black/45 backdrop-blur-xl">
+    <article
+      className="overflow-hidden rounded-3xl border border-white/10 bg-black/45 backdrop-blur-xl"
+      data-prerender-upcoming="true"
+    >
       {event?.image_url ? (
         <ShowImage src={event.image_url} alt={event.title || t('sections.nextShow')} layout="square" />
       ) : null}

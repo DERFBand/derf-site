@@ -60,11 +60,53 @@ function mirrorPath(urlPath) {
   return path.join(withoutSlash, 'index.html')
 }
 
-async function prerenderUrl(browser, base, outDir, urlPath) {
+function homeLangForUrlPath(urlPath) {
+  const normalized = urlPath === '' ? '/' : urlPath.replace(/\/$/, '') || '/'
+  if (normalized === '/') return 'en'
+  const match = normalized.match(/^\/(ru|de|fr)$/)
+  if (match) return match[1]
+  return null
+}
+
+function isHomeUrlPath(urlPath) {
+  return homeLangForUrlPath(urlPath) !== null
+}
+
+async function fetchHomeNextEventTitle(apiBase, lang) {
+  if (!apiBase) return ''
+  const query = lang === 'en' ? 'en' : lang
+  try {
+    const response = await fetch(
+      `${apiBase.replace(/\/$/, '')}/api/v1/content/home?lang=${encodeURIComponent(query)}`,
+      { headers: { Accept: 'application/json' } },
+    )
+    if (!response.ok) return ''
+    const payload = await response.json()
+    return payload?.next_event?.title || ''
+  } catch {
+    return ''
+  }
+}
+
+async function waitForHomeUpcomingInPage(page, urlPath, apiBase) {
+  if (!isHomeUrlPath(urlPath)) return
+  const lang = homeLangForUrlPath(urlPath)
+  const nextTitle = await fetchHomeNextEventTitle(apiBase, lang)
+  if (!nextTitle) return
+  await page.waitForSelector('[data-prerender-upcoming="true"]', { timeout: READY_TIMEOUT_MS })
+  await page.waitForFunction(
+    (title) => typeof title === 'string' && title.length > 0 && document.body.innerText.includes(title),
+    nextTitle,
+    { timeout: READY_TIMEOUT_MS },
+  )
+}
+
+async function prerenderUrl(browser, base, outDir, urlPath, apiBase) {
   const page = await browser.newPage()
   try {
     await page.goto(urlForPath(base, urlPath), { waitUntil: 'networkidle', timeout: READY_TIMEOUT_MS })
     await page.waitForSelector(`html[${READY_ATTR}="true"]`, { timeout: READY_TIMEOUT_MS })
+    await waitForHomeUpcomingInPage(page, urlPath, apiBase)
     const html = await page.content()
     const target = path.join(outDir, mirrorPath(urlPath))
     fs.mkdirSync(path.dirname(target), { recursive: true })
@@ -127,7 +169,7 @@ async function main() {
   const paths = listPublicUrlPaths(extraDetailPaths)
   try {
     for (const urlPath of paths) {
-      await prerenderUrl(browser, base, options.out, urlPath)
+      await prerenderUrl(browser, base, options.out, urlPath, apiBase)
     }
   } finally {
     await browser.close()

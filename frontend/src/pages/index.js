@@ -16,6 +16,7 @@ import { HERO_PHOTO_URL } from '../lib/heroPhoto'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 import { galleryHref, galleryImageSrc, galleryPageHref } from '../lib/mediaUrl'
+import { isHomePrerenderReady } from '../lib/homePrerenderReady'
 import { usePrerenderReady } from '../lib/usePrerenderReady'
 import { buildMusicGroupJsonLd, sameAsFromSiteLinks } from '../lib/structuredData'
 import { formatPressDate, pressKindLabel } from '../lib/pressKind'
@@ -65,7 +66,15 @@ export default function Home() {
       .catch(() => setSiteLinks([]))
   }, [lang])
 
-  usePrerenderReady(!homeLoading && !mediaLoading && !songsLoading)
+  usePrerenderReady(
+    isHomePrerenderReady({
+      homeLoading,
+      mediaLoading,
+      songsLoading,
+      homeFailed,
+      home,
+    }),
+  )
 
   const latestRelease = home?.latest_release || null
   const nextShow = home?.next_event || null

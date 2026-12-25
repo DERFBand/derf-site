@@ -335,6 +335,11 @@ if ! build_frontend; then
   echo "Frontend build failed once. Retrying."
   build_frontend
 fi
+if command -v rg >/dev/null && rg -q 'catalogFailed":true' .next/server/pages 2>/dev/null; then
+  echo "Frontend SSG produced catalogue pages with catalogFailed:true. Aborting before swap."
+  rg -l 'catalogFailed":true' .next/server/pages 2>/dev/null | head -20 || true
+  exit 1
+fi
 popd >/dev/null
 
 # The new build is ready. Stop the live frontend, park its runtime, then

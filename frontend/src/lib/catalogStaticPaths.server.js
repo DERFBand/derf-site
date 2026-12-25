@@ -72,7 +72,10 @@ export async function buildCatalogPageProps(locale, loadPayload, emptyPayload) {
   try {
     const payload = await loadPayload(lang)
     return buildCatalogStaticResult(translations, lang, payload)
-  } catch {
+  } catch (error) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error(`[catalog] getStaticProps failed for locale=${pageLocale}:`, error)
+    }
     return buildCatalogStaticResult(
       translations,
       lang,

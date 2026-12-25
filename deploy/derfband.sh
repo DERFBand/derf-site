@@ -448,9 +448,19 @@ sync_prerender_snapshots() {
 }
 sync_prerender_snapshots
 
-# The placeholder page is also HTTP 200, so the Next header is the real check.
-if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/ | grep -qi '^x-powered-by: Next.js'; then
-  echo "https://derfband.com:8443/ is not the Next site."
+# Prerender serves static HTML for GET /; Next.js is still required for /_next/ and API routes.
+if ! homepage_body="$(curl -fsS --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/ru)"; then
+  echo "https://derfband.com:8443/ru did not answer."
+  exit 1
+fi
+if ! printf '%s' "${homepage_body}" | grep -q 'data-prerender-ready'; then
+  if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/ru | grep -qi '^x-powered-by: Next.js'; then
+    echo "https://derfband.com:8443/ru is neither prerender HTML nor the Next site."
+    exit 1
+  fi
+fi
+if [[ ! -f /var/www/derf-site/frontend/.next/server/next-font-manifest.json ]]; then
+  echo "Next.js build is incomplete (missing next-font-manifest.json). Rerun npm run build before swapping .next."
   exit 1
 fi
 if ! www_headers="$(curl -sS -D - -o /dev/null --resolve www.derfband.com:8443:127.0.0.1 https://www.derfband.com:8443/ru)"; then

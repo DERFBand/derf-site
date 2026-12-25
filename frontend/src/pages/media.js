@@ -109,15 +109,21 @@ function visibleGroups(groups, visibleCount) {
   return shown
 }
 
-export default function Media() {
+export default function Media({
+  initialMediaItems = EMPTY_ITEMS,
+  catalogLang: staticCatalogLang = null,
+  catalogFailed = false,
+}) {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   const { siteName } = useSiteSettings()
   const { value: items, loading, failed } = useLocalizedCatalog({
-    staticLang: null,
-    initialValue: EMPTY_ITEMS,
+    staticLang: staticCatalogLang,
+    initialValue: initialMediaItems,
     fetchValue: fetchSortedMedia,
+    initiallyFailed: catalogFailed,
+    cacheKey: 'media',
   })
   usePrerenderReady(!loading)
   const [filter, setFilter] = useState('photo')
@@ -292,6 +298,11 @@ export default function Media() {
 }
 
 export async function getStaticProps({ locale }) {
-  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
-  return translationsOnlyStaticProps(locale)
+  const { buildCatalogPageProps } = require('../lib/catalogStaticProps.server')
+  const { loadSortedMedia } = require('../lib/contentServer')
+  return buildCatalogPageProps(
+    locale,
+    async (lang) => ({ initialMediaItems: await loadSortedMedia(lang) }),
+    { initialMediaItems: EMPTY_ITEMS },
+  )
 }

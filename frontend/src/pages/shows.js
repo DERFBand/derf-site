@@ -18,21 +18,30 @@ import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
 const EMPTY_EVENTS = []
 
-export default function Shows() {
+export default function Shows({
+  initialEvents = EMPTY_EVENTS,
+  initialSiteLinks = [],
+  catalogLang: staticCatalogLang = null,
+  catalogFailed = false,
+}) {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
-  const [siteLinks, setSiteLinks] = useState([])
+  const [siteLinks, setSiteLinks] = useState(initialSiteLinks)
   const { value: events, loading, failed } = useLocalizedCatalog({
-    staticLang: null,
-    initialValue: EMPTY_EVENTS,
+    staticLang: staticCatalogLang,
+    initialValue: initialEvents,
     fetchValue: fetchEvents,
+    initiallyFailed: catalogFailed,
+    cacheKey: 'events',
   })
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   useEffect(() => {
+    if (staticCatalogLang === lang && initialSiteLinks.length) return undefined
     fetchSiteLinks(lang)
       .then((links) => setSiteLinks(links || []))
       .catch(() => setSiteLinks([]))
-  }, [lang])
+    return undefined
+  }, [lang, staticCatalogLang, initialSiteLinks.length])
   usePrerenderReady(!loading)
 
   const { upcoming, past } = useMemo(() => {
@@ -107,6 +116,17 @@ export default function Shows() {
 }
 
 export async function getStaticProps({ locale }) {
-  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
-  return translationsOnlyStaticProps(locale)
+  const { buildCatalogPageProps } = require('../lib/catalogStaticProps.server')
+  const { loadEvents, loadSiteLinks } = require('../lib/contentServer')
+  return buildCatalogPageProps(
+    locale,
+    async (lang) => {
+      const [initialEvents, initialSiteLinks] = await Promise.all([
+        loadEvents(lang),
+        loadSiteLinks(lang),
+      ])
+      return { initialEvents, initialSiteLinks }
+    },
+    { initialEvents: EMPTY_EVENTS, initialSiteLinks: [] },
+  )
 }

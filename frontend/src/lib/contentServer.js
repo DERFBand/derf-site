@@ -51,6 +51,21 @@ export async function loadEvents(lang) {
   return data || []
 }
 
+export async function loadSiteLinks(lang) {
+  const data = await fetchCatalog('/api/v1/content/links', { lang })
+  return data || []
+}
+
+export async function loadFeaturedMedia(lang) {
+  return loadMediaList({ featured_only: true, lang })
+}
+
+export async function loadSortedMedia(lang) {
+  const { sortMedia } = await import('./mediaOrder')
+  const data = await loadMediaList({ lang })
+  return sortMedia(data || [])
+}
+
 export async function loadMusicCatalog(lang) {
   const [releases, songs] = await Promise.all([loadReleases(lang), loadSongs(lang)])
   return { releases, songs }

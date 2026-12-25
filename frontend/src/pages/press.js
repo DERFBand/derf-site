@@ -12,13 +12,19 @@ import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
 const EMPTY_ITEMS = []
 
-export default function Press() {
+export default function Press({
+  initialPressItems = EMPTY_ITEMS,
+  catalogLang: staticCatalogLang = null,
+  catalogFailed = false,
+}) {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const { value: items, loading, failed } = useLocalizedCatalog({
-    staticLang: null,
-    initialValue: EMPTY_ITEMS,
+    staticLang: staticCatalogLang,
+    initialValue: initialPressItems,
     fetchValue: fetchPressItems,
+    initiallyFailed: catalogFailed,
+    cacheKey: 'press',
   })
   usePrerenderReady(!loading)
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
@@ -65,6 +71,11 @@ export default function Press() {
 }
 
 export async function getStaticProps({ locale }) {
-  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
-  return translationsOnlyStaticProps(locale)
+  const { buildCatalogPageProps } = require('../lib/catalogStaticProps.server')
+  const { loadPressItems } = require('../lib/contentServer')
+  return buildCatalogPageProps(
+    locale,
+    async (lang) => ({ initialPressItems: await loadPressItems(lang) }),
+    { initialPressItems: EMPTY_ITEMS },
+  )
 }

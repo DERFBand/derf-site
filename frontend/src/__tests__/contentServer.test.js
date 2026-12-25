@@ -46,4 +46,11 @@ describe('contentServer', () => {
     expect(result.revalidate).toBe(CATALOG_REVALIDATE_SECONDS)
     expect(result.props.catalogLang).toBe('en')
   })
+
+  it('loads catalogue rows from backend/catalog when the API request fails', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('connection refused'))
+    const releases = await loadReleases('en')
+    expect(releases.length).toBeGreaterThan(0)
+    expect(releases[0].title).toBeTruthy()
+  })
 })

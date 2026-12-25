@@ -10,21 +10,33 @@ function catalogApiBaseUrl() {
 export const CATALOG_REVALIDATE_SECONDS = 300
 export const CATALOG_FAILED_REVALIDATE_SECONDS = 60
 
+async function loadCatalogSeedFallback(path, params) {
+  const { loadCatalogSeed, seedCatalogAvailable } = await import('./catalogSeed.server')
+  if (!seedCatalogAvailable()) {
+    throw new Error('Catalogue API failed and backend/catalog is unavailable')
+  }
+  return loadCatalogSeed(path, params)
+}
+
 async function fetchCatalog(path, params = {}) {
   const url = new URL(path, catalogApiBaseUrl())
   for (const [key, value] of Object.entries(params)) {
     if (value != null && value !== '') url.searchParams.set(key, String(value))
   }
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-    },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  })
-  if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`)
-  return response.json()
+  try {
+    const response = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+    if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`)
+    return response.json()
+  } catch (error) {
+    return loadCatalogSeedFallback(path, params)
+  }
 }
 
 export async function loadHomeContent(lang) {

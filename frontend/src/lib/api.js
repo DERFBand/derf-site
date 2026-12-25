@@ -3,10 +3,19 @@ import axios from 'axios'
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
 export function clientApiBaseUrl() {
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin
+  const configured = (process.env.NEXT_PUBLIC_API_URL || API_BASE_URL).replace(/\/$/, '')
+  if (typeof window === 'undefined') {
+    return configured
   }
-  return API_BASE_URL
+  const origin = window.location?.origin?.replace(/\/$/, '') || ''
+  if (!origin) {
+    return configured
+  }
+  // Playwright prerender loads Next on 127.0.0.1:3000 without an /api proxy; use the configured API host.
+  if (configured && origin !== configured) {
+    return configured
+  }
+  return origin
 }
 
 export const api = axios.create({

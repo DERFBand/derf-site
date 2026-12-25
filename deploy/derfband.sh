@@ -428,7 +428,7 @@ sync_prerender_snapshots() {
     popd >/dev/null
     return 0
   fi
-  if env PATH="${prerender_path}" PRERENDER_API_URL=http://127.0.0.1:8000 \
+  if PATH="${prerender_path}" PRERENDER_API_URL=http://127.0.0.1:8000 \
     run_capped "${prerender_node}" scripts/prerender.mjs --out "${PRERENDER_ROOT}" --base http://127.0.0.1:3000; then
     chown -R derf:derf "${PRERENDER_ROOT}"
     echo "Prerender snapshots updated under ${PRERENDER_ROOT}."

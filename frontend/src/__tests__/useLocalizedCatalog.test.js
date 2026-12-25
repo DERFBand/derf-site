@@ -20,6 +20,20 @@ describe('useLocalizedCatalog', () => {
     expect(skipClientCatalogFetch('en', 'en')).toBe(true)
     expect(skipClientCatalogFetch('en', 'de')).toBe(false)
     expect(skipClientCatalogFetch(null, 'en')).toBe(false)
+    expect(skipClientCatalogFetch('en', 'en', true)).toBe(false)
+  })
+
+  it('refetches from the API when static catalogue generation failed', async () => {
+    fetchSongs.mockResolvedValue([{ id: 9, title: 'Live' }])
+    const { result } = renderHook(() => useLocalizedCatalog({
+      staticLang: 'en',
+      initialValue: [],
+      fetchValue: fetchSongs,
+      initiallyFailed: true,
+    }))
+    await waitFor(() => expect(fetchSongs).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.value[0].title).toBe('Live'))
+    expect(result.current.loading).toBe(false)
   })
 
   it('does not call the fetcher when static props already match the router locale', async () => {

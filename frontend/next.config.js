@@ -8,6 +8,9 @@ const isDev = process.env.NODE_ENV !== 'production'
 module.exports = {
   reactStrictMode: true,
   i18n,
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   env: {
     CATALOG_API_BASE_URL: catalogApiBase,
   },

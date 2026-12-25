@@ -104,13 +104,13 @@ A reverse proxy in front of this tree serves the Next.js process, the picture fi
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 
 ```bash
-scp deploy/derfband.sh vps:/tmp/derfband.sh
+scp deploy/derfband.sh deploy/prerender-node.sh vps:/tmp/
 ssh vps 'sudo CONFIRM=1 bash /tmp/derfband.sh'
 ```
 
 Push to GitHub `main` first. The script checks out that branch on the server and does not upload the local working tree. If the server is already on that commit, it exits without a restart.
 
-The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com` while the current site keeps serving, then fast-forwards the checkout and switches those two units to the new build. When `frontend/scripts/prerender.mjs` is present it refreshes HTML snapshots under `/var/www/derf-prerender` (set `SKIP_PRERENDER=1` to skip). Only one deploy may run at a time (`flock` on `/run/lock/derfband-deploy.lock`); the lock file is removed on exit. Frontend dependencies are installed with `npm ci` from `frontend/package-lock.json`. `frontend/node_modules` is not part of the repository. On startup the backend inserts seed rows that are not already in the database. The unit files under `systemd/` match the running services; the script does not copy them into `/etc/systemd`.
+The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com` while the current site keeps serving, then fast-forwards the checkout and switches those two units to the new build. When `frontend/scripts/prerender.mjs` is present it refreshes HTML snapshots under `/var/www/derf-prerender` (set `SKIP_PRERENDER=1` to skip). Playwright requires Node.js 20 or newer; if the default `node` on the server is older (for example Node 18), install Node 20 (NodeSource `node20` or similar) so `deploy/derfband.sh` can pick it for the prerender step. Override with `PRERENDER_NODE=/path/to/node20` if needed. Browser install errors are printed when prerender cannot run; the live Next.js deploy still completes. Only one deploy may run at a time (`flock` on `/run/lock/derfband-deploy.lock`); the lock file is removed on exit. Frontend dependencies are installed with `npm ci` from `frontend/package-lock.json`. `frontend/node_modules` is not part of the repository. On startup the backend inserts seed rows that are not already in the database. The unit files under `systemd/` match the running services; the script does not copy them into `/etc/systemd`.
 
 ---
 

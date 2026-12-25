@@ -83,6 +83,22 @@ nginx_hash() {
   sha256sum "${NGINX_SITE}" | awk '{print $1}'
 }
 
+load_prerender_node_helpers() {
+  local script_dir
+  if [[ -f "${ROOT}/deploy/prerender-node.sh" ]]; then
+    # shellcheck source=prerender-node.sh
+    source "${ROOT}/deploy/prerender-node.sh"
+    return 0
+  fi
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if [[ -f "${script_dir}/prerender-node.sh" ]]; then
+    # shellcheck source=prerender-node.sh
+    source "${script_dir}/prerender-node.sh"
+    return 0
+  fi
+  return 1
+}
+
 # A killed run can leave the only copy of node_modules or .next in SNAP.
 recover_interrupted() {
   local moved=0
@@ -392,14 +408,28 @@ sync_prerender_snapshots() {
     return 0
   fi
   mkdir -p "${PRERENDER_ROOT}"
+  local prerender_node prerender_path
+  if ! load_prerender_node_helpers; then
+    echo "WARNING: deploy/prerender-node.sh is missing; skipping prerender."
+    return 0
+  fi
+  if ! prerender_node="$(select_prerender_node)"; then
+    echo "WARNING: No Node.js binary found; skipping prerender."
+    return 0
+  fi
+  if ! node_meets_prerender_minimum "${prerender_node}"; then
+    echo "WARNING: Prerender needs Node.js ${PRERENDER_MIN_NODE_MAJOR}+ (selected ${prerender_node}, major $(node_major_version "${prerender_node}" || echo unknown))."
+    echo "Install Node 20 on the server (for example the node20 package from NodeSource) and rerun deploy."
+  fi
+  prerender_path="$(prerender_node_path_prefix "${prerender_node}"):${PATH}"
   pushd "${ROOT}/frontend" >/dev/null
-  if ! npx playwright install chromium >/dev/null 2>&1; then
-    echo "Playwright browser install failed; skipping prerender."
+  if ! env PATH="${prerender_path}" "${prerender_node}" ./node_modules/.bin/playwright install chromium; then
+    echo "WARNING: Playwright browser install failed; skipping prerender. The live Next.js site is still serving."
     popd >/dev/null
     return 0
   fi
-  if env PRERENDER_API_URL=http://127.0.0.1:8000 \
-    run_capped node scripts/prerender.mjs --out "${PRERENDER_ROOT}" --base http://127.0.0.1:3000; then
+  if env PATH="${prerender_path}" PRERENDER_API_URL=http://127.0.0.1:8000 \
+    run_capped "${prerender_node}" scripts/prerender.mjs --out "${PRERENDER_ROOT}" --base http://127.0.0.1:3000; then
     chown -R derf:derf "${PRERENDER_ROOT}"
     echo "Prerender snapshots updated under ${PRERENDER_ROOT}."
   else

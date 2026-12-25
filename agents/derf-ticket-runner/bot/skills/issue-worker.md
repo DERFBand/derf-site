@@ -14,22 +14,24 @@ Apply the engineering bar of these skills, and do not call the systems they were
 - X5 skills in https://github.com/distort86/cursor-skills (`crm-ticket-implementation`, `crm-ticket-shipping`, `crm-ticket-adversarial-review`, `crm-pre-push-gate`): one ticket, tests before broadening the change, senior elegant code, stop when the reviewable change exists.
 - AgVend `agv-dev-implement`: a change is done only when its check has been run, and the report says what changed and what proves it.
 
-Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker ticket, or call an X5 or AgVend API. This repository is GitHub. After the PR and audit, **shipping** (merge → deploy → close) follows `.cursor/skills/derf-project-pipeline/SKILL.md` in the agent run — not a manual user step and not «start the watch».
+Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker ticket, or call an X5 or AgVend API. This repository is GitHub. After PR + audit, shipping (merge, deploy, close) follows .cursor/skills/derf-project-pipeline/SKILL.md in the same session.
 
 ## Branch and pull request
 
-- The checkout you can push is the fork https://github.com/distort86/derf-site. Branch from its `main`. Name the branch `issue-<number>` with this issue's number.
-- Commit only the files this issue requires. Do not commit `node_modules`, `.env`, keys, or a deletion of tracked `frontend/node_modules` unless this issue is #10.
-- Push only that branch to the fork. Do not push `main`.
-- Open one pull request on https://github.com/DERFBand/derf-site, base `main`, head `distort86:issue-<number>`. The body starts with `Fixes #<number>`. Title and body are English. Do not open the pull request only against the fork.
+Follow **`docs/agent-git.md`**. Local agents: GitHub user **`derf`**, push **`upstream`** (DERFBand/derf-site), `./scripts/derf-git/setup-derf-identity.sh`.
+
+- Branch from **`upstream/main`**, name `issue-<number>`.
+- Commit only files this issue requires. No secrets or `node_modules`.
+- Push: `git push -u upstream issue-<number>` (fork fallback: distort86 until derf auth).
+- PR: base `main`, head **`DERFBand:issue-<number>`** (or distort86). `Fixes #<number>`. English.
 
 ## How to change the code
 
 - Stay inside this issue. Do not fix a neighboring ticket in the same pull request.
 - Match the language of the file you edit. This repository's code comments are English. Write complete sentences when a comment is necessary.
 - Prefer a small change that fits the existing FastAPI and Next.js Pages Router code. Do not introduce a new framework.
+- Before the PR: `DERF_PYTHON=python3.11 ./scripts/derf-audit/proof-product.sh --quick`.
 - When the backend changes, run the existing pytest that covers that behavior. When you add behavior, add a test next to the existing tests.
-- Before opening the pull request, from the repository root run **`DERF_PYTHON=python3.11 ./scripts/derf-audit/proof-product.sh --quick`** (or full `proof-product.sh` when the change touches deploy/build). Do not hand-roll lint commands; CI uses the same scripts.
 - When the change is visible in the browser, exercise that page. If no browser is available, say so in the pull request and name the command you ran instead.
 - The band's English is British. French address is `vous`. German address is `Sie`. Russian address is `вы`. Song titles stay as published. Do not paste song lyrics into the pull request.
 - Issue #10 is the only issue that may remove `frontend/node_modules` from git. Add it to `.gitignore` and leave the working copy able to reinstall.

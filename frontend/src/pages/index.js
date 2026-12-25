@@ -53,21 +53,18 @@ export default function Home({
     initialValue: initialHome,
     fetchValue: fetchHomeContent,
     initiallyFailed: catalogFailed,
-    cacheKey: 'home',
   })
   const { value: featuredMedia, loading: mediaLoading, failed: mediaFailed } = useLocalizedCatalog({
     staticLang: staticCatalogLang,
     initialValue: initialFeaturedMedia,
     fetchValue: fetchFeaturedMedia,
     initiallyFailed: catalogFailed,
-    cacheKey: 'home-featured-media',
   })
   const { value: songs, loading: songsLoading } = useLocalizedCatalog({
     staticLang: staticCatalogLang,
     initialValue: initialSongs,
     fetchValue: fetchSongs,
     initiallyFailed: catalogFailed,
-    cacheKey: 'songs',
   })
   const [featuredMediaId, setFeaturedMediaId] = useState(null)
   const musicSectionRef = useRef(null)

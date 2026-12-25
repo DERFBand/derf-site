@@ -24,7 +24,6 @@ export default function Press({
     initialValue: initialPressItems,
     fetchValue: fetchPressItems,
     initiallyFailed: catalogFailed,
-    cacheKey: 'press',
   })
   usePrerenderReady(!loading)
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)

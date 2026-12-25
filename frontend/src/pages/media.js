@@ -123,7 +123,6 @@ export default function Media({
     initialValue: initialMediaItems,
     fetchValue: fetchSortedMedia,
     initiallyFailed: catalogFailed,
-    cacheKey: 'media',
   })
   usePrerenderReady(!loading)
   const [filter, setFilter] = useState('photo')

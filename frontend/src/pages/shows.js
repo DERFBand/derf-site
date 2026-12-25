@@ -32,7 +32,6 @@ export default function Shows({
     initialValue: initialEvents,
     fetchValue: fetchEvents,
     initiallyFailed: catalogFailed,
-    cacheKey: 'events',
   })
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   useEffect(() => {

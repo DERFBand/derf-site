@@ -3,30 +3,15 @@ import { useTranslation } from 'next-i18next'
 
 import { catalogLang, DEFAULT_LOCALE } from './locale'
 
-const clientCatalogCache = new Map()
-
 export function skipClientCatalogFetch(staticLang, lang) {
   return staticLang != null && lang === staticLang
 }
 
-function cachedCatalogValue(cacheKey, lang) {
-  if (!cacheKey) return undefined
-  return clientCatalogCache.get(`${cacheKey}:${lang}`)
-}
-
-export function useLocalizedCatalog({
-  staticLang,
-  initialValue,
-  fetchValue,
-  initiallyFailed = false,
-  cacheKey = null,
-}) {
+export function useLocalizedCatalog({ staticLang, initialValue, fetchValue, initiallyFailed = false }) {
   const { i18n } = useTranslation('common')
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
-  const cached = cachedCatalogValue(cacheKey, lang)
-  const seededValue = cached !== undefined ? cached : initialValue
-  const clientOnly = staticLang == null && cached === undefined
-  const [value, setValue] = useState(seededValue)
+  const clientOnly = staticLang == null
+  const [value, setValue] = useState(initialValue)
   const [loading, setLoading] = useState(clientOnly)
   const [failed, setFailed] = useState(false)
 
@@ -45,10 +30,7 @@ export function useLocalizedCatalog({
     setFailed(false)
     fetchValue(lang)
       .then((data) => {
-        if (!cancelled) {
-          if (cacheKey) clientCatalogCache.set(`${cacheKey}:${lang}`, data)
-          setValue(data)
-        }
+        if (!cancelled) setValue(data)
       })
       .catch(() => {
         if (!cancelled) {
@@ -60,7 +42,7 @@ export function useLocalizedCatalog({
         if (!cancelled) setLoading(false)
       })
     return () => { cancelled = true }
-  }, [lang, staticLang, initiallyFailed, fetchValue, cacheKey])
+  }, [lang, staticLang, initiallyFailed, fetchValue])
 
   return { value, loading, failed, lang }
 }

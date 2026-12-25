@@ -39,7 +39,6 @@ export default function Music({
     initialValue: { releases: initialReleases, songs: initialSongs },
     fetchValue: fetchMusicCatalog,
     initiallyFailed: catalogFailed,
-    cacheKey: 'music',
   })
   usePrerenderReady(!loading)
   const releases = value?.releases || []

@@ -49,6 +49,8 @@ def _seed_tree(root: Path) -> None:
     (frontend / "scripts").mkdir()
     (frontend / "scripts" / ".gitkeep").write_text("")
     (frontend / ".next").mkdir()
+    (frontend / ".next" / "server").mkdir()
+    (frontend / ".next" / "server" / "next-font-manifest.json").write_text("{}\n")
     (frontend / ".next" / "BUILD_ID").write_text("live-build\n")
     (frontend / ".next" / "build-manifest.json").write_text("{}\n")
     (frontend / "node_modules").mkdir()
@@ -139,8 +141,9 @@ def _install_mocks(tmp_path: Path) -> Path:
               if [[ "${{DERF_TEST_SKIP_NEXT:-}}" == "1" ]]; then
                 exit 0
               fi
-              mkdir -p .next
+              mkdir -p .next/server
               echo built > .next/BUILD_ID
+              echo '{{}}' > .next/server/next-font-manifest.json
               exit 0
             fi
             exit 0
@@ -184,6 +187,10 @@ def _install_mocks(tmp_path: Path) -> Path:
             fi
             if [[ "$args" == *"/assets/missing-derf-picture.jpg"* ]]; then
               printf 'HTTP/1.1 404 Not Found\\r\\nContent-Type: text/html\\r\\n\\r\\n'
+              exit 0
+            fi
+            if [[ "$args" == *"derfband.com:8443/ru"* && "$args" != *"-D -"* ]]; then
+              printf '<html data-prerender-ready=\"true\"></html>'
               exit 0
             fi
             if [[ "$args" == *"-D -"* ]]; then

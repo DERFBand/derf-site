@@ -459,7 +459,7 @@ if ! printf '%s' "${homepage_body}" | grep -q 'data-prerender-ready'; then
     exit 1
   fi
 fi
-if [[ ! -f /var/www/derf-site/frontend/.next/server/next-font-manifest.json ]]; then
+if [[ ! -f "${ROOT}/frontend/.next/server/next-font-manifest.json" ]]; then
   echo "Next.js build is incomplete (missing next-font-manifest.json). Rerun npm run build before swapping .next."
   exit 1
 fi

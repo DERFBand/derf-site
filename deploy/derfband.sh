@@ -448,6 +448,22 @@ if ! grep -q 'location /api/v1/ws/' "${NGINX_SITE}"; then
   echo "Live chat websocket is not proxied. Merge deploy/derf-tls-ws.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
   exit 1
 fi
+if ! cors_headers="$(curl -sS -D - -o /dev/null -X OPTIONS --resolve derfband.com:8443:127.0.0.1 \
+  -H 'Origin: https://derfband.com' \
+  -H 'Access-Control-Request-Method: GET' \
+  -H 'Access-Control-Request-Headers: x-requested-with, content-type' \
+  'https://derfband.com:8443/api/v1/content/home?lang=ru')"; then
+  echo "OPTIONS preflight for /api/v1/content/home did not answer."
+  exit 1
+fi
+if printf '%s\n' "${cors_headers}" | grep -qiE '^HTTP/[^ ]+ 403'; then
+  echo "OPTIONS preflight for /api/ returns 403 from nginx. Merge deploy/derf-tls-api.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
+if ! printf '%s\n' "${cors_headers}" | grep -qiE '^HTTP/[^ ]+ (200|204)'; then
+  echo "OPTIONS preflight for /api/v1/content/home did not succeed. Merge deploy/derf-tls-api.locations.conf into ${NGINX_SITE}, reload nginx, then rerun this deploy."
+  exit 1
+fi
 
 PHASE=idle
 NGINX_AFTER="$(nginx_hash)"

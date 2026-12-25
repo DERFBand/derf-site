@@ -87,7 +87,7 @@ The live site is `/var/www/derf-site` on the same VPS as the VPN. Two systemd un
 * `derf-frontend` — `next start` on `127.0.0.1:3000`
 * `derf-backend` — uvicorn on `127.0.0.1:8000` (`HOME=/tmp`, because the unit sets `ProtectHome=true`)
 
-Nginx for the site listens only on `127.0.0.1:8443`. Port 443 is the VPN entry and forwards to that nginx. Do not replace this nginx file with a `listen 80` config, and do not restart the VPN service as part of a site update. From outside, nginx allows only GET and HEAD.
+Nginx for the site listens only on `127.0.0.1:8443`. Port 443 is the VPN entry and forwards to that nginx. Do not replace this nginx file with a `listen 80` config, and do not restart the VPN service as part of a site update. Public HTML under `location /` is limited to GET and HEAD; `location /api/` also allows OPTIONS for CORS preflight (see `deploy/derf-tls-api.locations.conf`).
 
 A reverse proxy in front of this tree serves the Next.js process, the picture files, and the uploaded media, and sends the API and the websocket to the backend:
 
@@ -99,7 +99,7 @@ A reverse proxy in front of this tree serves the Next.js process, the picture fi
 * `location ^~ /assets/` serves pictures from `frontend/public` (gallery, press, song, and concert images)
 * `www.derfband.com` redirects to the matching `https://derfband.com` URL
 
-`deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, `deploy/derf-tls-ws.locations.conf`, `deploy/derf-tls-www.server.conf`, `deploy/derf-tls-en-gb-redirect.conf`, and `deploy/derf-tls-prerender.locations.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
+`deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, `deploy/derf-tls-api.locations.conf`, `deploy/derf-tls-ws.locations.conf`, `deploy/derf-tls-www.server.conf`, `deploy/derf-tls-en-gb-redirect.conf`, and `deploy/derf-tls-prerender.locations.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 

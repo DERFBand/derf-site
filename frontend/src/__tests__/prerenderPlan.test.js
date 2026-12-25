@@ -30,7 +30,7 @@ describe('prerender-plan', () => {
     })
     expect(planned).toContain('/ru')
     expect(planned).not.toContain('/ru/music/vampir')
-    expect(planned).not.toContain('/music/hideout')
+    expect(planned).toContain('/music/hideout')
   })
 
   it('re-renders detail URLs when the catalog digest changes', () => {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale'
+import { DEFAULT_LOCALE, localizedPath, SITE_LOCALES } from './locale.js'
 
 const HUB_SEGMENTS = new Set(['', 'music', 'shows', 'media', 'press', 'forum'])
 const CATALOG_FILES = ['events.json', 'forum_thread_ids.json', 'songs.json']

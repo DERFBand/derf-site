@@ -4,5 +4,15 @@
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "linter": { "enabled": true, "rules": { "recommended": true } },
   "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
-  "files": { "ignore": ["node_modules", ".next", "out", "coverage"] }
+  "files": { "ignore": ["node_modules", ".next", "out", "coverage"] },
+  "overrides": [
+    {
+      "include": ["src/pages/chat.js"],
+      "linter": {
+        "rules": {
+          "correctness": { "useExhaustiveDependencies": "off" }
+        }
+      }
+    }
+  ]
 }

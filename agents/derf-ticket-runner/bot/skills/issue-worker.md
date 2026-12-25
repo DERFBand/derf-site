@@ -1,6 +1,6 @@
 ---
 name: derf-issue-worker
-description: Implement exactly one GitHub issue on DERFBand/derf-site, prove the change, and open one pull request. Use when a Grok Build cloud agent is launched for a single issue of this repository.
+description: Implement exactly one GitHub issue on DERFBand/derf-site, prove the change, open one pull request, and ship it (green CI, merge, deploy, close) in the same session via derf-project-pipeline. Use when a Grok Build cloud agent is launched for a single issue of this repository.
 ---
 
 # One issue, one pull request
@@ -14,7 +14,17 @@ Apply the engineering bar of these skills, and do not call the systems they were
 - X5 skills in https://github.com/distort86/cursor-skills (`crm-ticket-implementation`, `crm-ticket-shipping`, `crm-ticket-adversarial-review`, `crm-pre-push-gate`): one ticket, tests before broadening the change, senior elegant code, stop when the reviewable change exists.
 - AgVend `agv-dev-implement`: a change is done only when its check has been run, and the report says what changed and what proves it.
 
-Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker ticket, or call an X5 or AgVend API. This repository is GitHub. After PR + audit, shipping (merge, deploy, close) follows .cursor/skills/derf-project-pipeline/SKILL.md in the same session.
+Do not open a GitLab merge request, write to Mattermost, move a Jira or Tracker ticket, or call an X5 or AgVend API. This repository is GitHub. Opening the PR is **not** the end of the run.
+
+## Ship in the same session (required)
+
+After the PR exists and `DERF_PYTHON=python3.11 ./scripts/derf-audit/proof-product.sh --quick` passes locally:
+
+1. Run **derf-issue-audit** (or a focused self-check) until you would mark **AUDIT_PASS** for this diff.
+2. **`gh pr checks`** on the PR — wait until **every** required check is green (especially **Product linters** and **Backend tests**). If a check fails, fix on the same `issue-<number>` branch, push, and wait again. Do not hand off with red CI.
+3. Follow **`.cursor/skills/derf-project-pipeline/SKILL.md`**: merge into `DERFBand/derf-site` `main`, deploy prod (`deploy/derfband.sh`), confirm the issue is closed (`Fixes #<n>`).
+
+Stopping at the PR URL without green CI merge/deploy is a **failed run**, except when merge or deploy is blocked only by a secret or a physical action the user must perform — then say what blocked you in one sentence and still paste the PR URL.
 
 ## Branch and pull request
 
@@ -38,4 +48,11 @@ Follow **`docs/agent-git.md`**. Local agents: GitHub user **`derf`**, push **`up
 
 ## Report
 
-End the run with the pull request URL on its own line. If you cannot open one, end with `NO_PULL_REQUEST` and the reason in one sentence.
+End with, on separate lines:
+
+1. Pull request URL.
+2. Merge commit SHA on `main` (after merge), or `NOT_MERGED` and why.
+3. Deploy outcome (success / failed / skipped) per **derf-deploy-prod**.
+4. Issue closed yes/no.
+
+If you cannot open a PR, end with `NO_PULL_REQUEST` and the reason in one sentence (no merge/deploy expected).

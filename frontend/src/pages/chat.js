@@ -44,8 +44,7 @@ export default function Chat() {
         setHistoryFailed(false)
         setMessages(history)
       })
-      .catch((error) => {
-        console.error(error)
+      .catch(() => {
         if (!cancelled) setHistoryFailed(true)
       })
       .finally(() => {

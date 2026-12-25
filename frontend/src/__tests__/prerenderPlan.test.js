@@ -11,7 +11,7 @@ import {
   hubUrlPaths,
   planPrerenderPaths,
   snapshotExists,
-} from '../../scripts/prerender-plan.mjs'
+} from '../lib/prerenderPlan'
 
 describe('prerender-plan', () => {
   it('skips detail URLs on incremental runs when the catalog digest is unchanged', () => {

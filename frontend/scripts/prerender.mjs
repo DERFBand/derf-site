@@ -8,7 +8,7 @@ import {
   computeCatalogDigest,
   mirrorPath,
   planPrerenderPaths,
-} from './prerender-plan.mjs'
+} from '../src/lib/prerenderPlan.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const FRONTEND_ROOT = path.resolve(__dirname, '..')

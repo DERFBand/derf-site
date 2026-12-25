@@ -245,7 +245,8 @@ def test_deploy_script_can_refresh_prerender_snapshots():
 def test_deploy_script_warns_when_prerender_output_is_empty():
     script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
     assert "snapshot_count" in script
-    assert "no prerender HTML after a successful browser install" in script
+    assert "warn_empty_prerender_root" in script
+    assert "no prerender HTML yet" in script
     assert "verify-prod-seo.sh" in script
 
 

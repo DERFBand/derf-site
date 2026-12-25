@@ -12,7 +12,7 @@ PLAN = REPO_ROOT / "frontend" / "scripts" / "prerender-plan.mjs"
 
 def test_prerender_plan_module_loads() -> None:
     script = """
-import { hubUrlPaths, planPrerenderPaths } from './frontend/scripts/prerender-plan.mjs';
+import { hubUrlPaths, planPrerenderPaths } from './frontend/src/lib/prerenderPlan.js';
 const hubs = hubUrlPaths();
 const planned = planPrerenderPaths(['/ru','/ru/music/x'], {
   buildId: 'a',

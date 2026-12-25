@@ -16,12 +16,15 @@ export function useLocalizedCatalog({ staticLang, initialValue, fetchValue, init
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (skipClientCatalogFetch(staticLang, lang)) {
-      setValue(initialValue)
-      setLoading(false)
-      setFailed(Boolean(initiallyFailed))
-      return undefined
-    }
+    if (!skipClientCatalogFetch(staticLang, lang)) return undefined
+    setValue(initialValue)
+    setLoading(false)
+    setFailed(Boolean(initiallyFailed))
+    return undefined
+  }, [lang, staticLang, initiallyFailed, initialValue])
+
+  useEffect(() => {
+    if (skipClientCatalogFetch(staticLang, lang)) return undefined
     let cancelled = false
     setLoading(true)
     setFailed(false)

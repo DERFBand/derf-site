@@ -14,6 +14,7 @@
 # From the operator machine (SSH host "vps"):
 #   scp deploy/derfband.sh vps:/tmp/derfband.sh
 #   ssh vps 'sudo CONFIRM=1 bash /tmp/derfband.sh'
+# Only one deploy may run at a time (/run/lock/derfband-deploy.lock via flock).
 set -eEuo pipefail
 
 ROOT=/var/www/derf-site
@@ -21,6 +22,8 @@ API_URL=https://derfband.com
 NGINX_SITE=/etc/nginx/sites-available/derf-tls
 BUILD=/var/tmp/derf-build
 SNAP=/var/tmp/derf-snap
+LOCK_FILE=/run/lock/derfband-deploy.lock
+LOCK_FD=9
 MEMINFO=/proc/meminfo
 BUILD_RESERVE_KB=786432
 PHASE=idle
@@ -43,6 +46,27 @@ if [[ ! -d "${ROOT}/.git" || ! -f "${NGINX_SITE}" ]]; then
   echo "This script is for the derfband.com server (${ROOT})."
   exit 1
 fi
+
+release_deploy_lock() {
+  flock -u "${LOCK_FD}" 2>/dev/null || true
+  rm -f "${LOCK_FILE}"
+}
+
+acquire_deploy_lock() {
+  if ! command -v flock >/dev/null 2>&1; then
+    echo "flock(1) is required so only one deploy runs at a time."
+    exit 1
+  fi
+  mkdir -p "$(dirname "${LOCK_FILE}")"
+  eval "exec ${LOCK_FD}>\"${LOCK_FILE}\""
+  if ! flock -n "${LOCK_FD}"; then
+    local holder="unknown"
+    read -r holder <"${LOCK_FILE}" 2>/dev/null || true
+    echo "Another deploy is already running (lock ${LOCK_FILE}, pid ${holder})."
+    exit 1
+  fi
+  printf '%s\n' "$$" >&"${LOCK_FD}"
+}
 
 gitc() {
   git -C "${ROOT}" -c safe.directory="${ROOT}" "$@"
@@ -176,6 +200,7 @@ restore_runtime() {
 on_exit() {
   local rc=$?
   trap - EXIT INT TERM
+  release_deploy_lock
   if [[ "${rc}" -ne 0 && "${PHASE}" == "swapping" ]]; then
     restore_source || true
     restore_runtime || true
@@ -184,6 +209,8 @@ on_exit() {
 }
 trap on_exit EXIT
 trap 'exit 1' INT TERM
+
+acquire_deploy_lock
 
 write_api_url() {
   python3 - "$1" <<'PY'
@@ -242,6 +269,7 @@ rm -rf "${BUILD}"
 mkdir -p "${BUILD}"
 gitc archive origin/main \
   backend \
+  frontend/scripts \
   frontend/src \
   frontend/public \
   frontend/package.json \
@@ -354,6 +382,33 @@ if [[ "${ready}" -ne 1 ]]; then
   echo "Frontend did not answer on port 3000."
   exit 1
 fi
+
+PRERENDER_ROOT="${PRERENDER_ROOT:-/var/www/derf-prerender}"
+sync_prerender_snapshots() {
+  local script="${ROOT}/frontend/scripts/prerender.mjs"
+  [[ -f "${script}" ]] || return 0
+  if [[ "${SKIP_PRERENDER:-}" == "1" ]]; then
+    echo "Skipping prerender (SKIP_PRERENDER=1)."
+    return 0
+  fi
+  mkdir -p "${PRERENDER_ROOT}"
+  pushd "${ROOT}/frontend" >/dev/null
+  if ! npx playwright install chromium >/dev/null 2>&1; then
+    echo "Playwright browser install failed; skipping prerender."
+    popd >/dev/null
+    return 0
+  fi
+  if env PRERENDER_API_URL=http://127.0.0.1:8000 \
+    run_capped node scripts/prerender.mjs --out "${PRERENDER_ROOT}" --base http://127.0.0.1:3000; then
+    chown -R derf:derf "${PRERENDER_ROOT}"
+    echo "Prerender snapshots updated under ${PRERENDER_ROOT}."
+  else
+    echo "Prerender step failed; the live Next.js site is still serving."
+  fi
+  popd >/dev/null
+}
+sync_prerender_snapshots
+
 # The placeholder page is also HTTP 200, so the Next header is the real check.
 if ! curl -fsS -D - -o /dev/null --resolve derfband.com:8443:127.0.0.1 https://derfband.com:8443/ | grep -qi '^x-powered-by: Next.js'; then
   echo "https://derfband.com:8443/ is not the Next site."

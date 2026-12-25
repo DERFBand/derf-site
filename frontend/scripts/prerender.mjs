@@ -1,0 +1,142 @@
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { listPublicUrlPaths, pathToOutFile } from './catalog-urls.mjs'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const FRONTEND_ROOT = path.resolve(__dirname, '..')
+const DEFAULT_OUT = path.join(FRONTEND_ROOT, 'prerender')
+const DEFAULT_BASE = process.env.PRERENDER_BASE_URL || 'http://127.0.0.1:4173'
+const DEFAULT_PORT = Number(process.env.PRERENDER_PORT || 4173)
+const READY_ATTR = 'data-prerender-ready'
+const READY_TIMEOUT_MS = Number(process.env.PRERENDER_TIMEOUT_MS || 120000)
+
+function parseArgs(argv) {
+  const options = { out: DEFAULT_OUT, base: DEFAULT_BASE, serve: false }
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (arg === '--out') options.out = path.resolve(argv[++index])
+    else if (arg === '--base') options.base = argv[++index]
+    else if (arg === '--serve') options.serve = true
+  }
+  return options
+}
+
+function startNextServer(port) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      'npx',
+      ['next', 'start', '-H', '127.0.0.1', '-p', String(port)],
+      {
+        cwd: FRONTEND_ROOT,
+        stdio: 'inherit',
+        env: { ...process.env, NODE_ENV: 'production' },
+      },
+    )
+    child.on('error', reject)
+    setTimeout(() => resolve(child), 4000)
+  })
+}
+
+async function loadPlaywright() {
+  try {
+    const mod = await import('playwright')
+    return mod.chromium
+  } catch {
+    throw new Error('playwright is required. Run: npm install -D playwright && npx playwright install chromium')
+  }
+}
+
+function urlForPath(base, urlPath) {
+  const trimmed = urlPath === '/' ? '' : urlPath
+  return `${base.replace(/\/$/, '')}${trimmed || '/'}`
+}
+
+function mirrorPath(urlPath) {
+  if (urlPath === '/' || urlPath === '') return 'index.html'
+  const withoutSlash = urlPath.replace(/^\//, '').replace(/\/$/, '')
+  return path.join(withoutSlash, 'index.html')
+}
+
+async function prerenderUrl(browser, base, outDir, urlPath) {
+  const page = await browser.newPage()
+  try {
+    await page.goto(urlForPath(base, urlPath), { waitUntil: 'networkidle', timeout: READY_TIMEOUT_MS })
+    await page.waitForSelector(`html[${READY_ATTR}="true"]`, { timeout: READY_TIMEOUT_MS })
+    const html = await page.content()
+    const target = path.join(outDir, mirrorPath(urlPath))
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.writeFileSync(target, html)
+    console.log(`prerender ${urlPath} -> ${target}`)
+  } finally {
+    await page.close()
+  }
+}
+
+async function pathsFromApi(apiBase, pathname, toPath) {
+  if (!apiBase) return []
+  try {
+    const response = await fetch(`${apiBase.replace(/\/$/, '')}${pathname}`, {
+      headers: { Accept: 'application/json' },
+    })
+    if (!response.ok) return []
+    const rows = await response.json()
+    if (!Array.isArray(rows)) return []
+    return rows.map(toPath).filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+async function forumPathsFromApi(apiBase) {
+  return pathsFromApi(apiBase, '/api/v1/forum/threads', (thread) => `/forum/${thread.id}`)
+}
+
+async function showPathsFromApi(apiBase) {
+  return pathsFromApi(apiBase, '/api/v1/events?lang=en', (event) => {
+    const id = event?.id
+    if (id == null || !/^\d+$/.test(String(id))) return null
+    return `/shows/${id}`
+  })
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2))
+  const buildIdFile = path.join(FRONTEND_ROOT, '.next', 'BUILD_ID')
+  if (!fs.existsSync(buildIdFile)) {
+    throw new Error('Missing .next build. Run npm run build first.')
+  }
+  fs.mkdirSync(options.out, { recursive: true })
+
+  let server
+  let base = options.base
+  if (options.serve) {
+    server = await startNextServer(DEFAULT_PORT)
+    base = `http://127.0.0.1:${DEFAULT_PORT}`
+  }
+
+  const chromium = await loadPlaywright()
+  const browser = await chromium.launch({ headless: true })
+  const apiBase = process.env.PRERENDER_API_URL
+  const extraDetailPaths = [
+    ...(await showPathsFromApi(apiBase)),
+    ...(await forumPathsFromApi(apiBase)),
+  ]
+  const paths = listPublicUrlPaths(extraDetailPaths)
+  try {
+    for (const urlPath of paths) {
+      await prerenderUrl(browser, base, options.out, urlPath)
+    }
+  } finally {
+    await browser.close()
+    if (server) server.kill('SIGTERM')
+  }
+  console.log(`Prerendered ${paths.length} URLs into ${options.out}`)
+}
+
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})

@@ -13,6 +13,7 @@ import { forumAuthorBadgeKey, forumAuthorKind } from '../lib/forumAuthor'
 import { createThread, fetchThreads } from '../lib/forumApi'
 import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 
 export default function Forum() {
   const router = useRouter()
@@ -20,6 +21,7 @@ export default function Forum() {
   const { siteName } = useSiteSettings()
   const { user } = useAuth()
   const [threads, setThreads] = useState([])
+  const [threadsLoaded, setThreadsLoaded] = useState(false)
   const [title, setTitle] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -29,7 +31,10 @@ export default function Forum() {
     fetchThreads()
       .then((data) => setThreads(data))
       .catch((loadError) => console.error(loadError))
+      .finally(() => setThreadsLoaded(true))
   }, [])
+
+  usePrerenderReady(threadsLoaded)
 
   const submit = async (event) => {
     event.preventDefault()

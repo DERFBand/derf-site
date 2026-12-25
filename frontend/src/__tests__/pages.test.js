@@ -28,6 +28,7 @@ jest.mock('../lib/contentApi', () => ({
   fetchSongs: jest.fn(),
   fetchPressItems: jest.fn(),
   fetchEvents: jest.fn(),
+  fetchSiteLinks: jest.fn(),
 }))
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -43,6 +44,7 @@ import {
   fetchMediaList,
   fetchPressItems,
   fetchReleases,
+  fetchSiteLinks,
   fetchSongs,
 } from '../lib/contentApi'
 
@@ -50,6 +52,7 @@ describe('pages data loading', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     fetchSongs.mockResolvedValue([])
+    fetchSiteLinks.mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -539,7 +542,7 @@ describe('pages data loading', () => {
       featured_media: [],
     })
     fetchMediaList.mockResolvedValueOnce([])
-    fetchSongs.mockResolvedValueOnce([
+    fetchSongs.mockResolvedValue([
       {
         id: 3,
         slug: 'hideout',

@@ -22,7 +22,7 @@ The pages that exist in `frontend/src/pages/` are:
 * Gallery administration for a signed-in administrator (`/admin`)
 * Not found (custom `404` page)
 
-English and Russian come from `next-i18next`. Content is stored in the database and requested with the page locale.
+English and Russian come from `next-i18next`. Catalogue pages load content from the REST API in the browser after the static shell is shown. For search engines, Playwright writes full HTML snapshots to `/var/www/derf-prerender` during deploy; nginx can serve those files before proxying to Next.js (see `deploy/derf-tls-prerender.locations.conf`). Content is stored in the database and requested with the page locale.
 
 The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/chat/messages/{room}`, and `WS /api/v1/ws/{room}`). Login uses `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/me` through `AuthContext`.
 
@@ -38,7 +38,7 @@ Rendered concert short clips are published with the MCP tools in `docs/short-cli
 Browser
     ↓
 Nginx
-    ├─ /            → Next.js on 127.0.0.1:3000
+    ├─ /            → prerender HTML if present, else Next.js on 127.0.0.1:3000
     ├─ /api/        → FastAPI on 127.0.0.1:8000
     ├─ /api/v1/ws/  → FastAPI websocket (same process)
     ├─ /media       → Next.js gallery (default English locale)
@@ -91,7 +91,7 @@ Nginx for the site listens only on `127.0.0.1:8443`. Port 443 is the VPN entry a
 
 A reverse proxy in front of this tree serves the Next.js process, the picture files, and the uploaded media, and sends the API and the websocket to the backend:
 
-* `location /` proxies to Next.js on port 3000
+* `location /` serves prerender snapshots from `/var/www/derf-prerender` when the merged `deploy/derf-tls-prerender.locations.conf` is present, otherwise proxies to Next.js on port 3000
 * `location /api/` proxies to FastAPI on port 8000
 * `location /api/v1/ws/` proxies the websocket to FastAPI, with `Upgrade` and `Connection`
 * `location = /media` and `location = /media/` proxy to Next.js (English gallery; issue #25)
@@ -99,7 +99,7 @@ A reverse proxy in front of this tree serves the Next.js process, the picture fi
 * `location ^~ /assets/` serves pictures from `frontend/public` (gallery, press, song, and concert images)
 * `www.derfband.com` redirects to the matching `https://derfband.com` URL
 
-`deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, `deploy/derf-tls-ws.locations.conf`, and `deploy/derf-tls-www.server.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
+`deploy/derf-tls-media.locations.conf`, `deploy/derf-tls-assets.locations.conf`, `deploy/derf-tls-ws.locations.conf`, `deploy/derf-tls-www.server.conf`, `deploy/derf-tls-en-gb-redirect.conf`, and `deploy/derf-tls-prerender.locations.conf` are merge snippets for the live `derf-tls` file. `frontend/nginx.conf` mirrors them as a `listen 80` example. None of these snippets is applied by `deploy/derfband.sh`.
 
 Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234). The script is not inside the checkout it updates, so copy it to `/tmp` first:
 
@@ -110,7 +110,7 @@ ssh vps 'sudo CONFIRM=1 bash /tmp/derfband.sh'
 
 Push to GitHub `main` first. The script checks out that branch on the server and does not upload the local working tree. If the server is already on that commit, it exits without a restart.
 
-The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com` while the current site keeps serving, then fast-forwards the checkout and switches those two units to the new build. Frontend dependencies are installed with `npm ci` from `frontend/package-lock.json`. `frontend/node_modules` is not part of the repository. On startup the backend inserts seed rows that are not already in the database. The unit files under `systemd/` match the running services; the script does not copy them into `/etc/systemd`.
+The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com` while the current site keeps serving, then fast-forwards the checkout and switches those two units to the new build. When `frontend/scripts/prerender.mjs` is present it refreshes HTML snapshots under `/var/www/derf-prerender` (set `SKIP_PRERENDER=1` to skip). Only one deploy may run at a time (`flock` on `/run/lock/derfband-deploy.lock`); the lock file is removed on exit. Frontend dependencies are installed with `npm ci` from `frontend/package-lock.json`. `frontend/node_modules` is not part of the repository. On startup the backend inserts seed rows that are not already in the database. The unit files under `systemd/` match the running services; the script does not copy them into `/etc/systemd`.
 
 ---
 
@@ -129,7 +129,14 @@ npm ci
 NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
 ```
 
-The Next.js development server listens on port 3000 and calls the API at `NEXT_PUBLIC_API_URL`.
+Production-like build and optional prerender (needs Chromium via Playwright and a running API on port 8000):
+
+```bash
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm run build
+PRERENDER_API_URL=http://127.0.0.1:8000 npm run prerender -- --base http://127.0.0.1:3000 --out ./prerender
+```
+
+`prebuild` writes `public/robots.txt` and `public/sitemap.xml` from `backend/catalog/`. The Next.js development server listens on port 3000 and calls the API at `NEXT_PUBLIC_API_URL`.
 
 ---
 

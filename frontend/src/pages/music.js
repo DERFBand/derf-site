@@ -1,8 +1,6 @@
 import Link from 'next/link'
 import PageHead from '../components/PageHead'
 import { useTranslation } from 'next-i18next'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
-
 import CatalogStatus from '../components/CatalogStatus'
 import PlatformMark from '../components/PlatformMark'
 import ReleaseCover from '../components/ReleaseCover'
@@ -11,7 +9,7 @@ import SongPlayback from '../components/SongPlayback'
 import { canPlayOnSite, playsAudioOnSite } from '../lib/embedUrl'
 import { useSiteSettings } from '../context/SiteSettingsContext'
 import { fetchReleases, fetchSongs } from '../lib/contentApi'
-import { buildCatalogStaticResult, loadMusicCatalog } from '../lib/contentServer'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 import { formatSongLanguages } from '../lib/catalog'
 import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
@@ -28,20 +26,15 @@ async function fetchMusicCatalog(lang) {
   return { releases, songs }
 }
 
-export default function Music({
-  initialReleases = EMPTY_RELEASES,
-  initialSongs = EMPTY_SONGS,
-  catalogLang: staticLang = null,
-  catalogFailed = false,
-}) {
+export default function Music() {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const { value, loading, failed } = useLocalizedCatalog({
-    staticLang,
-    initialValue: { releases: initialReleases, songs: initialSongs },
+    staticLang: null,
+    initialValue: { releases: EMPTY_RELEASES, songs: EMPTY_SONGS },
     fetchValue: fetchMusicCatalog,
-    initiallyFailed: catalogFailed,
   })
+  usePrerenderReady(!loading)
   const releases = value?.releases || []
   const songs = value?.songs || []
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
@@ -181,20 +174,6 @@ export default function Music({
 }
 
 export async function getStaticProps({ locale }) {
-  const pageLocale = locale || DEFAULT_LOCALE
-  const lang = catalogLang(pageLocale)
-  const translations = await serverSideTranslations(pageLocale, ['common'])
-  try {
-    const { releases, songs } = await loadMusicCatalog(lang)
-    return buildCatalogStaticResult(translations, lang, {
-      initialReleases: releases,
-      initialSongs: songs,
-    })
-  } catch {
-    return buildCatalogStaticResult(translations, lang, {
-      initialReleases: [],
-      initialSongs: [],
-      catalogFailed: true,
-    }, true)
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

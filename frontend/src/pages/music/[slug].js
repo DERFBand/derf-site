@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
+import { useEffect, useState } from 'react'
 
 import PageHead from '../../components/PageHead'
 import SiteEmbed from '../../components/SiteEmbed'
@@ -15,14 +15,42 @@ import { buildSongMetaDescription } from '../../lib/pageMeta'
 import { buildPageTitle } from '../../lib/pageTitle'
 import { authorLabel } from '../../lib/songAuthors'
 import { isSongSlug, songHref } from '../../lib/songSlug'
+import { usePrerenderReady } from '../../lib/usePrerenderReady'
 import { useSiteSettings } from '../../context/SiteSettingsContext'
 
-function SongDetails({ song, failed }) {
+function SongDetails() {
   const router = useRouter()
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
   const locale = router.locale || DEFAULT_LOCALE
   const lang = catalogLang(locale)
+  const slug = router.query.slug
+  const [song, setSong] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [missing, setMissing] = useState(false)
+
+  useEffect(() => {
+    if (!router.isReady || !isSongSlug(slug)) return undefined
+    let cancelled = false
+    setMissing(false)
+    setFailed(false)
+    fetchSong(slug, lang)
+      .then((data) => {
+        if (!cancelled) setSong(data)
+      })
+      .catch((error) => {
+        if (cancelled) return
+        if (error?.response?.status === 404) {
+          setMissing(true)
+          return
+        }
+        setFailed(true)
+      })
+    return () => { cancelled = true }
+  }, [router.isReady, slug, lang])
+
+  usePrerenderReady(Boolean(router.isReady && (song || missing || failed)))
+
   const language = song
     ? formatSongLanguages(song.language, t, dateLocale(i18n.language || lang))
     : ''
@@ -54,7 +82,8 @@ function SongDetails({ song, failed }) {
         </Link>
 
         {failed ? <p className="mt-8 text-sm text-zinc-400">{t('status.failed')}</p> : null}
-        {!failed && !song ? <p className="mt-8 text-sm text-zinc-400">{t('music.missing')}</p> : null}
+        {missing ? <p className="mt-8 text-sm text-zinc-400">{t('music.missing')}</p> : null}
+        {!failed && !missing && !song ? <p className="mt-8 text-sm text-zinc-400">{t('status.loading')}</p> : null}
 
         {song ? (
           <article className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
@@ -110,28 +139,12 @@ function SongDetails({ song, failed }) {
 
 export default SongDetails
 
-export async function getServerSideProps({ params, locale }) {
-  const slug = params?.slug
-  if (!isSongSlug(slug)) {
-    return { notFound: true }
-  }
+export async function getStaticPaths() {
+  const { songSlugsFromCatalog, staticPathsForSlugs } = require('../../lib/catalogStaticPaths.server')
+  return staticPathsForSlugs(songSlugsFromCatalog())
+}
 
-  let song = null
-  let failed = false
-  try {
-    song = await fetchSong(slug, catalogLang(locale || DEFAULT_LOCALE))
-  } catch (error) {
-    if (error?.response?.status === 404) {
-      return { notFound: true }
-    }
-    failed = true
-  }
-
-  return {
-    props: {
-      song,
-      failed,
-      ...(await serverSideTranslations(locale || DEFAULT_LOCALE, ['common'])),
-    },
-  }
+export async function getStaticProps({ locale }) {
+  const { translationsOnlyStaticProps } = require('../../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

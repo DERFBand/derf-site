@@ -1,40 +1,39 @@
 import PageHead from '../components/PageHead'
 import { useTranslation } from 'next-i18next'
-import { useMemo } from 'react'
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
+import { useEffect, useMemo, useState } from 'react'
 
 import CatalogStatus from '../components/CatalogStatus'
 import EmptyUpcomingShows from '../components/EmptyUpcomingShows'
 import EventCard from '../components/EventCard'
 import JsonLd from '../components/JsonLd'
 import { useSiteSettings } from '../context/SiteSettingsContext'
-import { fetchEvents } from '../lib/contentApi'
-import { buildCatalogStaticResult, loadEvents } from '../lib/contentServer'
+import { fetchEvents, fetchSiteLinks } from '../lib/contentApi'
 import { catalogLang, DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
 import { pickFeaturedPastEvent } from '../lib/featuredPastShow'
-import { fetchSiteLinksOnServer } from '../lib/serverFetch'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 import { buildMusicEventsGraph } from '../lib/structuredData'
 import { isUpcomingShow } from '../lib/showTime'
 import { useLocalizedCatalog } from '../lib/useLocalizedCatalog'
 
 const EMPTY_EVENTS = []
 
-export default function Shows({
-  siteLinks = [],
-  initialEvents = EMPTY_EVENTS,
-  catalogLang: staticLang = null,
-  catalogFailed = false,
-}) {
+export default function Shows() {
   const { t, i18n } = useTranslation('common')
   const { siteName } = useSiteSettings()
+  const [siteLinks, setSiteLinks] = useState([])
   const { value: events, loading, failed } = useLocalizedCatalog({
-    staticLang,
-    initialValue: initialEvents,
+    staticLang: null,
+    initialValue: EMPTY_EVENTS,
     fetchValue: fetchEvents,
-    initiallyFailed: catalogFailed,
   })
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
+  useEffect(() => {
+    fetchSiteLinks(lang)
+      .then((links) => setSiteLinks(links || []))
+      .catch(() => setSiteLinks([]))
+  }, [lang])
+  usePrerenderReady(!loading)
 
   const { upcoming, past } = useMemo(() => {
     const now = new Date()
@@ -108,17 +107,6 @@ export default function Shows({
 }
 
 export async function getStaticProps({ locale }) {
-  const pageLocale = locale || DEFAULT_LOCALE
-  const lang = catalogLang(pageLocale)
-  const translations = await serverSideTranslations(pageLocale, ['common'])
-  try {
-    const [initialEvents, siteLinks] = await Promise.all([loadEvents(lang), fetchSiteLinksOnServer()])
-    return buildCatalogStaticResult(translations, lang, { initialEvents, siteLinks })
-  } catch {
-    return buildCatalogStaticResult(translations, lang, {
-      initialEvents: [],
-      siteLinks: [],
-      catalogFailed: true,
-    }, true)
-  }
+  const { translationsOnlyStaticProps } = require('../lib/catalogStaticPaths.server')
+  return translationsOnlyStaticProps(locale)
 }

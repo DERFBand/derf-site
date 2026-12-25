@@ -11,6 +11,7 @@ import { chatStatusKey } from '../lib/chatStatus'
 import { getStoredToken } from '../lib/api'
 import { DEFAULT_LOCALE, formatLocaleDate } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 
 function formatDate(value, locale) {
   return formatLocaleDate(value, locale, {
@@ -30,6 +31,7 @@ export default function Chat() {
   const [liveConnected, setLiveConnected] = useState(false)
   const [liveConnecting, setLiveConnecting] = useState(false)
   const [sending, setSending] = useState(false)
+  const [historyLoaded, setHistoryLoaded] = useState(false)
   const socketRef = useRef(null)
   const locale = i18n.language || DEFAULT_LOCALE
   const hasLiveToken = Boolean(user && getStoredToken())
@@ -47,6 +49,9 @@ export default function Chat() {
       .catch((error) => {
         console.error(error)
         if (!cancelled) setHistoryFailed(true)
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoaded(true)
       })
 
     const connect = () => {
@@ -103,6 +108,8 @@ export default function Chat() {
   }, [user])
 
   const statusKey = chatStatusKey({ historyFailed, liveConnected, liveConnecting, hasLiveToken })
+
+  usePrerenderReady(historyLoaded)
 
   const submit = async (event) => {
     event.preventDefault()

@@ -10,6 +10,7 @@ import { api } from '../lib/api'
 import { externalCounterIds } from '../lib/analytics'
 import { DEFAULT_LOCALE } from '../lib/locale'
 import { buildPageTitle } from '../lib/pageTitle'
+import { usePrerenderReady } from '../lib/usePrerenderReady'
 
 function Metric({ label, value }) {
   return (
@@ -67,6 +68,8 @@ export default function Stats() {
       cancelled = true
     }
   }, [isAdmin])
+
+  usePrerenderReady(!authLoading)
 
   return (
     <>

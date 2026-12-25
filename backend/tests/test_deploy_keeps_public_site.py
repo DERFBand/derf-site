@@ -46,6 +46,8 @@ def _seed_tree(root: Path) -> None:
     (frontend / "next-i18next.config.js").write_text("module.exports = { i18n: { defaultLocale: 'en', locales: ['en'] } }\n")
     (frontend / "postcss.config.js").write_text("module.exports = {}\n")
     (frontend / "tailwind.config.js").write_text("module.exports = {}\n")
+    (frontend / "scripts").mkdir()
+    (frontend / "scripts" / ".gitkeep").write_text("")
     (frontend / ".next").mkdir()
     (frontend / ".next" / "BUILD_ID").write_text("live-build\n")
     (frontend / ".next" / "build-manifest.json").write_text("{}\n")
@@ -203,6 +205,10 @@ def _install_mocks(tmp_path: Path) -> Path:
         mock_bin / "df",
         "#!/bin/bash\necho 'Filesystem 1024-blocks Used Available Capacity Mounted'\necho '/dev/disk 10000000 1 9000000 1% /'\n",
     )
+    _write_executable(
+        mock_bin / "flock",
+        "#!/bin/bash\nwhile [[ $# -gt 0 ]]; do\n  case \"$1\" in\n    -n|-u) shift ;;\n    *) shift ;;\n  esac\ndone\nexit 0\n",
+    )
     return mock_bin
 
 
@@ -217,12 +223,16 @@ def _script_for_sandbox(tmp_path: Path, server: Path) -> Path:
         "}\n",
     )
     meminfo = tmp_path / "meminfo"
+    lock_file = tmp_path / "derfband-deploy.lock"
+    prerender_root = tmp_path / "derf-prerender"
     text = SCRIPT.read_text()
     replacements = {
         "ROOT=/var/www/derf-site": f"ROOT={server}",
         "NGINX_SITE=/etc/nginx/sites-available/derf-tls": f"NGINX_SITE={nginx}",
         "BUILD=/var/tmp/derf-build": f"BUILD={build}",
         "SNAP=/var/tmp/derf-snap": f"SNAP={snap}",
+        "LOCK_FILE=/run/lock/derfband-deploy.lock": f"LOCK_FILE={lock_file}",
+        'PRERENDER_ROOT="${PRERENDER_ROOT:-/var/www/derf-prerender}"': f"PRERENDER_ROOT={prerender_root}",
         "cd /var/www/derf-site/backend": f"cd {server}/backend",
     }
     for old, new in replacements.items():

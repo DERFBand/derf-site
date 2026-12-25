@@ -210,6 +210,22 @@ def test_tls_assets_snippet_matches_nginx_assets_location():
     )
 
 
+def test_deploy_script_serializes_deploys_with_a_file_lock():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "flock" in script
+    assert "derfband-deploy.lock" in script
+    assert "release_deploy_lock" in script
+    assert "acquire_deploy_lock" in script
+
+
+def test_deploy_script_can_refresh_prerender_snapshots():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "frontend/scripts" in script
+    assert "sync_prerender_snapshots" in script
+    assert "/var/www/derf-prerender" in script
+    assert "SKIP_PRERENDER" in script
+
+
 def test_deploy_script_requires_nginx_to_redirect_www():
     script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
     assert "https://www.derfband.com:8443/ru" in script
@@ -238,7 +254,8 @@ def test_root_readme_lists_every_page_and_the_next_proxy_layout():
     for needle in collect_documented_page_needles():
         assert needle in readme, needle
 
-    assert "location /` proxies to Next.js on port 3000" in readme
+    assert "derf-tls-prerender.locations.conf" in readme
+    assert "/var/www/derf-prerender" in readme
     assert "location /api/` proxies to FastAPI on port 8000" in readme
     assert "location /api/v1/ws/` proxies the websocket to FastAPI" in readme
     assert "location = /media`" in readme

@@ -271,13 +271,13 @@ export default function Home({
 }
 
 export async function getStaticProps({ locale }) {
-  const { buildCatalogPageProps } = require('../lib/catalogStaticPaths.server')
+  const { buildCatalogPageProps } = await import('../lib/catalogStaticPaths.server')
   const {
     loadFeaturedMedia,
     loadHomeContent,
     loadSiteLinks,
     loadSongs,
-  } = require('../lib/contentServer')
+  } = await import('../lib/contentServer')
   return buildCatalogPageProps(
     locale,
     async (lang) => {

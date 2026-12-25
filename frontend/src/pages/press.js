@@ -70,8 +70,8 @@ export default function Press({
 }
 
 export async function getStaticProps({ locale }) {
-  const { buildCatalogPageProps } = require('../lib/catalogStaticPaths.server')
-  const { loadPressItems } = require('../lib/contentServer')
+  const { buildCatalogPageProps } = await import('../lib/catalogStaticPaths.server')
+  const { loadPressItems } = await import('../lib/contentServer')
   return buildCatalogPageProps(
     locale,
     async (lang) => ({ initialPressItems: await loadPressItems(lang) }),

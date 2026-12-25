@@ -180,8 +180,8 @@ export default function Music({
 }
 
 export async function getStaticProps({ locale }) {
-  const { buildCatalogPageProps } = require('../lib/catalogStaticPaths.server')
-  const { loadMusicCatalog } = require('../lib/contentServer')
+  const { buildCatalogPageProps } = await import('../lib/catalogStaticPaths.server')
+  const { loadMusicCatalog } = await import('../lib/contentServer')
   return buildCatalogPageProps(
     locale,
     async (lang) => {

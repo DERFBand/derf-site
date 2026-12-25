@@ -9,15 +9,49 @@ NGINX_SITE="${NGINX_SITE:-/etc/nginx/sites-available/derf-tls}"
 
 fail=0
 
+upcoming_event_title() {
+  curl -sf "${API}/api/v1/events?lang=en" | python3 -c "
+import json, sys
+from datetime import datetime, timezone
+
+rows = json.load(sys.stdin)
+now = datetime.now(timezone.utc)
+
+def parse_start(value: str) -> datetime:
+    text = value.replace('Z', '+00:00')
+    dt = datetime.fromisoformat(text)
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+upcoming = [
+    row for row in rows
+    if not row.get('is_cancelled') and parse_start(row['start_at']) > now
+]
+upcoming.sort(key=lambda row: row['start_at'])
+if not upcoming:
+    print('')
+    sys.exit(0)
+print(upcoming[0].get('title') or '')
+"
+}
+
 check_prerender_files() {
   if [[ ! -d "${PRERENDER_ROOT}" ]]; then
     echo "skip prerender on disk: ${PRERENDER_ROOT} is not a directory (set PRERENDER_ROOT or run on the VPS)"
     return 0
   fi
-  local rel
+  local rel needle
+  needle="$(upcoming_event_title)"
   for rel in index.html ru/index.html; do
     if [[ -f "${PRERENDER_ROOT}/${rel}" ]]; then
       echo "ok prerender ${rel}"
+      if [[ -n "${needle}" ]] && ! grep -Fq "${needle}" "${PRERENDER_ROOT}/${rel}"; then
+        echo "MISMATCH prerender ${rel}: missing upcoming event title"
+        fail=1
+      elif [[ -n "${needle}" ]]; then
+        echo "ok prerender ${rel} contains upcoming event title"
+      fi
     else
       echo "MISSING prerender ${PRERENDER_ROOT}/${rel}"
       fail=1
@@ -47,30 +81,7 @@ check_public_html() {
   fi
   echo "ok homepage has data-prerender-ready"
   local needle
-  needle="$(curl -sf "${API}/api/v1/events?lang=en" | python3 -c "
-import json, sys
-from datetime import datetime, timezone
-
-rows = json.load(sys.stdin)
-now = datetime.now(timezone.utc)
-
-def parse_start(value: str) -> datetime:
-    text = value.replace('Z', '+00:00')
-    dt = datetime.fromisoformat(text)
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
-
-upcoming = [
-    row for row in rows
-    if not row.get('is_cancelled') and parse_start(row['start_at']) > now
-]
-upcoming.sort(key=lambda row: row['start_at'])
-if not upcoming:
-    print('')
-    sys.exit(0)
-print(upcoming[0].get('title') or '')
-")"
+  needle="$(upcoming_event_title)"
   if [[ -z "${needle}" ]]; then
     echo "skip public HTML event title: no upcoming events from API"
     return 0

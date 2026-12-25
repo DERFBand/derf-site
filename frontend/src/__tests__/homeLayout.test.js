@@ -331,7 +331,6 @@ describe('homepage layout', () => {
     const jsonLd = container.querySelector('script[type="application/ld+json"]')
     const payload = JSON.parse(jsonLd.textContent)
     expect(payload.sameAs).toEqual(['https://vk.com/derfmusic', 'https://band.link/UXd3W'])
-    const payload = JSON.parse(container.querySelector('script[type="application/ld+json"]').textContent)
     expect(payload['@type']).toBe('MusicGroup')
     expect(payload.name).toBe('D.E.R.F.')
     expect(payload.alternateName).toBe('DERF')

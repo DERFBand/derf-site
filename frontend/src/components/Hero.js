@@ -19,37 +19,21 @@ function formatEventDate(value, locale) {
   })
 }
 
-function HeroShowCard({ event, locale, t, compact = false }) {
+/** Nearest upcoming gigs in the hero (not the full shows list). */
+export const HERO_UPCOMING_LIMIT = 2
+
+export function heroUpcomingEvents(upcomingEvents, nextEvent, limit = HERO_UPCOMING_LIMIT) {
+  const fromApi = (upcomingEvents || []).filter((event) => event?.id)
+  if (fromApi.length) return fromApi.slice(0, limit)
+  if (nextEvent?.id) return [nextEvent]
+  return []
+}
+
+function HeroShowCard({ event, locale, t, eyebrowKey }) {
   const showPlace = [event?.venue, event?.city].filter(Boolean).join(' · ')
   const showDate = event?.start_at ? formatEventDate(event.start_at, locale) : ''
   const showHref = event?.id ? `/shows/${event.id}` : null
   if (!showHref) return null
-
-  if (compact) {
-    return (
-      <article
-        className="rounded-3xl border border-white/10 bg-black/45 p-5 backdrop-blur-xl"
-        data-prerender-upcoming="true"
-      >
-        <div className="text-xs text-zinc-500">{t('sections.alsoUpcoming')}</div>
-        <Link href={showHref} className="mt-3 block">
-          <h2 className="text-xl font-semibold text-white">{event.title}</h2>
-        </Link>
-        <div className="mt-2 space-y-1 text-sm leading-6 text-zinc-400">
-          {showPlace ? <p>{showPlace}</p> : null}
-          {showDate ? <p>{showDate}</p> : null}
-        </div>
-        <div className="mt-4">
-          <Link
-            href={showHref}
-            className="inline-flex rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-zinc-100"
-          >
-            {t('actions.showDetails')}
-          </Link>
-        </div>
-      </article>
-    )
-  }
 
   return (
     <article
@@ -60,7 +44,7 @@ function HeroShowCard({ event, locale, t, compact = false }) {
         <ShowImage src={event.image_url} alt={event.title || t('sections.nextShow')} layout="square" />
       ) : null}
       <div className="p-5">
-        <div className="text-xs text-zinc-500">{t('sections.nextShow')}</div>
+        <div className="text-xs text-zinc-500">{t(eyebrowKey)}</div>
         <Link href={showHref} className="mt-3 block">
           <h2 className="text-2xl font-semibold text-white">{event.title}</h2>
         </Link>
@@ -116,7 +100,7 @@ function HeroNextShowLoading({ t }) {
 export default function Hero({
   latestRelease,
   nextEvent,
-  alsoUpcoming = [],
+  upcomingEvents = [],
   siteLinks = [],
   backgroundImage = HERO_PHOTO_URL,
   cardImage = HERO_CARD_PHOTO_URL,
@@ -130,9 +114,8 @@ export default function Hero({
     ? formatReleaseDate(latestRelease.release_date, locale)
     : ''
   const streamingUrl = latestRelease?.external_url || null
-  const showHref = nextEvent?.id ? `/shows/${nextEvent.id}` : null
-  const moreShows = (alsoUpcoming || []).filter((event) => event?.id)
-  const heroCardCount = (releaseTitle ? 1 : 0) + (showHref ? 1 : 0) + (!releaseTitle && showHref ? moreShows.length : 0)
+  const heroEvents = heroUpcomingEvents(upcomingEvents, nextEvent)
+  const heroCardCount = (releaseTitle ? 1 : 0) + (nextEventLoading ? 1 : heroEvents.length)
   const heroGridCols = heroCardCount > 1 ? 'md:grid-cols-2' : 'md:grid-cols-1'
   const photoUrl = backgroundImage || HERO_PHOTO_URL
   const cardUrl = cardImage || HERO_CARD_PHOTO_URL
@@ -182,39 +165,21 @@ export default function Hero({
               </article>
             ) : null}
 
-            {showHref ? (
-              <div className="space-y-4">
-                <HeroShowCard event={nextEvent} locale={locale} t={t} />
-                {releaseTitle && moreShows.length ? (
-                  <div className="rounded-3xl border border-white/10 bg-black/40 p-4 backdrop-blur-xl">
-                    <div className="text-xs text-zinc-500">{t('sections.alsoUpcoming')}</div>
-                    <ul className="mt-3 space-y-2">
-                      {moreShows.map((event) => (
-                        <li key={event.id}>
-                          <Link
-                            href={`/shows/${event.id}`}
-                            className="group block rounded-2xl border border-white/8 bg-black/25 px-3 py-2 transition hover:border-red-500/25"
-                          >
-                            <div className="text-sm font-semibold text-white group-hover:text-red-200">{event.title}</div>
-                            {event.start_at ? (
-                              <div className="mt-0.5 text-xs text-zinc-400">{formatEventDate(event.start_at, locale)}</div>
-                            ) : null}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </div>
-            ) : nextEventLoading ? (
-              <HeroNextShowLoading t={t} />
-            ) : (
-              <EmptyUpcomingShows siteLinks={siteLinks} compact headingTag="h2" />
-            )}
+            {nextEventLoading ? <HeroNextShowLoading t={t} /> : null}
 
-            {!releaseTitle && showHref
-              ? moreShows.map((event) => (
-                  <HeroShowCard key={event.id} event={event} locale={locale} t={t} compact />
+            {!nextEventLoading && heroEvents.length === 0 ? (
+              <EmptyUpcomingShows siteLinks={siteLinks} compact headingTag="h2" />
+            ) : null}
+
+            {!nextEventLoading
+              ? heroEvents.map((event, index) => (
+                  <HeroShowCard
+                    key={event.id}
+                    event={event}
+                    locale={locale}
+                    t={t}
+                    eyebrowKey={index === 0 ? 'sections.nextShow' : 'sections.upcomingShows'}
+                  />
                 ))
               : null}
           </div>

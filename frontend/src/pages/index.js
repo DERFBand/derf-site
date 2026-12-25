@@ -78,7 +78,7 @@ export default function Home() {
 
   const latestRelease = home?.latest_release || null
   const nextShow = home?.next_event || null
-  const alsoUpcoming = (home?.upcoming_events || []).slice(1, 3)
+  const upcomingHeroEvents = (home?.upcoming_events || []).slice(0, 2)
   const heroBackground = HERO_PHOTO_URL
 
   const locale = i18n.language || lang
@@ -102,7 +102,7 @@ export default function Home() {
       <Hero
         latestRelease={latestRelease}
         nextEvent={nextShow}
-        alsoUpcoming={alsoUpcoming}
+        upcomingEvents={upcomingHeroEvents}
         siteLinks={siteLinks}
         backgroundImage={heroBackground}
         onListen={startListenOnSite}

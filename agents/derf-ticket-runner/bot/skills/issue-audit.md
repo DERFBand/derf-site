@@ -2,9 +2,11 @@
 name: derf-issue-audit
 description: >-
   Adversarial audit of a DERFBand/derf-site change in cycles to Double-CLEAN,
-  using the full A–L angle catalog (X5-style completeness, derf-site techniques).
-  Use before merge, after the worker opens a PR, or when asked «прогони аудит»,
-  «derf-issue-audit», «проверь PR».
+  using the full A–P + M,N,O,Q,R angle catalog (X5-style completeness, derf-site
+  techniques). Use before merge, after the worker opens a PR, or when asked
+  «прогони аудит», «derf-issue-audit», «проверь PR». When the diff touches
+  concert promo or VK copy, read `brand/promo/` (e.g. `december-2026-reminders.md`,
+  `assets/*-caption.txt`).
 ---
 
 # Audit a derf-site change
@@ -13,7 +15,7 @@ description: >-
 
 Review like a hostile staff engineer: **Prosecutor → Advocate → Judge** per angle (orchestrator verifies every sustained claim in code). Report in Russian.
 
-Inherits cycle discipline from adversarial change audit: hypothesis → verify → fix → re-prove → **Double-CLEAN** (two consecutive full passes, 0 new sustained, after all angle groups A–L unlocked). **Min fix:** smallest diff per sustained finding.
+Inherits cycle discipline from adversarial change audit: hypothesis → verify → fix → re-prove → **Double-CLEAN** (two consecutive full passes, 0 new sustained, after base groups A–L and applicable conditional groups S–W unlock). **Min fix:** smallest diff per sustained finding.
 
 Does **not** call Jira, Mattermost, GitLab MR, or corporate CoPilot. GitHub + local CI only.
 
@@ -24,6 +26,10 @@ Does **not** call Jira, Mattermost, GitLab MR, or corporate CoPilot. GitHub + lo
 - PRs to `DERFBand/derf-site` `main`.
 
 Read `.cursor/skills/derf-issue-learn/lessons.md` before round 1.
+
+When the change includes `brand/promo/` captions, schedules, or outreach drafts, read `.cursor/skills/derf-promo-vk/SKILL.md` and the matching files there; check lessons on VK promo approval (**«согласовано»**) and publish-date versus concert-date.
+
+When the diff touches `tools/upload_short/`, `brand/short-clips/`, or `.cursor/skills/derf-short-publish/`, read that skill and apply shorts lessons (owner approval, wave guards, `rejected-clips.jsonl`).
 
 Read `.cursor/skills/derf-project-pipeline/SKILL.md` before exit: **agent merges and deploys** in-session — no manual handoff, no «watch» for the user.
 

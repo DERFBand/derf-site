@@ -41,6 +41,6 @@ Contact: Maria Nazarova / Мария Назарова
 * Instagram: https://www.instagram.com/derf.band/
 * MusicBrainz: https://musicbrainz.org/artist/2eb66e08-5199-4f3b-9508-82dff8564ea9
 * Discogs: https://www.discogs.com/artist/18723837-D-E-R-F
-* Wikidata: https://www.wikidata.org/wiki/Q142843594
+* Wikidata: https://www.wikidata.org/wiki/Q142843594 (listing id only; the Q-item was removed on Wikidata — do not recreate via automation without an owner notability plan; see the SEO identity skill in the agent skills map).
 
 Rutube, OK, Facebook, and Bandcamp do not have a public URL in this pack. Later tickets open those accounts.

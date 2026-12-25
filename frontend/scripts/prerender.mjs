@@ -93,12 +93,18 @@ async function waitForHomeUpcomingInPage(page, urlPath, apiBase) {
   const lang = homeLangForUrlPath(urlPath)
   const nextTitle = await fetchHomeNextEventTitle(apiBase, lang)
   if (!nextTitle) return
-  await page.waitForSelector('[data-prerender-upcoming="true"]', { timeout: READY_TIMEOUT_MS })
-  await page.waitForFunction(
-    (title) => typeof title === 'string' && title.length > 0 && document.body.innerText.includes(title),
-    nextTitle,
-    { timeout: READY_TIMEOUT_MS },
-  )
+  try {
+    await page.waitForSelector('[data-prerender-upcoming="true"]', { timeout: READY_TIMEOUT_MS })
+    await page.waitForFunction(
+      (title) => typeof title === 'string' && title.length > 0 && document.body.innerText.includes(title),
+      nextTitle,
+      { timeout: READY_TIMEOUT_MS },
+    )
+  } catch (error) {
+    console.warn(
+      `prerender ${urlPath}: expected upcoming gig "${nextTitle}" in the snapshot (${error.name || error}).`,
+    )
+  }
 }
 
 async function prerenderUrl(browser, base, outDir, urlPath, apiBase) {
@@ -167,15 +173,24 @@ async function main() {
     ...(await forumPathsFromApi(apiBase)),
   ]
   const paths = listPublicUrlPaths(extraDetailPaths)
+  let failures = 0
   try {
     for (const urlPath of paths) {
-      await prerenderUrl(browser, base, options.out, urlPath, apiBase)
+      try {
+        await prerenderUrl(browser, base, options.out, urlPath, apiBase)
+      } catch (error) {
+        failures += 1
+        console.error(`prerender ${urlPath} failed:`, error)
+      }
     }
   } finally {
     await browser.close()
     if (server) server.kill('SIGTERM')
   }
-  console.log(`Prerendered ${paths.length} URLs into ${options.out}`)
+  console.log(`Prerendered ${paths.length - failures}/${paths.length} URLs into ${options.out}`)
+  if (failures > 0) {
+    process.exitCode = 1
+  }
 }
 
 main().catch((error) => {

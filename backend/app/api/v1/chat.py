@@ -3,9 +3,6 @@ from __future__ import annotations
 import contextlib
 from typing import Annotated
 
-from app.core.security import get_current_user, get_user_from_token
-from app.db.session import AsyncSessionLocal
-from app.models import ChatMessage, User
 from fastapi import (
     APIRouter,
     Depends,
@@ -16,6 +13,10 @@ from fastapi import (
     status,
 )
 from sqlmodel import select
+
+from app.core.security import get_current_user, get_user_from_token
+from app.db.session import AsyncSessionLocal
+from app.models import ChatMessage, User
 
 router = APIRouter()
 

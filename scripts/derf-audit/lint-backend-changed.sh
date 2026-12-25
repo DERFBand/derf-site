@@ -36,6 +36,7 @@ if [[ ${#MYPY_TARGETS[@]} -gt 0 ]]; then
 fi
 
 derf_step "Pylint (fail-under 9.0, app/ only)"
+export PYTHONPATH="${DERF_ROOT}/backend${PYTHONPATH:+:${PYTHONPATH}}"
 for f in "${PY_FILES[@]}"; do
   rel="${f#backend/}"
   case "${rel}" in

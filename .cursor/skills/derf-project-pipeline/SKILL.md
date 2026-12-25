@@ -28,6 +28,8 @@ Background `agents/derf-ticket-runner` (launchd) may also walk the issue queue; 
 - **Do not** end with «awaiting-merge», «смержите PR», «задеплойте с VPS», or «запустите watch».
 - **Do** merge and deploy in-session when credentials and network allow; report PR URL, merge SHA, and deploy outcome.
 - If `gh pr merge` or deploy fails, fix or retry (conflicts, CI, permissions) — still **do not** default to «сделайте сами» unless the user must supply a secret or physical action only they can do.
+- After `git push` to the PR branch, run `gh pr checks <number> --repo DERFBand/derf-site --watch` (or poll) until checks finish. A push with no new workflow run within a few minutes: empty commit or close/reopen the PR, then watch again.
+- **Product linters** must be green before merge. If pylint cannot import `fastapi` in CI, ensure `scripts/derf-audit/_venv.sh` installs `backend/requirements.txt` into the lint venv on every run (not only on first create).
 
 ## Related skills
 

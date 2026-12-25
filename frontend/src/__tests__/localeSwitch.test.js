@@ -46,6 +46,6 @@ describe('locale switch chrome', () => {
     const notFound = readFrontend('src/pages/404.js')
     expect(notFound).toContain("useTranslation('common')")
     expect(notFound).toContain("t('pages.notFound')")
-    expect(notFound).toContain('serverSideTranslations')
+    expect(notFound).toContain('translationsOnlyStaticProps')
   })
 })

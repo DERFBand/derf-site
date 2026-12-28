@@ -1346,7 +1346,15 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
 
     jam_oct_2024 = _event_starting(english, "2024-10-27T19:00:00")
-    assert jam_oct_2024["image_url"] == "/assets/gallery/videos/vk-456239075.jpg"
+    assert (
+        jam_oct_2024["image_url"]
+        == "/assets/gallery/photos/jamfest-money-honey-2024-10-27.jpg"
+    )
+    jam_dec_2024 = _event_starting(english, "2024-12-15T19:30:00")
+    assert (
+        jam_dec_2024["image_url"]
+        == "/assets/gallery/photos/jamfest-money-honey-2024-12-15.jpg"
+    )
 
     fish = _event_starting(english, "2024-11-17T19:00:00")
     fish_ru = _event_starting(russian, "2024-11-17T19:00:00")
@@ -1385,7 +1393,11 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert money_august["image_url"] == "/assets/gallery/photos/457239309.jpg"
 
     umlaut_fest = _event_starting(english, "2025-10-01T18:00:00")
-    assert umlaut_fest["image_url"] == "/assets/gallery/videos/vk-456239128.jpg"
+    assert (
+        umlaut_fest["image_url"]
+        == "/assets/gallery/photos/underground-metal-fest-iii-2025-10-01.jpg"
+    )
+    assert umlaut_fest["source_url"] == "https://vk.com/event232590624"
     jam_oct_2025 = _event_starting(english, "2025-10-26T20:20:00")
     assert jam_oct_2025["image_url"] == "/assets/gallery/photos/457239447.jpg"
 

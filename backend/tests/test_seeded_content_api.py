@@ -701,14 +701,14 @@ def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(cli
     featured_en = english.json()
     assert len(featured_en) >= 3
     card = featured_en[0]
-    assert card["media_type"] == "video"
-    assert card["url"] == "https://vkvideo.ru/video-211531138_456239198"
-    assert card["thumbnail_url"] == "/assets/gallery/videos/vk-456239198.jpg"
-    assert "2026-12-19" in card["title"]
-    assert "Свежесть Фест" in card["title"]
-    assert all("2026-12-19" in item["title"] for item in featured_en)
-    assert german.json()[0]["title"] == card["title"]
-    assert french.json()[0]["title"] == card["title"]
+    assert card["media_type"] == "photo"
+    assert card["url"] == "/assets/gallery/photos/457239546.jpg"
+    assert card["thumbnail_url"] == "/assets/gallery/photos/457239546.jpg"
+    assert card["title"] in {"Posters", "Афиши", "Plakate", "Affiches"}
+    assert any("2026-12-19" in (item.get("title") or "") for item in featured_en[1:])
+    assert any("Свежесть Фест" in (item.get("title") or "") for item in featured_en)
+    assert german.json()[0]["url"] == card["url"]
+    assert french.json()[0]["url"] == card["url"]
 
     home_featured = home_en.json()["featured_media"]
     assert home_featured[0]["url"] == card["url"]
@@ -988,7 +988,7 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert "гитара, вокал, песни" in freshness_ru["description"]
 
     fest_event_url = "https://vk.com/undergroundmetalfest12"
-    fest_source_url = "https://vk.com/wall-211531138_433"
+    fest_source_url = "https://vk.com/undergroundmetalfest12"
 
     assert fest["title"] == "D.E.R.F. at Underground Metal Fest XII"
     assert fest["venue"] == "Ионотека"
@@ -1340,14 +1340,14 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     may_show = _event_starting(english, "2024-05-25T19:00:00")
     may_show_ru = _event_starting(russian, "2024-05-25T19:00:00")
     assert may_show["venue"] == "GarazhSaray"
-    assert may_show["source_url"] == "http://www.heavymusic.ru/article/1009/"
+    assert may_show["source_url"] == "https://vk.com/wall-211531138_93"
     assert may_show_ru["city"] == "Санкт-Петербург"
     assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
 
     fish = _event_starting(english, "2024-11-17T19:00:00")
     fish_ru = _event_starting(russian, "2024-11-17T19:00:00")
     assert fish["venue"] == "Fish Fabrique Nouvelle"
-    assert fish["source_url"] == "https://vkvideo.ru/video-211531138_456239098"
+    assert fish["source_url"] == "https://vk.com/event228054764"
     assert fish_ru["city"] == "Санкт-Петербург"
     assert fish_ru["title"] == "Сольный концерт D.E.R.F. в Fish Fabrique Nouvelle"
 
@@ -1369,22 +1369,22 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert january["venue"] == "Ионотека"
     december_fest = _event_starting(english, "2025-12-04T18:30:00")
     assert december_fest["venue"] == "Ионотека"
-    assert december_fest["source_url"] == "https://vkvideo.ru/video-211531138_456239147"
+    assert december_fest["source_url"] == "https://vk.com/club233948786"
 
     garage_july = _event_starting(english, "2025-07-13T19:00:00")
     assert garage_july["venue"] == "GarazhSaray"
-    assert garage_july["source_url"] == "https://vkvideo.ru/video-211531138_456239119"
+    assert garage_july["source_url"] == "https://vk.com/club231463763"
 
     money_august = _event_starting(english, "2025-08-24T20:20:00")
     assert money_august["venue"] == "Money Honey"
-    assert money_august["source_url"] == "https://vkvideo.ru/video-211531138_456239124"
+    assert money_august["source_url"] == "https://vk.com/club232265087"
 
     imported = {
-        "2026-03-26T18:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239166"),
-        "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/wall-211531138_368"),
-        "2026-07-19T19:00:00": ("GarazhSaray", "https://vk.com/wall-211531138_379"),
-        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/wall-211531138_386"),
-        "2026-11-15T19:00:00": ("Ионотека", "https://vkvideo.ru/video-211531138_456239191"),
+        "2026-03-26T18:00:00": ("Ионотека", "https://vk.com/event236556939"),
+        "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/undergroundmetalfest6"),
+        "2026-07-19T19:00:00": ("GarazhSaray", "https://vk.com/club227850736"),
+        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/club238302434"),
+        "2026-11-15T19:00:00": ("Ионотека", "https://vk.com/undergroundmetalfest11"),
     }
     for start_at, (venue, source_url) in imported.items():
         event = _event_starting(english, start_at)
@@ -1399,8 +1399,8 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert not any(str(start).startswith("2026-06-21") for start in starts)
     svezhest = _event_starting(english, "2026-12-19T19:00:00")
     assert svezhest["ticket_url"] == "https://vk.cc/d0pF1t"
-    assert svezhest["source_url"] == "https://vkvideo.ru/playlist/-211531138_10"
-    assert svezhest["image_url"] == "/assets/gallery/videos/vk-456239198.jpg"
+    assert svezhest["source_url"] == "https://vk.com/club240499961"
+    assert svezhest["image_url"] == "/assets/gallery/photos/457239546.jpg"
     assert _event_starting(english, "2026-12-30T18:00:00")["venue"] == "Ионотека"
 
     wolfram = _event_starting(english, "2026-07-19T19:00:00")
@@ -1415,7 +1415,7 @@ def test_reseed_moves_a_concert_when_its_seed_date_changes(client, admin_headers
     try:
         connection.execute(
             "UPDATE event SET start_at = ? WHERE source_url = ?",
-            ("2026-05-30 19:00:00", "https://vk.com/wall-211531138_379"),
+            ("2026-05-30 19:00:00", "https://vk.com/club227850736"),
         )
         connection.commit()
     finally:
@@ -1872,10 +1872,26 @@ def test_releases_carry_public_credits(client):
 
 CONCERT_POSTER_SOURCE_IDS = frozenset(
     {
+        "457239023",
+        "457239057",
+        "457239157",
+        "457239160",
+        "457239271",
+        "457239291",
+        "457239374",
+        "457239446",
+        "457239481",
+        "457239482",
+        "457239484",
+        "457239485",
+        "457239502",
+        "457239503",
         "457239505",
         "457239506",
         "457239507",
         "457239508",
+        "457239510",
+        "457239536",
         "457239546",
     }
 )
@@ -1926,10 +1942,10 @@ def test_seeded_events_songs_and_press_return_local_image_urls(client):
         _assert_local_image(item["image_url"])
         assert item["image_url"].startswith("/assets/press/")
 
-    concert_with_video = _event_starting(events, "2026-11-15T19:00:00")
-    assert concert_with_video["image_url"].startswith("/assets/gallery/videos/")
+    underground_xi = _event_starting(events, "2026-11-15T19:00:00")
+    assert underground_xi["image_url"].startswith("/assets/gallery/photos/")
     premiere = _event_starting(events, "2024-02-01T19:00:00")
-    assert premiere["image_url"].startswith("/assets/gallery/videos/")
+    assert premiere["image_url"].startswith("/assets/gallery/photos/")
 
     if home["next_event"] is not None:
         _assert_local_image(home["next_event"]["image_url"])

@@ -11,9 +11,7 @@
 #   NEXT_PUBLIC_YM_ID=<numeric Yandex Metrika counter>
 #   NEXT_PUBLIC_GA_ID=G-XXXXXXXX
 #
-# From the operator machine (SSH host "vps"):
-#   scp deploy/derfband.sh vps:/tmp/derfband.sh
-#   ssh vps 'sudo CONFIRM=1 bash /tmp/derfband.sh'
+# Remote publish: see .cursor/skills/derf-deploy-prod/SKILL.md (SSH alias in operator ~/.ssh/config).
 # Only one deploy may run at a time (/run/lock/derfband-deploy.lock via flock).
 set -eEuo pipefail
 

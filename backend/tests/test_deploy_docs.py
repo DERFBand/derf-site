@@ -22,6 +22,7 @@ LIVE_WWW_REDIRECT = "return 301 https://derfband.com$request_uri;"
 PUBLIC_ROOT = "/var/www/derf-site/frontend/public"
 ROOT_README = REPO_ROOT / "README.md"
 RUNBOOK_PROD = REPO_ROOT / "deploy" / "RUNBOOK-PROD.md"
+DEPLOY_PROD_SKILL = REPO_ROOT / ".cursor" / "skills" / "derf-deploy-prod" / "SKILL.md"
 FRONTEND_README = REPO_ROOT / "frontend" / "README_FRONTEND.md"
 BACKEND_README = REPO_ROOT / "backend" / "app" / "README_BACKEND.md"
 PACKAGE_JSON = REPO_ROOT / "frontend" / "package.json"
@@ -320,8 +321,24 @@ def test_root_readme_lists_every_page_and_public_architecture():
         assert claim not in readme
 
 
+def test_deploy_prod_skill_has_no_literal_ssh_target():
+    skill = DEPLOY_PROD_SKILL.read_text(encoding="utf-8")
+    lower = skill.lower()
+    assert "2234" not in skill
+    assert "distort" not in lower
+    assert "ssh vps" not in lower
+    assert "PROD_SSH" in skill
+
+
 def test_runbook_prod_documents_operator_deploy_and_nginx_layout():
     runbook = RUNBOOK_PROD.read_text(encoding="utf-8")
+    lower = runbook.lower()
+    assert "distort" not in lower
+    assert "2234" not in runbook
+    assert "ssh vps" not in lower
+    assert "scp deploy/" not in lower
+    assert "derf-deploy-prod" in runbook
+    assert "CONFIRM=1" in runbook
     assert "vpn" not in runbook.casefold()
     assert "derf-tls-prerender.locations.conf" in runbook
     assert "/var/www/derf-prerender" in runbook

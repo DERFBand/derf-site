@@ -67,7 +67,8 @@ def read_nginx_server_name(block: str) -> str:
         stripped = raw_line.strip()
         if stripped.startswith("server_name ") and stripped.endswith(";"):
             return stripped[len("server_name ") : -1].strip()
-    raise AssertionError("server_name missing from nginx server block")
+    msg = "server_name missing from nginx server block"
+    raise AssertionError(msg)
 
 
 def parse_nginx_locations(config: str) -> dict[str, str]:
@@ -97,7 +98,8 @@ def read_media_root_from_env_example() -> str:
     for line in ENV_EXAMPLE.read_text(encoding="utf-8").splitlines():
         if line.startswith("MEDIA_ROOT="):
             return line.split("=", 1)[1].strip().strip('"')
-    raise AssertionError("MEDIA_ROOT missing from .env.example")
+    msg = "MEDIA_ROOT missing from .env.example"
+    raise AssertionError(msg)
 
 
 def collect_documented_page_needles() -> tuple[str, ...]:
@@ -118,10 +120,11 @@ def collect_documented_page_needles() -> tuple[str, ...]:
 
 
 def read_frontend_source() -> str:
-    chunks: list[str] = []
-    for path in FRONTEND_SRC.rglob("*"):
-        if path.suffix in {".js", ".jsx"}:
-            chunks.append(path.read_text(encoding="utf-8"))
+    chunks = [
+        path.read_text(encoding="utf-8")
+        for path in FRONTEND_SRC.rglob("*")
+        if path.suffix in {".js", ".jsx"}
+    ]
     return "\n".join(chunks)
 
 

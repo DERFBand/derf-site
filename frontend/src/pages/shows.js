@@ -32,6 +32,9 @@ export default function Shows({
     initialValue: initialEvents,
     fetchValue: fetchEvents,
     initiallyFailed: catalogFailed,
+    // Catalogue JSON is reseeded after the isolated SSG build during deploy; refetch so
+    // /shows cards match the live API (posters, not pre-reseed video thumbs).
+    forceClientFetch: true,
   })
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   useEffect(() => {

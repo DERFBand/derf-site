@@ -21,6 +21,19 @@ describe('useLocalizedCatalog', () => {
     expect(skipClientCatalogFetch('en', 'de')).toBe(false)
     expect(skipClientCatalogFetch(null, 'en')).toBe(false)
     expect(skipClientCatalogFetch('en', 'en', true)).toBe(false)
+    expect(skipClientCatalogFetch('en', 'en', false, true)).toBe(false)
+  })
+
+  it('refetches when forceClientFetch is set', async () => {
+    fetchSongs.mockResolvedValue([{ id: 3, title: 'Fresh' }])
+    const { result } = renderHook(() => useLocalizedCatalog({
+      staticLang: 'en',
+      initialValue: [{ id: 1, title: 'Stale' }],
+      fetchValue: fetchSongs,
+      forceClientFetch: true,
+    }))
+    await waitFor(() => expect(fetchSongs).toHaveBeenCalled())
+    await waitFor(() => expect(result.current.value[0].title).toBe('Fresh'))
   })
 
   it('refetches from the API when static catalogue generation failed', async () => {

@@ -3,12 +3,23 @@ import { useTranslation } from 'next-i18next'
 
 import { catalogLang, DEFAULT_LOCALE } from './locale'
 
-export function skipClientCatalogFetch(staticLang, lang, initiallyFailed = false) {
-  if (initiallyFailed) return false
+export function skipClientCatalogFetch(
+  staticLang,
+  lang,
+  initiallyFailed = false,
+  forceClientFetch = false,
+) {
+  if (forceClientFetch || initiallyFailed) return false
   return staticLang != null && lang === staticLang
 }
 
-export function useLocalizedCatalog({ staticLang, initialValue, fetchValue, initiallyFailed = false }) {
+export function useLocalizedCatalog({
+  staticLang,
+  initialValue,
+  fetchValue,
+  initiallyFailed = false,
+  forceClientFetch = false,
+}) {
   const { i18n } = useTranslation('common')
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
   const clientOnly = staticLang == null || initiallyFailed
@@ -17,15 +28,15 @@ export function useLocalizedCatalog({ staticLang, initialValue, fetchValue, init
   const [failed, setFailed] = useState(initiallyFailed)
 
   useEffect(() => {
-    if (!skipClientCatalogFetch(staticLang, lang, initiallyFailed)) return undefined
+    if (!skipClientCatalogFetch(staticLang, lang, initiallyFailed, forceClientFetch)) return undefined
     setValue(initialValue)
     setLoading(false)
     setFailed(Boolean(initiallyFailed))
     return undefined
-  }, [lang, staticLang, initiallyFailed, initialValue])
+  }, [lang, staticLang, initiallyFailed, forceClientFetch, initialValue])
 
   useEffect(() => {
-    if (skipClientCatalogFetch(staticLang, lang, initiallyFailed)) return undefined
+    if (skipClientCatalogFetch(staticLang, lang, initiallyFailed, forceClientFetch)) return undefined
     let cancelled = false
     setLoading(true)
     setFailed(false)

@@ -317,6 +317,17 @@ if ! curl -fsS http://127.0.0.1:8000/health >/dev/null; then
   echo "Backend must be healthy on 127.0.0.1:8000 before the frontend build (catalog SSG)."
   exit 1
 fi
+# SSG reads events/media from the live API. Apply the incoming catalogue JSON from the
+# build tree before npm run build so static props match the commit being deployed.
+echo "Pre-seeding catalogue from build tree for SSG"
+pushd "${BUILD}/backend" >/dev/null
+PYTHONPATH=. "${ROOT}/backend/venv/bin/python" - <<'PY'
+import asyncio
+from app.catalog_admin.seed import seed_default_content
+
+asyncio.run(seed_default_content())
+PY
+popd >/dev/null
 build_frontend() {
   run_capped env NODE_OPTIONS=--max-old-space-size=768 \
     NEXT_PUBLIC_API_URL="${API_URL}" \

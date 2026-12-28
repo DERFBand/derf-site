@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import selectinload
@@ -814,7 +814,7 @@ async def list_press_items(lang: str | None = None) -> list[dict[str, Any]]:
 def _event_day_bounds(start_at: datetime) -> tuple[datetime, datetime]:
     """Return the naive midnight range that contains one concert day."""
     naive_start = start_at.replace(tzinfo=None) if start_at.tzinfo else start_at
-    day_start = datetime(naive_start.year, naive_start.month, naive_start.day)
+    day_start = naive_start.replace(hour=0, minute=0, second=0, microsecond=0)
     return day_start, day_start + timedelta(days=1)
 
 

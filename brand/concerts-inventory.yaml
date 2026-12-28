@@ -1,0 +1,112 @@
+# D.E.R.F. concerts — VK meetings/clubs, posters, recordings (seed sync).
+# Applied by: backend/scripts/apply_concerts_inventory.py (reads concerts-inventory.json)
+
+posters_album: Афиши
+
+poster_migrate_source_ids:
+  - "457239023"
+  - "457239057"
+  - "457239157"
+  - "457239160"
+  - "457239271"
+  - "457239291"
+  - "457239304"
+  - "457239374"
+  - "457239446"
+  - "457239481"
+  - "457239482"
+  - "457239484"
+  - "457239485"
+  - "457239502"
+  - "457239503"
+  - "457239510"
+  - "457239536"
+
+events:
+  - start_at: "2024-02-01T19:00:00"
+    source_url: "https://vk.com/event224271480"
+    image_url: "/assets/gallery/photos/457239023.jpg"
+    recording_url: "https://www.youtube.com/watch?v=m2gLL2wddSQ"
+
+  - start_at: "2024-05-25T19:00:00"
+    source_url: "https://vk.com/wall-211531138_93"
+    recording_url: "https://vkvideo.ru/video-211531138_456239057"
+
+  - start_at: "2024-10-27T19:00:00"
+    source_url: "https://vk.com/event227684920"
+    image_url: "/assets/gallery/photos/457239157.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239075"
+
+  - start_at: "2024-11-17T19:00:00"
+    source_url: "https://vk.com/event228054764"
+    image_url: "/assets/gallery/photos/457239160.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239098"
+
+  - start_at: "2024-12-15T19:30:00"
+    source_url: "https://vk.com/event228099276"
+    image_url: "/assets/gallery/photos/457239271.jpg"
+
+  - start_at: "2025-07-13T19:00:00"
+    source_url: "https://vk.com/club231463763"
+    image_url: "/assets/gallery/photos/457239291.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239119"
+
+  - start_at: "2025-08-24T20:20:00"
+    source_url: "https://vk.com/club232265087"
+    image_url: "/assets/gallery/photos/457239374.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239124"
+
+  - start_at: "2025-10-01T18:00:00"
+    source_url: "https://vk.com/club232663012"
+    image_url: "/assets/gallery/photos/457239446.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239128"
+
+  - start_at: "2025-10-26T20:20:00"
+    source_url: "https://vk.com/club233409247"
+    image_url: "/assets/gallery/photos/457239481.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239142"
+
+  - start_at: "2025-12-04T18:30:00"
+    source_url: "https://vk.com/club233948786"
+    image_url: "/assets/gallery/photos/457239482.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239147"
+
+  - start_at: "2026-01-03T18:00:00"
+    source_url: "https://vk.com/club233658299"
+    image_url: "/assets/gallery/photos/457239484.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239154"
+
+  - start_at: "2026-01-25T20:00:00"
+    source_url: "https://vk.com/club235504959"
+    image_url: "/assets/gallery/photos/457239485.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239158"
+
+  - start_at: "2026-03-26T18:00:00"
+    source_url: "https://vk.com/event236556939"
+    image_url: "/assets/gallery/photos/457239502.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239166"
+
+  - start_at: "2026-05-01T18:00:00"
+    source_url: "https://vk.com/undergroundmetalfest6"
+    image_url: "/assets/gallery/photos/457239503.jpg"
+
+  - start_at: "2026-07-19T19:00:00"
+    source_url: "https://vk.com/club227850736"
+    image_url: "/assets/gallery/photos/457239508.jpg"
+
+  - start_at: "2026-08-21T17:00:00"
+    source_url: "https://vk.com/club238302434"
+    image_url: "/assets/gallery/photos/457239510.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239181"
+
+  - start_at: "2026-11-15T19:00:00"
+    source_url: "https://vk.com/undergroundmetalfest11"
+    image_url: "/assets/gallery/photos/457239536.jpg"
+    recording_url: "https://vkvideo.ru/video-211531138_456239191"
+
+  - start_at: "2026-12-19T19:00:00"
+    source_url: "https://vk.com/club240499961"
+    image_url: "/assets/gallery/photos/457239546.jpg"
+
+  - start_at: "2026-12-30T18:00:00"
+    source_url: "https://vk.com/undergroundmetalfest12"

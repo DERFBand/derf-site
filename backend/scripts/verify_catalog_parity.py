@@ -19,7 +19,7 @@ GIT_ROOT = BACKEND_ROOT.parent
 BASELINE_REV = "eb64736c"
 MANIFEST = CATALOG / "legacy_content_sha256.json"
 # Concert copy is edited in JSON; manifest SHA-256 guards accidental drift.
-MANIFEST_ONLY_PARITY = frozenset({"events.json", "site_settings.json"})
+MANIFEST_ONLY_PARITY = frozenset({"events.json", "media.json", "site_settings.json"})
 
 
 def _git_show(rev: str, path: str) -> str:
@@ -96,13 +96,15 @@ def _normalize_json(obj):
 
 
 def verify_git_baseline(rev: str) -> None:
-    media_legacy = _extract_media_seed(rev)
-    media_json = json.loads((CATALOG / "media.json").read_text(encoding="utf-8"))
-    if _normalize_json(media_legacy) != _normalize_json(media_json):
-        raise SystemExit("parity failed: media.json")
-    print(f"ok media.json ({len(media_json)} items) == {rev} media_seed.py")
-
     legacy = _extract_crud_seed_lists(rev)
+    if "media.json" not in MANIFEST_ONLY_PARITY:
+        media_legacy = _extract_media_seed(rev)
+        media_json = json.loads((CATALOG / "media.json").read_text(encoding="utf-8"))
+        if _normalize_json(media_legacy) != _normalize_json(media_json):
+            raise SystemExit("parity failed: media.json")
+        print(f"ok media.json ({len(media_json)} items) == {rev} media_seed.py")
+    else:
+        print("skip git baseline for media.json (manifest SHA-256 only)")
     for filename, expected in legacy.items():
         if filename in MANIFEST_ONLY_PARITY:
             print(f"skip git baseline for {filename} (manifest SHA-256 only)")

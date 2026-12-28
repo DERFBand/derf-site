@@ -1341,8 +1341,12 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     may_show_ru = _event_starting(russian, "2024-05-25T19:00:00")
     assert may_show["venue"] == "GarazhSaray"
     assert may_show["source_url"] == "https://vk.com/wall-211531138_93"
+    assert may_show["image_url"] == "/assets/gallery/photos/457239054.jpg"
     assert may_show_ru["city"] == "Санкт-Петербург"
     assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
+
+    jam_oct_2024 = _event_starting(english, "2024-10-27T19:00:00")
+    assert jam_oct_2024["image_url"] == "/assets/gallery/videos/vk-456239075.jpg"
 
     fish = _event_starting(english, "2024-11-17T19:00:00")
     fish_ru = _event_starting(russian, "2024-11-17T19:00:00")
@@ -1378,6 +1382,12 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     money_august = _event_starting(english, "2025-08-24T20:20:00")
     assert money_august["venue"] == "Money Honey"
     assert money_august["source_url"] == "https://vk.com/club232265087"
+    assert money_august["image_url"] == "/assets/gallery/photos/457239309.jpg"
+
+    umlaut_fest = _event_starting(english, "2025-10-01T18:00:00")
+    assert umlaut_fest["image_url"] == "/assets/gallery/videos/vk-456239128.jpg"
+    jam_oct_2025 = _event_starting(english, "2025-10-26T20:20:00")
+    assert jam_oct_2025["image_url"] == "/assets/gallery/photos/457239447.jpg"
 
     imported = {
         "2026-03-26T18:00:00": ("Ионотека", "https://vk.com/event236556939"),
@@ -1873,18 +1883,13 @@ def test_releases_carry_public_credits(client):
 CONCERT_POSTER_SOURCE_IDS = frozenset(
     {
         "457239023",
-        "457239057",
-        "457239157",
+        "457239054",
         "457239160",
-        "457239271",
-        "457239291",
-        "457239374",
-        "457239446",
-        "457239481",
+        "457239309",
         "457239482",
         "457239484",
         "457239485",
-        "457239502",
+        "457239490",
         "457239503",
         "457239505",
         "457239506",

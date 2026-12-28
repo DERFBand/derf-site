@@ -1,23 +1,22 @@
 {
   "posters_album": "Афиши",
-  "poster_migrate_source_ids": [
+  "poster_album_source_ids": [
     "457239023",
-    "457239057",
-    "457239157",
+    "457239054",
     "457239160",
-    "457239271",
-    "457239291",
-    "457239304",
-    "457239374",
-    "457239446",
-    "457239481",
+    "457239309",
     "457239482",
     "457239484",
     "457239485",
-    "457239502",
+    "457239490",
     "457239503",
+    "457239505",
+    "457239506",
+    "457239507",
+    "457239508",
     "457239510",
-    "457239536"
+    "457239536",
+    "457239546"
   ],
   "events": [
     {
@@ -29,12 +28,13 @@
     {
       "start_at": "2024-05-25T19:00:00",
       "source_url": "https://vk.com/wall-211531138_93",
+      "image_url": "/assets/gallery/photos/457239054.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239057"
     },
     {
       "start_at": "2024-10-27T19:00:00",
       "source_url": "https://vk.com/event227684920",
-      "image_url": "/assets/gallery/photos/457239157.jpg",
+      "image_url": "/assets/gallery/videos/vk-456239075.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239075"
     },
     {
@@ -57,19 +57,19 @@
     {
       "start_at": "2025-08-24T20:20:00",
       "source_url": "https://vk.com/club232265087",
-      "image_url": "/assets/gallery/photos/457239374.jpg",
+      "image_url": "/assets/gallery/photos/457239309.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239124"
     },
     {
       "start_at": "2025-10-01T18:00:00",
       "source_url": "https://vk.com/club232663012",
-      "image_url": "/assets/gallery/photos/457239446.jpg",
+      "image_url": "/assets/gallery/videos/vk-456239128.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239128"
     },
     {
       "start_at": "2025-10-26T20:20:00",
       "source_url": "https://vk.com/club233409247",
-      "image_url": "/assets/gallery/photos/457239481.jpg",
+      "image_url": "/assets/gallery/photos/457239447.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239142"
     },
     {
@@ -93,7 +93,7 @@
     {
       "start_at": "2026-03-26T18:00:00",
       "source_url": "https://vk.com/event236556939",
-      "image_url": "/assets/gallery/photos/457239502.jpg",
+      "image_url": "/assets/gallery/photos/457239490.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239166"
     },
     {

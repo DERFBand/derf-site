@@ -18,9 +18,7 @@ from upload_short.wave_guards import (
 def test_require_single_platform_upload_refuses_duplicate(tmp_path, monkeypatch):
     ledger = tmp_path / "ledger.jsonl"
     ledger.write_text(
-        json.dumps(
-            {"platform": "youtube", "clip_uid": "uid-1", "url": "https://youtu.test/a"}
-        )
+        json.dumps({"platform": "youtube", "clip_uid": "uid-1", "url": "https://youtu.test/a"})
         + "\n",
         encoding="utf-8",
     )
@@ -67,9 +65,7 @@ def test_publish_live_applies_youtube_guard_with_clip_uid(tmp_path, monkeypatch)
 
     ledger = tmp_path / "ledger.jsonl"
     ledger.write_text(
-        json.dumps(
-            {"platform": "youtube", "clip_uid": "uid-x", "url": "https://youtu.test/x"}
-        )
+        json.dumps({"platform": "youtube", "clip_uid": "uid-x", "url": "https://youtu.test/x"})
         + "\n",
         encoding="utf-8",
     )

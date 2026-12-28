@@ -90,9 +90,7 @@ def test_video_titles_follow_the_requested_language(client, lang):
         assert videos["ct5OkX1hUqU"]["title"] == (
             "D.E.R.F. - Save Your Life, 2024-10-27, Money Honey Concert Hall"
         )
-        assert videos["NQl_Bsry7dA"]["title"] == (
-            "D.E.R.F. - Vollständig, 2024-02-01, ГаражСарай"
-        )
+        assert videos["NQl_Bsry7dA"]["title"] == ("D.E.R.F. - Vollständig, 2024-02-01, ГаражСарай")
         return
 
     for item in videos.values():

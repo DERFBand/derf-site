@@ -1,4 +1,5 @@
 """Unified catalogue admin API (superuser only)."""
+
 from __future__ import annotations
 
 from uuid import uuid4
@@ -129,7 +130,9 @@ def _assert_absent_from_public_api(client, resource: str, body: dict, token: str
         return
     if resource == "songs":
         slug = body["slug"]
-        assert not any(row.get("slug") == slug for row in client.get("/api/v1/content/songs").json())
+        assert not any(
+            row.get("slug") == slug for row in client.get("/api/v1/content/songs").json()
+        )
         return
     if resource == "releases":
         slug = body["slug"]
@@ -221,7 +224,8 @@ def test_catalog_admin_crud_roundtrip(client, admin_headers, resource: str):
     _assert_absent_from_public_api(client, resource, payload, token)
 
     assert (
-        client.get(f"/api/v1/admin/catalog/{resource}/{item_id}", headers=admin_headers).status_code == 404
+        client.get(f"/api/v1/admin/catalog/{resource}/{item_id}", headers=admin_headers).status_code
+        == 404
     )
 
 
@@ -234,7 +238,9 @@ def test_catalog_import_is_idempotent(client, admin_headers):
 
 
 def test_catalog_admin_unknown_resource(client, admin_headers):
-    assert client.get("/api/v1/admin/catalog/not-a-resource", headers=admin_headers).status_code == 404
+    assert (
+        client.get("/api/v1/admin/catalog/not-a-resource", headers=admin_headers).status_code == 404
+    )
 
 
 @pytest.mark.parametrize("resource", CATALOG_RESOURCES)
@@ -242,7 +248,9 @@ def test_catalog_admin_missing_item_returns_404(client, admin_headers, resource:
     missing_id = 9_999_999
     patch_body = _patch_payload(resource, "missing")
     assert (
-        client.get(f"/api/v1/admin/catalog/{resource}/{missing_id}", headers=admin_headers).status_code
+        client.get(
+            f"/api/v1/admin/catalog/{resource}/{missing_id}", headers=admin_headers
+        ).status_code
         == 404
     )
     assert (
@@ -254,7 +262,9 @@ def test_catalog_admin_missing_item_returns_404(client, admin_headers, resource:
         == 404
     )
     assert (
-        client.delete(f"/api/v1/admin/catalog/{resource}/{missing_id}", headers=admin_headers).status_code
+        client.delete(
+            f"/api/v1/admin/catalog/{resource}/{missing_id}", headers=admin_headers
+        ).status_code
         == 404
     )
 

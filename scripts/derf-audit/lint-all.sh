@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 derf_step "XL1 check-suppressions (${DERF_AUDIT_BASE})"
 "${SCRIPT_DIR}/check-suppressions.sh"
+"${SCRIPT_DIR}/check-no-per-file-ignores.sh"
 derf_step "DERF_LINT_MODE=${DERF_LINT_MODE}"
 if [[ "${DERF_LINT_MODE}" == "full" ]]; then
   "${SCRIPT_DIR}/lint-backend.sh"

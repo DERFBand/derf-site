@@ -9,17 +9,13 @@ from pathlib import Path
 
 import pytest
 import yaml
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SHORT_CLIPS = REPO_ROOT / "brand" / "short-clips"
-if str(SHORT_CLIPS) not in sys.path:
-    sys.path.insert(0, str(SHORT_CLIPS))
-
 from short_clips.energy import search_hook_window
 from short_clips.offsets import load_setlist_offsets, resolve_setlist_offset
 from short_clips.plan import plan_clip_set
 from short_clips.policy import load_selection_policy
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SHORT_CLIPS = REPO_ROOT / "brand" / "short-clips"
 POLICY_PATH = SHORT_CLIPS / "selection-policy.yaml"
 OFFSETS_PATH = SHORT_CLIPS / "setlist-offsets.yaml"
 STRATEGY_DOC = SHORT_CLIPS / "CLIP-SELECTION.md"
@@ -53,7 +49,10 @@ UMF_SCHMERZ = {
 }
 JAM_FEST_FULL_SHOW = {
     "source_url": "https://vkvideo.ru/video-211531138_456239142",
-    "title": "D.E.R.F. на Jam Fest 26.10.2025 (Санкт-Петербург, Money Honey, official live, full show)",
+    "title": (
+        "D.E.R.F. на Jam Fest 26.10.2025 "
+        "(Санкт-Петербург, Money Honey, official live, full show)"
+    ),
     "description": "Full concert file.",
     "views": 2100,
     "venue": "Money Honey",
@@ -258,7 +257,9 @@ def test_plan_caps_one_clip_per_concert_date(policy, offsets):
         "candidates": [JAM_FEST_FULL_SHOW, JAM_FEST_YOU],
     }
     plan = plan_clip_set(policy, offsets, request)
-    dates = [clip["date"] for clip in plan["clips"] if clip.get("source_url") and not clip.get("skipped")]
+    dates = [
+        clip["date"] for clip in plan["clips"] if clip.get("source_url") and not clip.get("skipped")
+    ]
     assert dates.count("2025-10-26") == 1
 
 

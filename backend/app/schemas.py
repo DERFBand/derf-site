@@ -1,145 +1,183 @@
+"""Pydantic request and response models for the HTTP API."""
+
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
 
+def _oauth_bearer_kind() -> Literal["bearer"]:
+    """Oauth bearer kind."""
+
+    return "bearer"
+
+
 class Token(BaseModel):
+    """Token."""
+
     access_token: str
-    token_type: str = "bearer"
+    token_type: Literal["bearer"] = Field(default_factory=_oauth_bearer_kind)
 
 
 class UserCreate(BaseModel):
+    """User Create."""
+
     username: str
-    email: Optional[EmailStr] = None
+    email: EmailStr | None = None
     password: str = Field(..., min_length=1)
 
 
 class UserLogin(BaseModel):
+    """User Login."""
+
     username: str
     password: str = Field(..., min_length=1)
 
 
 class UserRead(BaseModel):
+    """User Read."""
+
     id: int
     username: str
-    email: Optional[EmailStr] = None
-    display_name: Optional[str] = None
-    vk_user_id: Optional[int] = None
+    email: EmailStr | None = None
+    display_name: str | None = None
+    vk_user_id: int | None = None
     is_active: bool
     is_superuser: bool = False
 
 
 class UserAdminUpdate(BaseModel):
-    is_superuser: Optional[bool] = None
-    is_active: Optional[bool] = None
+    """User Admin Update."""
+
+    is_superuser: bool | None = None
+    is_active: bool | None = None
 
 
 class VkLoginStatus(BaseModel):
+    """Vk Login Status."""
+
     configured: bool
 
 
 class ReleaseCreate(BaseModel):
+    """Release Create."""
+
     slug: str
-    external_url: Optional[str] = None
-    cover_url: Optional[str] = None
-    release_date: Optional[datetime] = None
+    external_url: str | None = None
+    cover_url: str | None = None
+    release_date: datetime | None = None
     lang: str = "en"
-    title: Optional[str] = None
-    description: Optional[str] = None
+    title: str | None = None
+    description: str | None = None
     sort_order: int = 0
 
 
 class ReleaseStreamingLinkRead(BaseModel):
+    """Release Streaming Link Read."""
+
     service: str
     url: str
 
 
 class ReleaseRead(BaseModel):
+    """Release Read."""
+
     id: int
     slug: str
-    external_url: Optional[str] = None
-    playback_url: Optional[str] = None
-    cover_url: Optional[str] = None
-    release_date: Optional[datetime] = None
-    title: Optional[str] = None
-    description: Optional[str] = None
+    external_url: str | None = None
+    playback_url: str | None = None
+    cover_url: str | None = None
+    release_date: datetime | None = None
+    title: str | None = None
+    description: str | None = None
     sort_order: int = 0
     streaming_links: list[ReleaseStreamingLinkRead] = []
     unavailable_services: list[str] = []
 
 
 class SongRead(BaseModel):
+    """Song Read."""
+
     id: int
     slug: str
     title: str
-    language: Optional[str] = None
-    author: Optional[str] = None
-    year_label: Optional[str] = None
-    source_url: Optional[str] = None
-    lyrics: Optional[str] = None
-    playback_url: Optional[str] = None
-    duration: Optional[str] = None
-    recording_credit: Optional[str] = None
+    language: str | None = None
+    author: str | None = None
+    year_label: str | None = None
+    source_url: str | None = None
+    lyrics: str | None = None
+    playback_url: str | None = None
+    duration: str | None = None
+    recording_credit: str | None = None
     is_live: bool = False
     sort_order: int = 0
-    image_url: Optional[str] = None
+    image_url: str | None = None
 
 
 class EventCreate(BaseModel):
+    """Event Create."""
+
     title: str
-    venue: Optional[str] = None
-    city: Optional[str] = None
+    venue: str | None = None
+    city: str | None = None
     start_at: datetime
-    ticket_url: Optional[str] = None
-    source_url: Optional[str] = None
+    ticket_url: str | None = None
+    source_url: str | None = None
     lang: str = "en"
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class EventRead(BaseModel):
+    """Event Read."""
+
     id: int
     title: str
-    venue: Optional[str] = None
-    city: Optional[str] = None
+    venue: str | None = None
+    city: str | None = None
     start_at: datetime
-    ticket_url: Optional[str] = None
-    source_url: Optional[str] = None
+    ticket_url: str | None = None
+    source_url: str | None = None
     is_cancelled: bool = False
-    description: Optional[str] = None
-    image_url: Optional[str] = None
+    description: str | None = None
+    image_url: str | None = None
 
 
 class MediaItemRead(BaseModel):
+    """Media Item Read."""
+
     id: int
     media_type: str
     source: str
-    source_id: Optional[str] = None
+    source_id: str | None = None
     url: str
-    thumbnail_url: Optional[str] = None
-    title: Optional[str] = None
-    alt_text: Optional[str] = None
-    caption: Optional[str] = None
-    album_title: Optional[str] = None
-    lang: Optional[str] = None
+    thumbnail_url: str | None = None
+    title: str | None = None
+    alt_text: str | None = None
+    caption: str | None = None
+    album_title: str | None = None
+    lang: str | None = None
     is_featured: bool = False
     uploaded_at: datetime
 
 
 class PressItemRead(BaseModel):
+    """Press Item Read."""
+
     id: int
-    title: Optional[str] = None
+    title: str | None = None
     url: str
     kind: str
-    source: Optional[str] = None
-    published_at: Optional[datetime] = None
-    description: Optional[str] = None
-    image_url: Optional[str] = None
+    source: str | None = None
+    published_at: datetime | None = None
+    description: str | None = None
+    image_url: str | None = None
 
 
 class SiteLinkRead(BaseModel):
+    """Site Link Read."""
+
     id: int
     key: str
     label: str
@@ -148,52 +186,66 @@ class SiteLinkRead(BaseModel):
 
 
 class SiteSettingsRead(BaseModel):
+    """Site Settings Read."""
+
     values: dict[str, str]
 
 
 class ThreadCreate(BaseModel):
+    """Thread Create."""
+
     title: str
 
 
 class ThreadRead(BaseModel):
+    """Thread Read."""
+
     id: int
     title: str
-    created_by_id: Optional[int] = None
-    source_url: Optional[str] = None
+    created_by_id: int | None = None
+    source_url: str | None = None
     created_at: datetime
-    starter_author_name: Optional[str] = None
-    starter_author_id: Optional[int] = None
-    starter_vk_user_id: Optional[int] = None
+    starter_author_name: str | None = None
+    starter_author_id: int | None = None
+    starter_vk_user_id: int | None = None
     reply_count: int = 0
-    last_activity_at: Optional[datetime] = None
-    excerpt: Optional[str] = None
+    last_activity_at: datetime | None = None
+    excerpt: str | None = None
 
 
 class PostCreate(BaseModel):
+    """Post Create."""
+
     content: str
 
 
 class PostUpdate(BaseModel):
+    """Post Update."""
+
     content: str
 
 
 class PostRead(BaseModel):
+    """Post Read."""
+
     id: int
     thread_id: int
-    author_id: Optional[int] = None
-    author_name: Optional[str] = None
-    vk_user_id: Optional[int] = None
+    author_id: int | None = None
+    author_name: str | None = None
+    vk_user_id: int | None = None
     content: str
-    source_url: Optional[str] = None
-    parent_id: Optional[int] = None
-    parent_author_name: Optional[str] = None
+    source_url: str | None = None
+    parent_id: int | None = None
+    parent_author_name: str | None = None
     created_at: datetime
-    edited_at: Optional[datetime] = None
+    edited_at: datetime | None = None
 
 
 class HomeContent(BaseModel):
-    latest_release: Optional[ReleaseRead] = None
-    next_event: Optional[EventRead] = None
+    """Home Content."""
+
+    latest_release: ReleaseRead | None = None
+    next_event: EventRead | None = None
     upcoming_events: list[EventRead] = []
     featured_media: list[MediaItemRead] = []
     press_items: list[PressItemRead] = []

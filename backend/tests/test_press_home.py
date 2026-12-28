@@ -23,7 +23,12 @@ def test_home_press_puts_external_interviews_ahead_of_vk_articles():
         _item("https://vk.com/credits", kind="article", source="VK", published_at="2025-09-22"),
         _item("https://vk.com/lyrics", kind="article", source="VK", published_at="2025-07-17"),
         _item("https://muzsmi.ru/x", kind="interview", source="MUZSMI", published_at="2024-12-18"),
-        _item("http://heavymusic.ru/y", kind="interview", source="HeavyMusic.ru", published_at="2024-12-12"),
+        _item(
+            "http://heavymusic.ru/y",
+            kind="interview",
+            source="HeavyMusic.ru",
+            published_at="2024-12-12",
+        ),
         _item("https://vk.com/recording", kind="article", source="VK", published_at="2024-12-02"),
     ]
     home = select_home_press_items(items, limit=4)

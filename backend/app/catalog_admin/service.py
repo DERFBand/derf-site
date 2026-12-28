@@ -1,8 +1,8 @@
 """Unified catalogue create, read, update, and delete for administrators."""
+
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any, Callable, Optional
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
@@ -25,16 +25,15 @@ from app.crud import (
     CATALOG_LANGS,
     RELEASE_PLAYBACK_URLS,
     RELEASE_STREAMING_URLS,
-    STREAMING_SERVICES,
     _event_day_bounds,
-    _normalize_event_seed,
     _song_duration,
     _song_playback_url,
     _store_release_streaming_links,
     _sync_photo_album_translations,
 )
-from app.media_albums import photo_album_key
+from app.db.columns import col
 from app.db.session import AsyncSessionLocal
+from app.media_albums import photo_album_key
 from app.models import (
     Event,
     EventTranslation,
@@ -50,6 +49,11 @@ from app.models import (
 )
 from app.song_lyrics import PUBLISHED_SONG_LYRICS
 
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from sqlmodel.ext.asyncio.session import AsyncSession
+
 CATALOG_RESOURCES: tuple[str, ...] = (
     "events",
     "songs",
@@ -63,13 +67,19 @@ CATALOG_RESOURCES: tuple[str, ...] = (
 SONG_RECORDING_CREDIT_FLAG = "recording_credit"
 
 
-async def _apply_event_translations(session, event: Event, translations: dict[str, TranslationFields]) -> None:
+async def _apply_event_translations(
+    session: AsyncSession,
+    event: Event,
+    translations: dict[str, TranslationFields],
+) -> None:
+    """Apply event translations."""
+
     for lang, fields in translations.items():
         tr_result = await session.exec(
             select(EventTranslation).where(
                 EventTranslation.event_id == event.id,
                 EventTranslation.lang == lang,
-            )
+            ),
         )
         translation = tr_result.first()
         if not translation:
@@ -82,6 +92,8 @@ async def _apply_event_translations(session, event: Event, translations: dict[st
 
 
 def _event_admin_dict(event: Event) -> dict[str, Any]:
+    """Event admin dict."""
+
     translations = {
         tr.lang: TranslationFields(
             title=tr.title,
@@ -104,7 +116,9 @@ def _event_admin_dict(event: Event) -> dict[str, Any]:
     ).dict() | {"id": event.id}
 
 
-async def upsert_event(payload: EventAdminWrite, event_id: Optional[int] = None) -> dict[str, Any]:
+async def upsert_event(payload: EventAdminWrite, event_id: int | None = None) -> dict[str, Any]:
+    """Upsert event."""
+
     async with AsyncSessionLocal() as session:
         event: Event | None = None
         if event_id is not None:
@@ -115,12 +129,12 @@ async def upsert_event(payload: EventAdminWrite, event_id: Optional[int] = None)
             result = await session.exec(
                 select(Event)
                 .where(Event.start_at >= day_start, Event.start_at < day_end)
-                .order_by(Event.id.asc())
+                .order_by(col(Event.id).asc()),
             )
             same_day = list(result.all())
             for duplicate in same_day[1:]:
                 translation_rows = await session.exec(
-                    select(EventTranslation).where(EventTranslation.event_id == duplicate.id)
+                    select(EventTranslation).where(EventTranslation.event_id == duplicate.id),
                 )
                 for translation in translation_rows.all():
                     await session.delete(translation)
@@ -140,9 +154,9 @@ async def upsert_event(payload: EventAdminWrite, event_id: Optional[int] = None)
                                 Event.start_at >= day_start,
                                 Event.start_at < day_end,
                             )
-                            .order_by(Event.id.asc())
+                            .order_by(col(Event.id).asc()),
                         )
-                    ).all()
+                    ).all(),
                 )
                 if same_day_url:
                     event = same_day_url[0]
@@ -152,9 +166,9 @@ async def upsert_event(payload: EventAdminWrite, event_id: Optional[int] = None)
                             await session.exec(
                                 select(Event)
                                 .where(Event.source_url == payload.source_url)
-                                .order_by(Event.id.asc())
+                                .order_by(col(Event.id).asc()),
                             )
-                        ).all()
+                        ).all(),
                     )
                     if len(source_matches) == 1 and source_matches[0].title == payload.title:
                         event = source_matches[0]
@@ -185,22 +199,26 @@ async def upsert_event(payload: EventAdminWrite, event_id: Optional[int] = None)
             session.add(event)
             await session.commit()
         translations = payload.translations or {
-            "en": TranslationFields(title=payload.title, venue=payload.venue, city=payload.city)
+            "en": TranslationFields(title=payload.title, venue=payload.venue, city=payload.city),
         }
         await _apply_event_translations(session, event, translations)
         await session.commit()
         result = await session.exec(
-            select(Event).options(selectinload(Event.translations)).where(Event.id == event.id)
+            select(Event).options(selectinload(Event.translations)).where(Event.id == event.id),
         )
         return _event_admin_dict(result.one())
 
 
 async def delete_event(event_id: int) -> bool:
+    """Delete event."""
+
     async with AsyncSessionLocal() as session:
         event = await session.get(Event, event_id)
         if event is None:
             return False
-        translations = await session.exec(select(EventTranslation).where(EventTranslation.event_id == event_id))
+        translations = await session.exec(
+            select(EventTranslation).where(EventTranslation.event_id == event_id),
+        )
         for row in translations.all():
             await session.delete(row)
         await session.delete(event)
@@ -209,21 +227,31 @@ async def delete_event(event_id: int) -> bool:
 
 
 async def list_events_admin() -> list[dict[str, Any]]:
+    """List events admin."""
+
     async with AsyncSessionLocal() as session:
-        result = await session.exec(select(Event).options(selectinload(Event.translations)).order_by(Event.start_at.asc()))
+        result = await session.exec(
+            select(Event)
+            .options(selectinload(Event.translations))
+            .order_by(col(Event.start_at).asc()),
+        )
         return [_event_admin_dict(event) for event in result.all()]
 
 
-async def get_event_admin(event_id: int) -> Optional[dict[str, Any]]:
+async def get_event_admin(event_id: int) -> dict[str, Any] | None:
+    """Return event admin."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(
-            select(Event).options(selectinload(Event.translations)).where(Event.id == event_id)
+            select(Event).options(selectinload(Event.translations)).where(Event.id == event_id),
         )
         event = result.first()
         return _event_admin_dict(event) if event else None
 
 
 def _song_admin_dict(song: Song) -> dict[str, Any]:
+    """Song admin dict."""
+
     return SongAdminWrite(
         slug=song.slug,
         title=song.title,
@@ -241,7 +269,9 @@ def _song_admin_dict(song: Song) -> dict[str, Any]:
     ).dict() | {"id": song.id}
 
 
-async def upsert_song(payload: SongAdminWrite, song_id: Optional[int] = None) -> dict[str, Any]:
+async def upsert_song(payload: SongAdminWrite, song_id: int | None = None) -> dict[str, Any]:
+    """Upsert song."""
+
     async with AsyncSessionLocal() as session:
         song: Song | None = None
         if song_id is not None:
@@ -257,7 +287,11 @@ async def upsert_song(payload: SongAdminWrite, song_id: Optional[int] = None) ->
         song.author = payload.author
         song.year_label = payload.year_label
         song.source_url = payload.source_url
-        song.lyrics = payload.lyrics if payload.lyrics is not None else PUBLISHED_SONG_LYRICS.get(payload.slug)
+        song.lyrics = (
+            payload.lyrics
+            if payload.lyrics is not None
+            else PUBLISHED_SONG_LYRICS.get(payload.slug)
+        )
         playback_seed = {"slug": payload.slug, "image_url": payload.image_url}
         song.playback_url = payload.playback_url or _song_playback_url(playback_seed)
         song.duration = payload.duration or _song_duration(playback_seed)
@@ -272,6 +306,8 @@ async def upsert_song(payload: SongAdminWrite, song_id: Optional[int] = None) ->
 
 
 async def delete_song(song_id: int) -> bool:
+    """Delete song."""
+
     async with AsyncSessionLocal() as session:
         song = await session.get(Song, song_id)
         if song is None:
@@ -282,18 +318,28 @@ async def delete_song(song_id: int) -> bool:
 
 
 async def list_songs_admin() -> list[dict[str, Any]]:
+    """List songs admin."""
+
     async with AsyncSessionLocal() as session:
-        result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
+        result = await session.exec(
+            select(Song).order_by(col(Song.sort_order).asc(), col(Song.id).asc()),
+        )
         return [_song_admin_dict(song) for song in result.all()]
 
 
-async def get_song_admin(song_id: int) -> Optional[dict[str, Any]]:
+async def get_song_admin(song_id: int) -> dict[str, Any] | None:
+    """Return song admin."""
+
     async with AsyncSessionLocal() as session:
         song = await session.get(Song, song_id)
         return _song_admin_dict(song) if song else None
 
 
-async def upsert_release(payload: ReleaseAdminWrite, release_id: Optional[int] = None) -> dict[str, Any]:
+async def upsert_release(
+    payload: ReleaseAdminWrite, release_id: int | None = None,
+) -> dict[str, Any]:
+    """Upsert release."""
+
     async with AsyncSessionLocal() as session:
         release: Release | None = None
         if release_id is not None:
@@ -326,7 +372,7 @@ async def upsert_release(payload: ReleaseAdminWrite, release_id: Optional[int] =
                 select(ReleaseTranslation).where(
                     ReleaseTranslation.release_id == release.id,
                     ReleaseTranslation.lang == lang,
-                )
+                ),
             )
             translation = tr_result.first()
             if not translation:
@@ -340,12 +386,14 @@ async def upsert_release(payload: ReleaseAdminWrite, release_id: Optional[int] =
 
 
 async def delete_release(release_id: int) -> bool:
+    """Delete release."""
+
     async with AsyncSessionLocal() as session:
         release = await session.get(Release, release_id)
         if release is None:
             return False
         translations = await session.exec(
-            select(ReleaseTranslation).where(ReleaseTranslation.release_id == release_id)
+            select(ReleaseTranslation).where(ReleaseTranslation.release_id == release_id),
         )
         for row in translations.all():
             await session.delete(row)
@@ -355,6 +403,8 @@ async def delete_release(release_id: int) -> bool:
 
 
 async def list_releases_admin() -> list[dict[str, Any]]:
+    """List releases admin."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Release).options(selectinload(Release.translations)))
         items = []
@@ -372,23 +422,31 @@ async def list_releases_admin() -> list[dict[str, Any]]:
                     title=release.translations[0].title if release.translations else release.slug,
                     descriptions=descriptions,
                     streaming_urls={},
-                ).dict()
+                ).dict(),
             )
         return items
 
 
-async def get_release_admin(release_id: int) -> Optional[dict[str, Any]]:
+async def get_release_admin(release_id: int) -> dict[str, Any] | None:
+    """Return release admin."""
+
     items = await list_releases_admin()
     return next((item for item in items if item["id"] == release_id), None)
 
 
-async def _sync_media_translations(session, item: MediaItem, payload: MediaAdminWrite) -> None:
+async def _sync_media_translations(
+    session: AsyncSession,
+    item: MediaItem,
+    payload: MediaAdminWrite,
+) -> None:
+    """Sync media translations."""
+
     for lang, caption in payload.captions.items():
         tr_result = await session.exec(
             select(MediaItemTranslation).where(
                 MediaItemTranslation.media_item_id == item.id,
                 MediaItemTranslation.lang == lang,
-            )
+            ),
         )
         translation = tr_result.first() or MediaItemTranslation(media_item_id=item.id, lang=lang)
         translation.caption = caption
@@ -402,14 +460,18 @@ async def _sync_media_translations(session, item: MediaItem, payload: MediaAdmin
             select(MediaItemTranslation).where(
                 MediaItemTranslation.media_item_id == item.id,
                 MediaItemTranslation.lang == lang,
-            )
+            ),
         )
         translation = tr_result.first() or MediaItemTranslation(media_item_id=item.id, lang=lang)
         translation.title = title
         session.add(translation)
 
 
-def _media_admin_dict(item: MediaItem, payload_extra: Optional[MediaAdminWrite] = None) -> dict[str, Any]:
+def _media_admin_dict(
+    item: MediaItem, payload_extra: MediaAdminWrite | None = None,
+) -> dict[str, Any]:
+    """Media admin dict."""
+
     captions: dict[str, str] = {}
     titles: dict[str, str] = {}
     if payload_extra:
@@ -431,7 +493,9 @@ def _media_admin_dict(item: MediaItem, payload_extra: Optional[MediaAdminWrite] 
     ).dict() | {"id": item.id, "uploaded_at": item.uploaded_at}
 
 
-async def upsert_media(payload: MediaAdminWrite, media_id: Optional[int] = None) -> dict[str, Any]:
+async def upsert_media(payload: MediaAdminWrite, media_id: int | None = None) -> dict[str, Any]:
+    """Upsert media."""
+
     async with AsyncSessionLocal() as session:
         item: MediaItem | None = None
         if media_id is not None:
@@ -467,7 +531,9 @@ async def upsert_media(payload: MediaAdminWrite, media_id: Optional[int] = None)
             session.add(item)
             await session.flush()
         if payload.is_featured:
-            featured = await session.exec(select(MediaItem).where(MediaItem.is_featured.is_(True)))
+            featured = await session.exec(
+                select(MediaItem).where(col(MediaItem.is_featured).is_(True)),
+            )
             for other in featured.all():
                 if other.id != item.id:
                     other.is_featured = False
@@ -487,12 +553,14 @@ async def upsert_media(payload: MediaAdminWrite, media_id: Optional[int] = None)
 
 
 async def delete_media(media_id: int) -> bool:
+    """Delete media."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(MediaItem, media_id)
         if item is None:
             return False
         translations = await session.exec(
-            select(MediaItemTranslation).where(MediaItemTranslation.media_item_id == media_id)
+            select(MediaItemTranslation).where(MediaItemTranslation.media_item_id == media_id),
         )
         for row in translations.all():
             await session.delete(row)
@@ -502,18 +570,24 @@ async def delete_media(media_id: int) -> bool:
 
 
 async def list_media_admin() -> list[dict[str, Any]]:
+    """List media admin."""
+
     async with AsyncSessionLocal() as session:
-        result = await session.exec(select(MediaItem).order_by(MediaItem.id.asc()))
+        result = await session.exec(select(MediaItem).order_by(col(MediaItem.id).asc()))
         return [_media_admin_dict(item) for item in result.all()]
 
 
-async def get_media_admin(media_id: int) -> Optional[dict[str, Any]]:
+async def get_media_admin(media_id: int) -> dict[str, Any] | None:
+    """Return media admin."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(MediaItem, media_id)
         return _media_admin_dict(item) if item else None
 
 
 def _press_admin_dict(item: PressItem) -> dict[str, Any]:
+    """Press admin dict."""
+
     translations = {
         tr.lang: TranslationFields(title=tr.title, description=tr.description)
         for tr in item.translations
@@ -528,7 +602,9 @@ def _press_admin_dict(item: PressItem) -> dict[str, Any]:
     ).dict() | {"id": item.id}
 
 
-async def upsert_press(payload: PressAdminWrite, press_id: Optional[int] = None) -> dict[str, Any]:
+async def upsert_press(payload: PressAdminWrite, press_id: int | None = None) -> dict[str, Any]:
+    """Upsert press."""
+
     async with AsyncSessionLocal() as session:
         item: PressItem | None = None
         if press_id is not None:
@@ -538,7 +614,9 @@ async def upsert_press(payload: PressAdminWrite, press_id: Optional[int] = None)
             item = result.first()
         ru_fields = payload.translations.get("ru")
         en_fields = payload.translations.get("en", TranslationFields())
-        original_title = (ru_fields.title if ru_fields and ru_fields.title else None) or en_fields.title
+        original_title = (
+            ru_fields.title if ru_fields and ru_fields.title else None
+        ) or en_fields.title
         if item is None:
             item = PressItem(
                 url=payload.url,
@@ -564,26 +642,32 @@ async def upsert_press(payload: PressAdminWrite, press_id: Optional[int] = None)
                 select(PressItemTranslation).where(
                     PressItemTranslation.press_item_id == item.id,
                     PressItemTranslation.lang == lang,
-                )
+                ),
             )
-            translation = tr_result.first() or PressItemTranslation(press_item_id=item.id, lang=lang)
+            translation = tr_result.first() or PressItemTranslation(
+                press_item_id=item.id, lang=lang,
+            )
             translation.title = fields.title
             translation.description = fields.description
             session.add(translation)
         await session.commit()
         result = await session.exec(
-            select(PressItem).options(selectinload(PressItem.translations)).where(PressItem.id == item.id)
+            select(PressItem)
+            .options(selectinload(PressItem.translations))
+            .where(PressItem.id == item.id),
         )
         return _press_admin_dict(result.one())
 
 
 async def delete_press(press_id: int) -> bool:
+    """Delete press."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(PressItem, press_id)
         if item is None:
             return False
         translations = await session.exec(
-            select(PressItemTranslation).where(PressItemTranslation.press_item_id == press_id)
+            select(PressItemTranslation).where(PressItemTranslation.press_item_id == press_id),
         )
         for row in translations.all():
             await session.delete(row)
@@ -593,23 +677,35 @@ async def delete_press(press_id: int) -> bool:
 
 
 async def list_press_admin() -> list[dict[str, Any]]:
+    """List press admin."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(
-            select(PressItem).options(selectinload(PressItem.translations)).order_by(PressItem.id.asc())
+            select(PressItem)
+            .options(selectinload(PressItem.translations))
+            .order_by(col(PressItem.id).asc()),
         )
         return [_press_admin_dict(item) for item in result.all()]
 
 
-async def get_press_admin(press_id: int) -> Optional[dict[str, Any]]:
+async def get_press_admin(press_id: int) -> dict[str, Any] | None:
+    """Return press admin."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(
-            select(PressItem).options(selectinload(PressItem.translations)).where(PressItem.id == press_id)
+            select(PressItem)
+            .options(selectinload(PressItem.translations))
+            .where(PressItem.id == press_id),
         )
         item = result.first()
         return _press_admin_dict(item) if item else None
 
 
-async def upsert_site_link(payload: SiteLinkAdminWrite, link_id: Optional[int] = None) -> dict[str, Any]:
+async def upsert_site_link(
+    payload: SiteLinkAdminWrite, link_id: int | None = None,
+) -> dict[str, Any]:
+    """Upsert site link."""
+
     async with AsyncSessionLocal() as session:
         item: SiteLink | None = None
         if link_id is not None:
@@ -629,6 +725,8 @@ async def upsert_site_link(payload: SiteLinkAdminWrite, link_id: Optional[int] =
 
 
 async def delete_site_link(link_id: int) -> bool:
+    """Delete site link."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(SiteLink, link_id)
         if item is None:
@@ -639,12 +737,28 @@ async def delete_site_link(link_id: int) -> bool:
 
 
 async def list_site_links_admin() -> list[dict[str, Any]]:
+    """List site links admin."""
+
     async with AsyncSessionLocal() as session:
-        result = await session.exec(select(SiteLink).order_by(SiteLink.sort_order.asc(), SiteLink.id.asc()))
-        return [SiteLinkAdminRead(id=item.id, key=item.key, label=item.label, url=item.url, sort_order=item.sort_order, is_active=item.is_active).dict() for item in result.all()]
+        result = await session.exec(
+            select(SiteLink).order_by(col(SiteLink.sort_order).asc(), col(SiteLink.id).asc()),
+        )
+        return [
+            SiteLinkAdminRead(
+                id=item.id,
+                key=item.key,
+                label=item.label,
+                url=item.url,
+                sort_order=item.sort_order,
+                is_active=item.is_active,
+            ).dict()
+            for item in result.all()
+        ]
 
 
-async def get_site_link_admin(link_id: int) -> Optional[dict[str, Any]]:
+async def get_site_link_admin(link_id: int) -> dict[str, Any] | None:
+    """Return site link admin."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(SiteLink, link_id)
         if item is None:
@@ -659,14 +773,20 @@ async def get_site_link_admin(link_id: int) -> Optional[dict[str, Any]]:
         ).dict()
 
 
-async def upsert_site_setting(payload: SiteSettingAdminWrite, setting_id: Optional[int] = None) -> dict[str, Any]:
+async def upsert_site_setting(
+    payload: SiteSettingAdminWrite, setting_id: int | None = None,
+) -> dict[str, Any]:
+    """Upsert site setting."""
+
     async with AsyncSessionLocal() as session:
         item: SiteSetting | None = None
         if setting_id is not None:
             item = await session.get(SiteSetting, setting_id)
         if item is None:
             result = await session.exec(
-                select(SiteSetting).where(SiteSetting.key == payload.key, SiteSetting.lang == payload.lang)
+                select(SiteSetting).where(
+                    SiteSetting.key == payload.key, SiteSetting.lang == payload.lang,
+                ),
             )
             item = result.first()
         if item is None:
@@ -681,6 +801,8 @@ async def upsert_site_setting(payload: SiteSettingAdminWrite, setting_id: Option
 
 
 async def delete_site_setting(setting_id: int) -> bool:
+    """Delete site setting."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(SiteSetting, setting_id)
         if item is None:
@@ -691,8 +813,12 @@ async def delete_site_setting(setting_id: int) -> bool:
 
 
 async def list_site_settings_admin() -> list[dict[str, Any]]:
+    """List site settings admin."""
+
     async with AsyncSessionLocal() as session:
-        result = await session.exec(select(SiteSetting).order_by(SiteSetting.key.asc(), SiteSetting.lang.asc()))
+        result = await session.exec(
+            select(SiteSetting).order_by(col(SiteSetting.key).asc(), col(SiteSetting.lang).asc()),
+        )
         return [
             SiteSettingAdminRead(
                 id=item.id,
@@ -705,7 +831,9 @@ async def list_site_settings_admin() -> list[dict[str, Any]]:
         ]
 
 
-async def get_site_setting_admin(setting_id: int) -> Optional[dict[str, Any]]:
+async def get_site_setting_admin(setting_id: int) -> dict[str, Any] | None:
+    """Return site setting admin."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(SiteSetting, setting_id)
         if item is None:
@@ -719,7 +847,7 @@ async def get_site_setting_admin(setting_id: int) -> Optional[dict[str, Any]]:
         ).dict()
 
 
-_LISTERS: dict[str, Callable[[], Any]] = {
+_LISTERS: dict[str, Callable[[], Awaitable[list[dict[str, Any]]]]] = {
     "events": list_events_admin,
     "songs": list_songs_admin,
     "releases": list_releases_admin,
@@ -729,7 +857,7 @@ _LISTERS: dict[str, Callable[[], Any]] = {
     "site-settings": list_site_settings_admin,
 }
 
-_GETTERS: dict[str, Callable[[int], Any]] = {
+_GETTERS: dict[str, Callable[[int], Awaitable[dict[str, Any] | None]]] = {
     "events": get_event_admin,
     "songs": get_song_admin,
     "releases": get_release_admin,
@@ -739,7 +867,7 @@ _GETTERS: dict[str, Callable[[int], Any]] = {
     "site-settings": get_site_setting_admin,
 }
 
-_DELETERS: dict[str, Callable[[int], Any]] = {
+_DELETERS: dict[str, Callable[[int], Awaitable[bool]]] = {
     "events": delete_event,
     "songs": delete_song,
     "releases": delete_release,
@@ -749,15 +877,39 @@ _DELETERS: dict[str, Callable[[int], Any]] = {
     "site-settings": delete_site_setting,
 }
 
+_UPSERTS: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {
+    "events": upsert_event,
+    "songs": upsert_song,
+    "releases": upsert_release,
+    "press": upsert_press,
+    "media": upsert_media,
+    "site-links": upsert_site_link,
+    "site-settings": upsert_site_setting,
+}
+
+_UPSERT_ID_KEYS: dict[str, str] = {
+    "events": "event_id",
+    "songs": "song_id",
+    "releases": "release_id",
+    "press": "press_id",
+    "media": "media_id",
+    "site-links": "link_id",
+    "site-settings": "setting_id",
+}
+
 
 async def admin_list(resource: str) -> list[dict[str, Any]]:
+    """Admin API: list."""
+
     lister = _LISTERS.get(resource)
     if lister is None:
         raise KeyError(resource)
     return await lister()
 
 
-async def admin_get(resource: str, item_id: int) -> Optional[dict[str, Any]]:
+async def admin_get(resource: str, item_id: int) -> dict[str, Any] | None:
+    """Admin API: get."""
+
     getter = _GETTERS.get(resource)
     if getter is None:
         raise KeyError(resource)
@@ -765,50 +917,37 @@ async def admin_get(resource: str, item_id: int) -> Optional[dict[str, Any]]:
 
 
 async def admin_create(resource: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """Admin API: create."""
+
+    upsert = _UPSERTS.get(resource)
+    if upsert is None:
+        raise KeyError(resource)
     data = parse_admin_write(resource, payload)
-    if resource == "events":
-        return await upsert_event(data)  # type: ignore[arg-type]
-    if resource == "songs":
-        return await upsert_song(data)  # type: ignore[arg-type]
-    if resource == "releases":
-        return await upsert_release(data)  # type: ignore[arg-type]
-    if resource == "press":
-        return await upsert_press(data)  # type: ignore[arg-type]
-    if resource == "media":
-        return await upsert_media(data)  # type: ignore[arg-type]
-    if resource == "site-links":
-        return await upsert_site_link(data)  # type: ignore[arg-type]
-    if resource == "site-settings":
-        return await upsert_site_setting(data)  # type: ignore[arg-type]
-    raise KeyError(resource)
+    return await upsert(data)
 
 
-async def admin_update(resource: str, item_id: int, payload: dict[str, Any]) -> Optional[dict[str, Any]]:
+async def admin_update(
+    resource: str, item_id: int, payload: dict[str, Any],
+) -> dict[str, Any] | None:
+    """Admin API: update."""
+
     existing = await admin_get(resource, item_id)
     if existing is None:
         return None
     merged = {**existing, **payload}
     merged.pop("id", None)
     merged.pop("uploaded_at", None)
+    upsert = _UPSERTS.get(resource)
+    if upsert is None:
+        raise KeyError(resource)
+    id_key = _UPSERT_ID_KEYS[resource]
     data = parse_admin_write(resource, merged)
-    if resource == "events":
-        return await upsert_event(data, event_id=item_id)  # type: ignore[arg-type]
-    if resource == "songs":
-        return await upsert_song(data, song_id=item_id)  # type: ignore[arg-type]
-    if resource == "releases":
-        return await upsert_release(data, release_id=item_id)  # type: ignore[arg-type]
-    if resource == "press":
-        return await upsert_press(data, press_id=item_id)  # type: ignore[arg-type]
-    if resource == "media":
-        return await upsert_media(data, media_id=item_id)  # type: ignore[arg-type]
-    if resource == "site-links":
-        return await upsert_site_link(data, link_id=item_id)  # type: ignore[arg-type]
-    if resource == "site-settings":
-        return await upsert_site_setting(data, setting_id=item_id)  # type: ignore[arg-type]
-    raise KeyError(resource)
+    return await upsert(data, **{id_key: item_id})
 
 
 async def admin_delete(resource: str, item_id: int) -> bool:
+    """Admin API: delete."""
+
     deleter = _DELETERS.get(resource)
     if deleter is None:
         raise KeyError(resource)

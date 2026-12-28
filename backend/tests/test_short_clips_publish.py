@@ -3,15 +3,9 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
-
-REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
 from tools.short_clips.clip_set import ClipSetError, list_pending
 from tools.short_clips.mcp_server import handle_rpc, list_tools
 from tools.short_clips.publish import PublishError, publish_clip, publish_set
@@ -19,6 +13,7 @@ from tools.short_clips.tools import call_tool
 from tools.short_clips.upload import UploadError, upload_short
 from tools.short_clips.verify import VerifyError, verify_published
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 PLATFORMS = ("youtube", "vk", "instagram", "tiktok")
 FULL_VIDEO = "https://vkvideo.ru/video-211531138_456239141"
 CAPTION = (
@@ -146,7 +141,9 @@ def test_publish_with_confirm_uploads_logs_and_returns_url(tmp_path: Path) -> No
             {"title": CLIP["title"], "description": CAPTION, "full_video": FULL_VIDEO},
         )
     ]
-    log_line = json.loads((set_dir / "publish-log.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    log_line = json.loads(
+        (set_dir / "publish-log.jsonl").read_text(encoding="utf-8").splitlines()[0]
+    )
     assert log_line["url"] == result["url"]
     assert log_line["platform"] == "youtube"
     assert log_line["file"] == "01-schmerz.mp4"
@@ -231,13 +228,22 @@ def test_publish_set_confirm_posts_each_clip_to_each_platform(tmp_path: Path) ->
     assert len(log_lines) == 2
 
 
-def test_upload_short_invokes_the_platform_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_upload_short_invokes_the_platform_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     video = tmp_path / "01-schmerz.mp4"
     video.write_bytes(b"fake-mp4")
     recorded: dict[str, object] = {}
     caption = {"title": CLIP["title"], "description": CAPTION, "full_video": FULL_VIDEO}
 
-    def fake_run(command, check, capture_output, text):
+    def fake_run(
+        command: list[str],
+        *,
+        check: bool = False,
+        capture_output: bool = False,
+        text: bool = False,
+    ):
+        _ = check, capture_output, text
         recorded["command"] = command
         recorded["caption"] = json.loads(command[command.index("--caption") + 1])
 
@@ -252,7 +258,14 @@ def test_upload_short_invokes_the_platform_cli(tmp_path: Path, monkeypatch: pyte
     result = upload_short("youtube", video, caption, command=["upload-short"])
     assert result == {"url": "https://youtube.com/shorts/abc", "id": "abc"}
     command = recorded["command"]
-    assert command[:6] == ["upload-short", "--platform", "youtube", "--file", str(video), "--caption"]
+    assert command[:6] == [
+        "upload-short",
+        "--platform",
+        "youtube",
+        "--file",
+        str(video),
+        "--caption",
+    ]
     assert recorded["caption"] == caption
 
 
@@ -282,7 +295,7 @@ def test_verify_accepts_a_caption_that_contains_the_full_video_link() -> None:
 
 
 def test_verify_refuses_a_caption_that_omits_the_full_video_link() -> None:
-    def fetcher(url: str) -> str:
+    def fetcher(_url: str) -> str:
         return "D.E.R.F. live clip with no source link"
 
     with pytest.raises(VerifyError, match="full_video"):
@@ -362,7 +375,9 @@ def test_publish_uses_the_captions_description_when_caption_is_omitted(tmp_path:
     assert result["caption"] == CAPTION
 
 
-def test_cli_publish_without_confirm_prints_preview(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_publish_without_confirm_prints_preview(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     from tools.short_clips.__main__ import main
 
     set_dir = write_clip_set(tmp_path)
@@ -380,7 +395,17 @@ def test_cli_publish_refuses_an_unknown_platform(tmp_path: Path) -> None:
 
     set_dir = write_clip_set(tmp_path)
     with pytest.raises(SystemExit):
-        main(["publish", "--set-dir", str(set_dir), "--platform", "telegram", "--file", "01-schmerz.mp4"])
+        main(
+            [
+                "publish",
+                "--set-dir",
+                str(set_dir),
+                "--platform",
+                "telegram",
+                "--file",
+                "01-schmerz.mp4",
+            ]
+        )
 
 
 def test_mcp_tools_call_returns_the_pending_list(tmp_path: Path) -> None:
@@ -397,11 +422,15 @@ def test_mcp_tools_call_returns_the_pending_list(tmp_path: Path) -> None:
     assert payload["clips"][0]["file"] == "01-schmerz.mp4"
 
 
-def test_default_upload_refuses_when_the_repository_cli_is_absent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_default_upload_refuses_when_the_repository_cli_is_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     video = tmp_path / "01-schmerz.mp4"
     video.write_bytes(b"fake-mp4")
     caption = {"title": CLIP["title"], "description": CAPTION, "full_video": FULL_VIDEO}
-    monkeypatch.setattr("tools.short_clips.upload.DEFAULT_UPLOAD_CLI", tmp_path / "missing-upload-short")
+    monkeypatch.setattr(
+        "tools.short_clips.upload.DEFAULT_UPLOAD_CLI", tmp_path / "missing-upload-short"
+    )
     with pytest.raises(UploadError, match="upload-short"):
         upload_short("youtube", video, caption)
 

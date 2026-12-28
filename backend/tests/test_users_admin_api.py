@@ -1,9 +1,10 @@
 """Superuser user management API."""
+
 from __future__ import annotations
 
 from uuid import uuid4
 
-from tests.conftest import auth_headers, login_token, promote_superuser, register_user
+from tests.conftest import auth_headers, login_token, register_user
 
 
 def test_users_admin_requires_superuser(client, user_headers, admin_headers):
@@ -14,7 +15,7 @@ def test_users_admin_requires_superuser(client, user_headers, admin_headers):
     assert any(row["username"] == "catalog-admin" for row in response.json())
 
 
-def test_users_admin_patch_requires_superuser(client, user_headers, admin_headers):
+def test_users_admin_patch_requires_superuser(client, user_headers):
     username = f"member-{uuid4().hex[:8]}"
     register_user(client, username)
     me = client.get("/api/v1/auth/me", headers=auth_headers(login_token(client, username))).json()
@@ -37,7 +38,8 @@ def test_users_admin_patch_missing_user_returns_404(client, admin_headers):
 def test_users_admin_patch_without_fields_returns_400(client, admin_headers):
     me = client.get("/api/v1/auth/me", headers=admin_headers).json()
     assert (
-        client.patch(f"/api/v1/admin/users/{me['id']}", json={}, headers=admin_headers).status_code == 400
+        client.patch(f"/api/v1/admin/users/{me['id']}", json={}, headers=admin_headers).status_code
+        == 400
     )
 
 

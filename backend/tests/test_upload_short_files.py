@@ -22,7 +22,7 @@ def test_youtube_short_refuses_horizontal(monkeypatch, tmp_path):
         require_youtube_short_mp4(video)
 
 
-def test_instagram_requires_square_sibling(monkeypatch, tmp_path):
+def test_instagram_requires_square_sibling(tmp_path):
     vertical = tmp_path / "clip.mp4"
     _fake_mp4(vertical)
     with pytest.raises(UploadError, match="ig-square"):

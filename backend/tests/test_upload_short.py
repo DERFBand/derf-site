@@ -104,7 +104,8 @@ class ScriptedTransport(httpx.BaseTransport):
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if not self.steps:
-            raise AssertionError(f"unexpected request {request.method} {request.url}")
+            msg = f"unexpected request {request.method} {request.url}"
+            raise AssertionError(msg)
         step = self.steps.pop(0)
         assert request.method == step["method"], request.url
         assert step["url_contains"] in str(request.url), request.url
@@ -165,7 +166,7 @@ def test_readme_documents_apps_scopes_and_secret_names():
     assert "tools/upload-short" in root
 
 
-@pytest.mark.parametrize("platform", ("youtube", "vk", "instagram", "tiktok"))
+@pytest.mark.parametrize("platform", ["youtube", "vk", "instagram", "tiktok"])
 def test_cli_dry_run_returns_url_and_id(tmp_path, platform, capsys):
     video = write_mp4(tmp_path / "clip.mp4")
     caption = caption_file(tmp_path / "caption.json")
@@ -249,9 +250,7 @@ def test_live_upload_refuses_missing_secrets(tmp_path, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     video = write_mp4(tmp_path / "clip.mp4")
     caption = caption_file(tmp_path / "caption.json")
-    exit_code = main(
-        ["--platform", "youtube", "--file", str(video), "--caption", str(caption)]
-    )
+    exit_code = main(["--platform", "youtube", "--file", str(video), "--caption", str(caption)])
     assert exit_code == 2
 
 
@@ -362,7 +361,7 @@ def test_tiktok_fixture_direct_posts_the_clip(tmp_path):
 
 @pytest.mark.parametrize(
     ("platform", "secrets", "cover_name"),
-    (
+    [
         (
             "youtube",
             {
@@ -387,7 +386,7 @@ def test_tiktok_fixture_direct_posts_the_clip(tmp_path):
             },
             None,
         ),
-    ),
+    ],
 )
 def test_live_dispatch_uses_named_secrets_and_the_platform_client(
     tmp_path, monkeypatch, platform, secrets, cover_name

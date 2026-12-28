@@ -3,7 +3,7 @@
 JSON files here are the **bootstrap snapshot** for empty databases and CI.
 Runtime edits go through **`/api/v1/admin/catalog`** (superuser); the same
 `app/catalog_admin` upserts power startup seed and `POST .../catalog/import`.
-`app/crud.seed_default_content` delegates to `apply_catalog_bootstrap()`.
+`app.catalog_admin.seed.seed_default_content` delegates to `apply_catalog_bootstrap()`.
 See `backend/docs/catalog-admin-api.md`.
 
 | File | Contents |

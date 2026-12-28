@@ -1,61 +1,74 @@
 """Request and response models for the unified catalogue admin API."""
+
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, cast
 
 from pydantic import BaseModel, Field
 
 
 class TranslationFields(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    venue: Optional[str] = None
-    city: Optional[str] = None
+    """Translation Fields."""
+
+    title: str | None = None
+    description: str | None = None
+    venue: str | None = None
+    city: str | None = None
 
 
 class EventAdminWrite(BaseModel):
+    """Event Admin Write."""
+
     title: str
-    venue: Optional[str] = None
-    city: Optional[str] = None
+    venue: str | None = None
+    city: str | None = None
     start_at: datetime
-    ticket_url: Optional[str] = None
-    source_url: Optional[str] = None
+    ticket_url: str | None = None
+    source_url: str | None = None
     is_cancelled: bool = False
-    image_url: Optional[str] = None
+    image_url: str | None = None
     translations: dict[str, TranslationFields] = Field(default_factory=dict)
 
 
 class EventAdminRead(EventAdminWrite):
+    """Event Admin Read."""
+
     id: int
 
 
 class SongAdminWrite(BaseModel):
+    """Song Admin Write."""
+
     slug: str
     title: str
-    language: Optional[str] = None
-    author: Optional[str] = None
-    year_label: Optional[str] = None
-    source_url: Optional[str] = None
-    lyrics: Optional[str] = None
-    playback_url: Optional[str] = None
-    duration: Optional[str] = None
-    recording_credit: Optional[str] = None
+    language: str | None = None
+    author: str | None = None
+    year_label: str | None = None
+    source_url: str | None = None
+    lyrics: str | None = None
+    playback_url: str | None = None
+    duration: str | None = None
+    recording_credit: str | None = None
     is_live: bool = False
     sort_order: int = 0
-    image_url: Optional[str] = None
+    image_url: str | None = None
 
 
 class SongAdminRead(SongAdminWrite):
+    """Song Admin Read."""
+
     id: int
 
 
 class ReleaseAdminWrite(BaseModel):
+    """Release Admin Write."""
+
     slug: str
-    external_url: Optional[str] = None
-    playback_url: Optional[str] = None
-    cover_url: Optional[str] = None
-    release_date: Optional[datetime] = None
+    external_url: str | None = None
+    playback_url: str | None = None
+    cover_url: str | None = None
+    release_date: datetime | None = None
     sort_order: int = 0
     title: str
     descriptions: dict[str, str] = Field(default_factory=dict)
@@ -63,43 +76,55 @@ class ReleaseAdminWrite(BaseModel):
 
 
 class ReleaseAdminRead(ReleaseAdminWrite):
+    """Release Admin Read."""
+
     id: int
 
 
 class PressAdminWrite(BaseModel):
+    """Press Admin Write."""
+
     url: str
     kind: str = "article"
-    source: Optional[str] = None
-    published_at: Optional[datetime] = None
-    image_url: Optional[str] = None
+    source: str | None = None
+    published_at: datetime | None = None
+    image_url: str | None = None
     translations: dict[str, TranslationFields] = Field(default_factory=dict)
 
 
 class PressAdminRead(PressAdminWrite):
+    """Press Admin Read."""
+
     id: int
 
 
 class MediaAdminWrite(BaseModel):
+    """Media Admin Write."""
+
     media_type: str
     source: str = "local"
-    source_id: Optional[str] = None
+    source_id: str | None = None
     url: str
-    thumbnail_url: Optional[str] = None
-    title: Optional[str] = None
-    alt_text: Optional[str] = None
-    caption: Optional[str] = None
-    lang: Optional[str] = None
+    thumbnail_url: str | None = None
+    title: str | None = None
+    alt_text: str | None = None
+    caption: str | None = None
+    lang: str | None = None
     is_featured: bool = False
     captions: dict[str, str] = Field(default_factory=dict)
     titles: dict[str, str] = Field(default_factory=dict)
 
 
 class MediaAdminRead(MediaAdminWrite):
+    """Media Admin Read."""
+
     id: int
     uploaded_at: datetime
 
 
 class SiteLinkAdminWrite(BaseModel):
+    """Site Link Admin Write."""
+
     key: str
     label: str
     url: str
@@ -108,25 +133,35 @@ class SiteLinkAdminWrite(BaseModel):
 
 
 class SiteLinkAdminRead(SiteLinkAdminWrite):
+    """Site Link Admin Read."""
+
     id: int
 
 
 class SiteSettingAdminWrite(BaseModel):
+    """Site Setting Admin Write."""
+
     key: str
-    lang: Optional[str] = None
+    lang: str | None = None
     value: str
     is_active: bool = True
 
 
 class SiteSettingAdminRead(SiteSettingAdminWrite):
+    """Site Setting Admin Read."""
+
     id: int
 
 
 class CatalogResourcesRead(BaseModel):
+    """Catalog Resources Read."""
+
     resources: list[str]
 
 
 class CatalogImportResult(BaseModel):
+    """Catalog Import Result."""
+
     status: str = "ok"
     source: str = "json"
 
@@ -143,6 +178,8 @@ AdminWriteModel = (
 
 
 def parse_admin_write(resource: str, payload: dict[str, Any]) -> AdminWriteModel:
+    """Parse admin write."""
+
     models = {
         "events": EventAdminWrite,
         "songs": SongAdminWrite,
@@ -155,9 +192,9 @@ def parse_admin_write(resource: str, payload: dict[str, Any]) -> AdminWriteModel
     model = models.get(resource)
     if model is None:
         raise KeyError(resource)
-    return model(**payload)
+    return cast("AdminWriteModel", model(**payload))
 
 
-def parse_admin_patch(resource: str, payload: dict[str, Any]) -> dict[str, Any]:
+def parse_admin_patch(_resource: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Allow partial updates: only fields present in the payload."""
     return payload

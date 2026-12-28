@@ -1,14 +1,20 @@
+"""Async persistence helpers for catalogue rows and users."""
+
 from __future__ import annotations
 
-from collections import Counter
 import re
-from datetime import datetime, timedelta
-from typing import Iterable, List, Optional
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 
+from app.catalog_loader import catalog_constants, catalog_media_seed
+from app.core.security import get_password_hash
+from app.db.columns import col
 from app.db.session import AsyncSessionLocal
+from app.media_albums import PHOTO_CATALOG_LANGS, photo_album_key, translated_photo_album_title
+from app.media_video_titles import translated_video_title
 from app.models import (
     Event,
     EventTranslation,
@@ -24,25 +30,17 @@ from app.models import (
     Song,
     User,
 )
-from app.core.security import get_password_hash
-from app.catalog_loader import catalog_constants, catalog_media_seed
-from app.media_albums import PHOTO_CATALOG_LANGS, photo_album_key, translated_photo_album_title
-from app.media_video_titles import translated_video_title
-from app.song_lyrics import PUBLISHED_SONG_LYRICS
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 _CATALOG = catalog_constants()
 CATALOG_LANGS = tuple(_CATALOG["catalog_langs"])
 MEDIA_SEED = catalog_media_seed()
-MEDIA_CAPTIONS = {
-    seed["url"]: seed["captions"]
-    for seed in MEDIA_SEED
-    if seed.get("captions")
-}
-MEDIA_TITLES = {
-    seed["url"]: seed["titles"]
-    for seed in MEDIA_SEED
-    if seed.get("titles")
-}
+MEDIA_CAPTIONS = {seed["url"]: seed["captions"] for seed in MEDIA_SEED if seed.get("captions")}
+MEDIA_TITLES = {seed["url"]: seed["titles"] for seed in MEDIA_SEED if seed.get("titles")}
 
 VK_VIDEO_OWNER_ID = _CATALOG["vk_video_owner_id"]
 RELEASE_PLAYBACK_URLS = _CATALOG["release_playback_urls"]
@@ -51,51 +49,69 @@ RELEASE_STREAMING_URLS = _CATALOG["release_streaming_urls"]
 SITE_LINK_LABELS = _CATALOG["site_link_labels"]
 
 
-def _vk_playback_from_image(image_url: Optional[str]) -> Optional[str]:
+def _vk_playback_from_image(image_url: str | None) -> str | None:
+    """Vk playback from image."""
+
     match = re.search(r"vk-(\d+)\.jpg", image_url or "")
     if not match:
         return None
     return f"https://vkvideo.ru/video-{VK_VIDEO_OWNER_ID}_{match.group(1)}"
 
 
-def _streaming_links_payload(links: Iterable) -> List[dict]:
+def _streaming_links_payload(links: Iterable[Any]) -> list[dict[str, str]]:
+    """Streaming links payload."""
+
     ordered = sorted(links, key=lambda item: (item.sort_order, item.id or 0))
     return [{"service": item.service, "url": item.url} for item in ordered]
 
 
-def _unavailable_streaming_services(links: Iterable) -> List[str]:
+def _unavailable_streaming_services(links: Iterable[Any]) -> list[str]:
     """Return catalogue services that this single has no published URL for."""
     published = {item.service for item in links}
     return [service for service in STREAMING_SERVICES if service not in published]
 
 
-async def _store_release_streaming_links(session, release: Release, urls_by_service: dict) -> None:
+async def _store_release_streaming_links(
+    session: AsyncSession,
+    release: Release,
+    urls_by_service: dict[str, str],
+) -> None:
     """Write the published streaming URLs for one seeded single.
 
     A service missing from urls_by_service is removed, so a later seed cannot
     keep a stale destination after a single leaves that platform.
     """
     result = await session.exec(
-        select(ReleaseStreamingLink).where(ReleaseStreamingLink.release_id == release.id)
+        select(ReleaseStreamingLink).where(ReleaseStreamingLink.release_id == release.id),
     )
     existing = {row.service: row for row in result.all()}
     published = set(urls_by_service)
-    for service, row in existing.items():
-        if service not in published:
-            await session.delete(row)
+    for stale_service, stale_link in existing.items():
+        if stale_service not in published:
+            await session.delete(stale_link)
     for sort_order, service in enumerate(STREAMING_SERVICES):
         url = urls_by_service.get(service)
         if not url:
             continue
-        row = existing.get(service)
-        if row is None:
-            row = ReleaseStreamingLink(release_id=release.id, service=service)
-        row.url = url
-        row.sort_order = sort_order
-        session.add(row)
+        stored_link = existing.get(service)
+        if stored_link is None:
+            session.add(
+                ReleaseStreamingLink(
+                    release_id=release.id,
+                    service=service,
+                    url=url,
+                    sort_order=sort_order,
+                ),
+            )
+            continue
+        stored_link.url = url
+        stored_link.sort_order = sort_order
+        session.add(stored_link)
 
 
-def _song_playback_url(seed: dict) -> Optional[str]:
+def _song_playback_url(seed: dict[str, Any]) -> str | None:
+    """Song playback url."""
+
     if seed.get("slug") == "vollstandig":
         return "https://www.youtube.com/watch?v=TTzgTo5lWBg"
     return _vk_playback_from_image(seed.get("image_url"))
@@ -105,11 +121,12 @@ SONG_DURATION_PATTERN = re.compile(r"^\d+:\d{2}$")
 SONG_VIDEO_DURATIONS = {
     item["thumbnail_url"]: item["caption"]
     for item in MEDIA_SEED
-    if item.get("media_type") == "video" and SONG_DURATION_PATTERN.fullmatch(item.get("caption") or "")
+    if item.get("media_type") == "video"
+    and SONG_DURATION_PATTERN.fullmatch(item.get("caption") or "")
 }
 
 
-def _song_duration(seed: dict) -> Optional[str]:
+def _song_duration(seed: dict[str, Any]) -> str | None:
     """Return the studio duration, or the published catalogue video length.
 
     Hideout and Vollständig keep the studio-single lengths. Other songs use
@@ -118,7 +135,7 @@ def _song_duration(seed: dict) -> Optional[str]:
     return seed.get("duration") or SONG_VIDEO_DURATIONS.get(seed.get("image_url"))
 
 
-def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
+def normalize_catalog_lang(lang: str | None) -> str | None:
     """Map a site locale onto the language code stored with catalog rows."""
     if not lang:
         return None
@@ -130,7 +147,7 @@ def normalize_catalog_lang(lang: Optional[str]) -> Optional[str]:
     return value
 
 
-def localized_media_caption(item: MediaItem, lang: Optional[str]) -> Optional[str]:
+def localized_media_caption(item: MediaItem, lang: str | None) -> str | None:
     """Return the caption for the requested catalogue language.
 
     English stays on the stored caption. Other languages come from the seed
@@ -139,22 +156,22 @@ def localized_media_caption(item: MediaItem, lang: Optional[str]) -> Optional[st
     captions = MEDIA_CAPTIONS.get(item.url)
     catalog_lang = normalize_catalog_lang(lang)
     if captions and catalog_lang in captions:
-        return captions[catalog_lang]
+        return str(captions[catalog_lang])
     return item.caption
 
 
 SONG_RECORDING_CREDITS = _CATALOG["song_recording_credits"]
 
 
-def localized_song_recording_credit(song: Song, lang: Optional[str]) -> Optional[str]:
+def localized_song_recording_credit(song: Song, lang: str | None) -> str | None:
     """Return the studio recording credit for the requested catalogue language."""
     if not song.recording_credit:
         return None
     catalog_lang = normalize_catalog_lang(lang) or "en"
-    return SONG_RECORDING_CREDITS[catalog_lang]
+    return str(SONG_RECORDING_CREDITS[catalog_lang])
 
 
-def localized_media_title(item: MediaItem, lang: Optional[str]) -> Optional[str]:
+def localized_media_title(item: MediaItem, lang: str | None) -> str | None:
     """Return the title for the requested catalogue language.
 
     When the seed row carries per-language titles, use that map. Video titles
@@ -164,13 +181,15 @@ def localized_media_title(item: MediaItem, lang: Optional[str]) -> Optional[str]
     titles = MEDIA_TITLES.get(item.url)
     catalog_lang = normalize_catalog_lang(lang)
     if titles and catalog_lang in titles:
-        return titles[catalog_lang]
+        return str(titles[catalog_lang])
     if item.media_type == "video":
         return translated_video_title(item.title, catalog_lang)
     return item.title
 
 
-def _pick_translation(translations: Iterable, lang: Optional[str]):
+def _pick_translation(translations: Iterable[Any], lang: str | None) -> Any:
+    """Pick translation."""
+
     translations = list(translations or [])
     if not translations:
         return None
@@ -187,7 +206,9 @@ def _pick_translation(translations: Iterable, lang: Optional[str]):
     return translations[0]
 
 
-def _localized_photo_fields(item: MediaItem, catalog_lang: Optional[str]) -> tuple[Optional[str], Optional[str], Optional[str]]:
+def _localized_photo_fields(
+    item: MediaItem, catalog_lang: str | None,
+) -> tuple[str | None, str | None, str | None]:
     """Return title, alt_text, and caption for one public photo row."""
     title = item.title
     alt_text = item.alt_text
@@ -206,7 +227,11 @@ def _localized_photo_fields(item: MediaItem, catalog_lang: Optional[str]) -> tup
     return title, alt_text, caption
 
 
-async def _sync_photo_album_translations(session, item: MediaItem, legacy_title: str) -> None:
+async def _sync_photo_album_translations(
+    session: AsyncSession,
+    item: MediaItem,
+    legacy_title: str,
+) -> None:
     """Write album_key and per-language titles for one seeded gallery photo."""
     album = photo_album_key(legacy_title)
     if album is None:
@@ -223,7 +248,7 @@ async def _sync_photo_album_translations(session, item: MediaItem, legacy_title:
             select(MediaItemTranslation).where(
                 MediaItemTranslation.media_item_id == item.id,
                 MediaItemTranslation.lang == lang,
-            )
+            ),
         )
         translation = translation_result.first()
         if translation is None:
@@ -238,25 +263,33 @@ async def _sync_photo_album_translations(session, item: MediaItem, legacy_title:
         session.add(translation)
 
 
-async def get_user_by_username(username: str) -> Optional[User]:
+async def get_user_by_username(username: str) -> User | None:
+    """Return user by username."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).where(User.username == username))
         return result.first()
 
 
-async def get_user_by_email(email: str) -> Optional[User]:
+async def get_user_by_email(email: str) -> User | None:
+    """Return user by email."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).where(User.email == email))
         return result.first()
 
 
-async def get_user_by_id(user_id: int) -> Optional[User]:
+async def get_user_by_id(user_id: int) -> User | None:
+    """Return user by id."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).where(User.id == user_id))
         return result.first()
 
 
 async def create_user(user: User) -> User:
+    """Create user."""
+
     async with AsyncSessionLocal() as session:
         session.add(user)
         await session.commit()
@@ -265,6 +298,8 @@ async def create_user(user: User) -> User:
 
 
 async def promote_superuser(user_id: int) -> None:
+    """Promote superuser."""
+
     async with AsyncSessionLocal() as session:
         user = await session.get(User, user_id)
         if user is None:
@@ -275,14 +310,18 @@ async def promote_superuser(user_id: int) -> None:
 
 
 async def list_users() -> list[User]:
+    """List users."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).order_by(User.id))
         return list(result.all())
 
 
-async def count_superusers(*, exclude_user_id: Optional[int] = None) -> int:
+async def count_superusers(*, exclude_user_id: int | None = None) -> int:
+    """Count superusers."""
+
     async with AsyncSessionLocal() as session:
-        statement = select(User).where(User.is_superuser.is_(True))
+        statement = select(User).where(col(User.is_superuser).is_(True))
         if exclude_user_id is not None:
             statement = statement.where(User.id != exclude_user_id)
         result = await session.exec(statement)
@@ -292,9 +331,11 @@ async def count_superusers(*, exclude_user_id: Optional[int] = None) -> int:
 async def update_user_admin_flags(
     user_id: int,
     *,
-    is_superuser: Optional[bool] = None,
-    is_active: Optional[bool] = None,
-) -> Optional[User]:
+    is_superuser: bool | None = None,
+    is_active: bool | None = None,
+) -> User | None:
+    """Update user admin flags."""
+
     async with AsyncSessionLocal() as session:
         user = await session.get(User, user_id)
         if user is None:
@@ -309,7 +350,11 @@ async def update_user_admin_flags(
         return user
 
 
-async def ensure_user(username: str, email: Optional[str], password: str, is_superuser: bool = False) -> User:
+async def ensure_user(
+    username: str, email: str | None, password: str, is_superuser: bool = False,
+) -> User:
+    """Ensure user."""
+
     existing = await get_user_by_username(username)
     if existing:
         return existing
@@ -319,20 +364,23 @@ async def ensure_user(username: str, email: Optional[str], password: str, is_sup
             email=email,
             hashed_password=get_password_hash(password),
             is_superuser=is_superuser,
-        )
+        ),
     )
 
 
 async def create_release_with_translation(
     slug: str,
-    release_date: Optional[datetime],
-    title: Optional[str],
-    description: Optional[str],
+    release_date: datetime | None,
+    title: str | None,
+    description: str | None,
     lang: str,
-    external_url: Optional[str] = None,
-    cover_url: Optional[str] = None,
+    *,
+    external_url: str | None = None,
+    cover_url: str | None = None,
     sort_order: int = 0,
 ) -> Release:
+    """Create release with translation."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(Release).where(Release.slug == slug))
         release = result.first()
@@ -359,11 +407,13 @@ async def create_release_with_translation(
             select(ReleaseTranslation).where(
                 ReleaseTranslation.release_id == release.id,
                 ReleaseTranslation.lang == lang,
-            )
+            ),
         )
         translation = tr_result.first()
         if not translation:
-            translation = ReleaseTranslation(release_id=release.id, lang=lang, title=title, description=description)
+            translation = ReleaseTranslation(
+                release_id=release.id, lang=lang, title=title, description=description,
+            )
         else:
             translation.title = title or translation.title
             translation.description = description or translation.description
@@ -372,13 +422,15 @@ async def create_release_with_translation(
         return release
 
 
-async def list_releases(lang: Optional[str] = None) -> List[dict]:
+async def list_releases(lang: str | None = None) -> list[dict[str, Any]]:
+    """List releases."""
+
     lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(Release)
             .options(selectinload(Release.translations), selectinload(Release.streaming_links))
-            .order_by(Release.release_date.desc().nullslast(), Release.id.desc())
+            .order_by(col(Release.release_date).desc().nullslast(), col(Release.id).desc()),
         )
         items = []
         for release in result.all():
@@ -390,13 +442,17 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
                     "external_url": release.external_url,
                     "playback_url": release.playback_url,
                     "cover_url": release.cover_url,
-                    "release_date": release.release_date.isoformat() if release.release_date else None,
+                    "release_date": release.release_date.isoformat()
+                    if release.release_date
+                    else None,
                     "sort_order": release.sort_order,
                     "title": getattr(translation, "title", None),
                     "description": getattr(translation, "description", None),
                     "streaming_links": _streaming_links_payload(release.streaming_links),
-                    "unavailable_services": _unavailable_streaming_services(release.streaming_links),
-                }
+                    "unavailable_services": _unavailable_streaming_services(
+                        release.streaming_links,
+                    ),
+                },
             )
         return items
 
@@ -404,7 +460,9 @@ async def list_releases(lang: Optional[str] = None) -> List[dict]:
 SONG_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
-def _public_song_dict(song: Song, lang: Optional[str]) -> dict:
+def _public_song_dict(song: Song, lang: str | None) -> dict[str, Any]:
+    """Public song dict."""
+
     return {
         "id": song.id,
         "slug": song.slug,
@@ -423,14 +481,16 @@ def _public_song_dict(song: Song, lang: Optional[str]) -> dict:
     }
 
 
-async def list_songs(lang: Optional[str] = None) -> List[dict]:
+async def list_songs(lang: str | None = None) -> list[dict[str, Any]]:
     """Return the public song catalogue in published order."""
     async with AsyncSessionLocal() as session:
-        result = await session.exec(select(Song).order_by(Song.sort_order.asc(), Song.id.asc()))
+        result = await session.exec(
+            select(Song).order_by(col(Song.sort_order).asc(), col(Song.id).asc()),
+        )
         return [_public_song_dict(song, lang) for song in result.all()]
 
 
-async def get_song_by_slug(slug: str, lang: Optional[str] = None) -> Optional[dict]:
+async def get_song_by_slug(slug: str, lang: str | None = None) -> dict[str, Any] | None:
     """Return one published song when the slug matches the catalogue."""
     if not SONG_SLUG_PATTERN.fullmatch(slug):
         return None
@@ -444,15 +504,18 @@ async def get_song_by_slug(slug: str, lang: Optional[str] = None) -> Optional[di
 
 async def create_event(
     title: str,
-    venue: Optional[str],
-    city: Optional[str],
+    venue: str | None,
+    city: str | None,
     start_at: datetime,
-    metadata_json: Optional[str] = None,
-    ticket_url: Optional[str] = None,
-    source_url: Optional[str] = None,
+    *,
+    _metadata_json: str | None = None,
+    ticket_url: str | None = None,
+    source_url: str | None = None,
     lang: str = "en",
-    description: Optional[str] = None,
+    description: str | None = None,
 ) -> Event:
+    """Create event."""
+
     async with AsyncSessionLocal() as session:
         event = Event(
             title=title,
@@ -479,11 +542,15 @@ async def create_event(
         return event
 
 
-async def list_events(lang: Optional[str] = None) -> List[dict]:
+async def list_events(lang: str | None = None) -> list[dict[str, Any]]:
+    """List events."""
+
     lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
-            select(Event).options(selectinload(Event.translations)).order_by(Event.start_at.asc())
+            select(Event)
+            .options(selectinload(Event.translations))
+            .order_by(col(Event.start_at).asc()),
         )
         items = []
         for event in result.all():
@@ -510,12 +577,16 @@ async def list_events(lang: Optional[str] = None) -> List[dict]:
                     "is_cancelled": event.is_cancelled,
                     "description": description,
                     "image_url": event.image_url,
-                }
+                },
             )
         return items
 
 
-async def update_media_item(item_id: int, title: Optional[str], caption: Optional[str], is_featured: Optional[bool]) -> Optional[MediaItem]:
+async def update_media_item(
+    item_id: int, title: str | None, caption: str | None, is_featured: bool | None,
+) -> MediaItem | None:
+    """Update media item."""
+
     async with AsyncSessionLocal() as session:
         item = await session.get(MediaItem, item_id)
         if item is None:
@@ -527,7 +598,9 @@ async def update_media_item(item_id: int, title: Optional[str], caption: Optiona
             item.caption = caption
         if is_featured is not None:
             if is_featured:
-                featured = await session.exec(select(MediaItem).where(MediaItem.is_featured.is_(True)))
+                featured = await session.exec(
+                    select(MediaItem).where(col(MediaItem.is_featured).is_(True)),
+                )
                 for other in featured.all():
                     other.is_featured = False
                     session.add(other)
@@ -539,6 +612,8 @@ async def update_media_item(item_id: int, title: Optional[str], caption: Optiona
 
 
 async def save_media_item(item: MediaItem) -> MediaItem:
+    """Save media item."""
+
     async with AsyncSessionLocal() as session:
         session.add(item)
         await session.commit()
@@ -546,20 +621,26 @@ async def save_media_item(item: MediaItem) -> MediaItem:
         return item
 
 
-async def list_media(media_type: Optional[str] = None, featured_only: bool = False, lang: Optional[str] = None) -> List[dict]:
+async def list_media(
+    media_type: str | None = None, featured_only: bool = False, lang: str | None = None,
+) -> list[dict[str, Any]]:
+    """List media."""
+
     async with AsyncSessionLocal() as session:
         stmt = (
             select(MediaItem)
             .options(selectinload(MediaItem.translations))
-            .order_by(MediaItem.is_featured.desc(), MediaItem.uploaded_at.desc())
+            .order_by(col(MediaItem.is_featured).desc(), col(MediaItem.uploaded_at).desc())
         )
         if media_type:
             stmt = stmt.where(MediaItem.media_type == media_type)
         if featured_only:
-            stmt = stmt.where(MediaItem.is_featured.is_(True))
+            stmt = stmt.where(col(MediaItem.is_featured).is_(True))
         catalog_lang = normalize_catalog_lang(lang)
         if catalog_lang:
-            stmt = stmt.where((MediaItem.lang == catalog_lang) | (MediaItem.lang.is_(None)))
+            stmt = stmt.where(
+                (col(MediaItem.lang) == catalog_lang) | (col(MediaItem.lang).is_(None)),
+            )
         result = await session.exec(stmt)
         rows = []
         for item in result.all():
@@ -590,12 +671,12 @@ async def list_media(media_type: Optional[str] = None, featured_only: bool = Fal
                     "lang": item.lang,
                     "is_featured": item.is_featured,
                     "uploaded_at": item.uploaded_at.isoformat() if item.uploaded_at else None,
-                }
+                },
             )
         return rows
 
 
-def localized_site_link_label(item: SiteLink, lang: Optional[str]) -> str:
+def localized_site_link_label(item: SiteLink, lang: str | None) -> str:
     """Return the official-link label for the requested catalogue language.
 
     Seeded platforms keep per-language names. A link whose key is not in that
@@ -604,17 +685,17 @@ def localized_site_link_label(item: SiteLink, lang: Optional[str]) -> str:
     labels = SITE_LINK_LABELS.get(item.key)
     catalog_lang = normalize_catalog_lang(lang)
     if labels and catalog_lang in labels:
-        return labels[catalog_lang]
+        return str(labels[catalog_lang])
     return item.label
 
 
-async def list_site_links(lang: Optional[str] = None) -> List[dict]:
+async def list_site_links(lang: str | None = None) -> list[dict[str, Any]]:
     """Return the active official links with labels for the catalogue language."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(SiteLink)
-            .where(SiteLink.is_active.is_(True))
-            .order_by(SiteLink.sort_order.asc(), SiteLink.id.asc())
+            .where(col(SiteLink.is_active).is_(True))
+            .order_by(col(SiteLink.sort_order).asc(), col(SiteLink.id).asc()),
         )
         return [
             {
@@ -628,13 +709,15 @@ async def list_site_links(lang: Optional[str] = None) -> List[dict]:
         ]
 
 
-async def get_site_settings(lang: Optional[str] = None) -> dict[str, str]:
+async def get_site_settings(lang: str | None = None) -> dict[str, str]:
+    """Return site settings."""
+
     lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
             select(SiteSetting)
-            .where(SiteSetting.is_active.is_(True))
-            .order_by(SiteSetting.id.asc())
+            .where(col(SiteSetting.is_active).is_(True))
+            .order_by(col(SiteSetting.id).asc()),
         )
         items = result.all()
         values: dict[str, str] = {}
@@ -650,18 +733,28 @@ async def get_site_settings(lang: Optional[str] = None) -> dict[str, str]:
 
 async def create_press_item(
     url: str,
-    title: Optional[str] = None,
+    *,
+    title: str | None = None,
     kind: str = "article",
-    source: Optional[str] = None,
-    published_at: Optional[datetime] = None,
-    description: Optional[str] = None,
+    source: str | None = None,
+    published_at: datetime | None = None,
+    description: str | None = None,
     lang: str = "en",
 ) -> PressItem:
+    """Create press item."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(PressItem).where(PressItem.url == url))
         item = result.first()
         if not item:
-            item = PressItem(url=url, title=title, kind=kind, source=source, published_at=published_at, description=description)
+            item = PressItem(
+                url=url,
+                title=title,
+                kind=kind,
+                source=source,
+                published_at=published_at,
+                description=description,
+            )
             session.add(item)
             await session.commit()
             await session.refresh(item)
@@ -669,11 +762,13 @@ async def create_press_item(
             select(PressItemTranslation).where(
                 PressItemTranslation.press_item_id == item.id,
                 PressItemTranslation.lang == lang,
-            )
+            ),
         )
         translation = tr_result.first()
         if not translation:
-            translation = PressItemTranslation(press_item_id=item.id, lang=lang, title=title, description=description)
+            translation = PressItemTranslation(
+                press_item_id=item.id, lang=lang, title=title, description=description,
+            )
         else:
             translation.title = title or translation.title
             translation.description = description or translation.description
@@ -682,11 +777,15 @@ async def create_press_item(
         return item
 
 
-async def list_press_items(lang: Optional[str] = None) -> List[dict]:
+async def list_press_items(lang: str | None = None) -> list[dict[str, Any]]:
+    """List press items."""
+
     lang = normalize_catalog_lang(lang)
     async with AsyncSessionLocal() as session:
         result = await session.exec(
-            select(PressItem).options(selectinload(PressItem.translations)).order_by(PressItem.published_at.desc().nullslast(), PressItem.id.desc())
+            select(PressItem)
+            .options(selectinload(PressItem.translations))
+            .order_by(col(PressItem.published_at).desc().nullslast(), col(PressItem.id).desc()),
         )
         items = []
         for item in result.all():
@@ -707,26 +806,19 @@ async def list_press_items(lang: Optional[str] = None) -> List[dict]:
                     "published_at": item.published_at.isoformat() if item.published_at else None,
                     "description": description,
                     "image_url": item.image_url,
-                }
+                },
             )
         return items
 
 
 def _event_day_bounds(start_at: datetime) -> tuple[datetime, datetime]:
     """Return the naive midnight range that contains one concert day."""
-    day_start = datetime(start_at.year, start_at.month, start_at.day)
+    naive_start = start_at.replace(tzinfo=None) if start_at.tzinfo else start_at
+    day_start = datetime(naive_start.year, naive_start.month, naive_start.day, tzinfo=UTC)
     return day_start, day_start + timedelta(days=1)
 
 
-def _normalize_event_seed(seed: dict) -> dict:
+def _normalize_event_seed(seed: dict[str, Any]) -> dict[str, Any]:
     """Return one event seed as a record with per-language translations."""
     translations = seed.get("translations") or {"en": {"title": seed["title"]}}
     return {**seed, "translations": translations}
-
-
-async def seed_default_content() -> None:
-    """Upsert the public catalogue via the admin catalogue layer (JSON bootstrap)."""
-    from app.catalog_admin.bootstrap import apply_catalog_bootstrap
-
-    await apply_catalog_bootstrap()
-

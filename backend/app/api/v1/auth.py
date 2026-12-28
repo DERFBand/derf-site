@@ -2,15 +2,21 @@ from __future__ import annotations
 
 import re
 from json import JSONDecodeError
-from typing import Optional
+from typing import Annotated
 from urllib.parse import quote, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+import httpx
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 
+from app.api.deps import CurrentUser
 from app.core.config import settings
-from app.core.security import create_access_token, get_current_user, get_password_hash, verify_password
+from app.core.security import (
+    create_access_token,
+    get_password_hash,
+    verify_password,
+)
 from app.crud import create_user, get_user_by_email, get_user_by_username
 from app.db.session import AsyncSessionLocal
 from app.forum_archive import claim_archive_posts, get_user_by_vk_id
@@ -53,7 +59,7 @@ def _login_page_path(request: Request) -> str:
     return "/login"
 
 
-async def _user_for_credentials(username: str, password: str) -> Optional[User]:
+async def _user_for_credentials(username: str, password: str) -> User | None:
     if not username or not password:
         return None
     user = await get_user_by_username(username)
@@ -63,7 +69,7 @@ async def _user_for_credentials(username: str, password: str) -> Optional[User]:
 
 
 def _is_form_login(request: Request) -> bool:
-    content_type = request.headers.get("content-type", "")
+    content_type = str(request.headers.get("content-type") or "")
     return content_type.startswith(_FORM_CONTENT_TYPES)
 
 
@@ -98,30 +104,37 @@ async def find_or_create_vk_user(vk_user_id: int, display_name: str) -> User:
             hashed_password=None,
             display_name=display_name,
             vk_user_id=vk_user_id,
-        )
+        ),
     )
     await claim_archive_posts(created)
     return created
 
 
 @router.post("/register", response_model=UserRead)
-async def register(data: UserCreate):
+async def register(data: UserCreate) -> UserRead:
     existing = await get_user_by_username(data.username)
     if existing:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already taken")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Username already taken",
+        )
     if data.email and await get_user_by_email(data.email):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already taken")
-    user = User(username=data.username, email=data.email, hashed_password=get_password_hash(data.password))
+    user = User(
+        username=data.username, email=data.email, hashed_password=get_password_hash(data.password),
+    )
     created = await create_user(user)
     return _to_user_read(created)
 
 
 @router.post("/login", response_model=Token)
-async def login(request: Request):
+async def login(request: Request) -> Token | RedirectResponse:
     if _is_form_login(request):
         form = await request.form()
         page = _login_page_path(request)
-        user = await _user_for_credentials(str(form.get("username") or ""), str(form.get("password") or ""))
+        user = await _user_for_credentials(
+            str(form.get("username") or ""),
+            str(form.get("password") or ""),
+        )
         if user is None:
             return RedirectResponse(f"{page}?signin=failed", status_code=status.HTTP_303_SEE_OTHER)
         token = create_access_token(str(user.id))
@@ -131,8 +144,11 @@ async def login(request: Request):
         )
     try:
         data = UserLogin(**(await request.json()))
-    except (ValidationError, JSONDecodeError, TypeError, ValueError):
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid login payload")
+    except (ValidationError, JSONDecodeError, TypeError, ValueError) as err:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid login payload",
+        ) from err
     user = await _user_for_credentials(data.username, data.password)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
@@ -140,40 +156,52 @@ async def login(request: Request):
 
 
 @router.get("/me", response_model=UserRead)
-async def me(current_user: User = Depends(get_current_user)):
+async def me(current_user: CurrentUser) -> UserRead:
     return _to_user_read(current_user)
 
 
 @router.get("/vk/status", response_model=VkLoginStatus)
-async def vk_login_status():
+async def vk_login_status() -> VkLoginStatus:
     return VkLoginStatus(configured=settings.vk_login_configured)
 
 
 @router.get("/vk/start")
-async def vk_login_start():
+async def vk_login_start() -> RedirectResponse:
     if not settings.vk_login_configured:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="VK login is not configured")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="VK login is not configured",
+        )
     return RedirectResponse(vk_authorize_url(create_vk_state()), status_code=status.HTTP_302_FOUND)
 
 
 @router.get("/vk/callback")
 async def vk_login_callback(
-    code: Optional[str] = Query(default=None),
-    state: Optional[str] = Query(default=None),
-    error: Optional[str] = Query(default=None),
-):
+    code: Annotated[str | None, Query()] = None,
+    state: Annotated[str | None, Query()] = None,
+    error: Annotated[str | None, Query()] = None,
+) -> RedirectResponse:
     if not settings.vk_login_configured:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="VK login is not configured")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="VK login is not configured",
+        )
     if error or not code or not vk_state_is_valid(state):
-        return RedirectResponse(_frontend_login_url("vk_error=1"), status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(
+            _frontend_login_url("vk_error=1"), status_code=status.HTTP_302_FOUND,
+        )
     try:
         token_payload = await exchange_vk_code(code)
-        profile = await fetch_vk_profile(token_payload["access_token"], int(token_payload["user_id"]))
-        user = await find_or_create_vk_user(int(token_payload["user_id"]), vk_display_name(profile))
-    except Exception:
-        return RedirectResponse(_frontend_login_url("vk_error=1"), status_code=status.HTTP_302_FOUND)
+        access = str(token_payload["access_token"])
+        vk_user_id = int(token_payload["user_id"])
+        profile = await fetch_vk_profile(access, vk_user_id)
+        user = await find_or_create_vk_user(vk_user_id, vk_display_name(profile))
+    except (HTTPException, httpx.HTTPError, OSError, ValueError, KeyError, TypeError):
+        return RedirectResponse(
+            _frontend_login_url("vk_error=1"), status_code=status.HTTP_302_FOUND,
+        )
     if not user.is_active:
-        return RedirectResponse(_frontend_login_url("vk_error=1"), status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(
+            _frontend_login_url("vk_error=1"), status_code=status.HTTP_302_FOUND,
+        )
     access_token = create_access_token(str(user.id))
     return RedirectResponse(
         _frontend_login_url(f"vk_token={quote(access_token, safe='')}"),

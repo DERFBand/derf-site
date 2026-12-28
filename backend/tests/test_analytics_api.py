@@ -51,9 +51,14 @@ def test_page_view_is_counted_without_query_or_full_referrer(client):
     assert recorded.status_code == 204
 
     body = _summary(client).json()
-    assert _count(body, "by_path", "path", "/shows") == _count(before, "by_path", "path", "/shows") + 1
+    assert (
+        _count(body, "by_path", "path", "/shows") == _count(before, "by_path", "path", "/shows") + 1
+    )
     assert _count(body, "by_lang", "lang", "ru") == _count(before, "by_lang", "lang", "ru") + 1
-    assert _count(body, "by_referrer", "host", "t.me") == _count(before, "by_referrer", "host", "t.me") + 1
+    assert (
+        _count(body, "by_referrer", "host", "t.me")
+        == _count(before, "by_referrer", "host", "t.me") + 1
+    )
 
 
 def test_repeat_view_and_own_site_referrer_collapse(client):
@@ -68,18 +73,32 @@ def test_repeat_view_and_own_site_referrer_collapse(client):
     assert client.get("/api/v1/analytics/hit", params=params).status_code == 204
 
     body = _summary(client).json()
-    assert _count(body, "by_path", "path", "/music") == _count(before, "by_path", "path", "/music") + 1
+    assert (
+        _count(body, "by_path", "path", "/music") == _count(before, "by_path", "path", "/music") + 1
+    )
     assert all(item["host"] != "derfband.com" for item in body["by_referrer"])
 
 
 def test_same_path_in_another_language_is_kept(client):
     visitor = "33333333-3333-4333-8333-333333333333"
     before = _summary(client).json()
-    assert client.get("/api/v1/analytics/hit", params={"path": "/press", "lang": "en", "vid": visitor}).status_code == 204
-    assert client.get("/api/v1/analytics/hit", params={"path": "/press", "lang": "ru", "vid": visitor}).status_code == 204
+    assert (
+        client.get(
+            "/api/v1/analytics/hit", params={"path": "/press", "lang": "en", "vid": visitor}
+        ).status_code
+        == 204
+    )
+    assert (
+        client.get(
+            "/api/v1/analytics/hit", params={"path": "/press", "lang": "ru", "vid": visitor}
+        ).status_code
+        == 204
+    )
 
     body = _summary(client).json()
-    assert _count(body, "by_path", "path", "/press") == _count(before, "by_path", "path", "/press") + 2
+    assert (
+        _count(body, "by_path", "path", "/press") == _count(before, "by_path", "path", "/press") + 2
+    )
     assert _count(body, "by_lang", "lang", "en") >= _count(before, "by_lang", "lang", "en") + 1
     assert _count(body, "by_lang", "lang", "ru") >= _count(before, "by_lang", "lang", "ru") + 1
 
@@ -99,14 +118,20 @@ def test_locale_prefix_is_stored_as_the_page_path(client):
 def test_follow_up_page_does_not_become_a_direct_visit(client):
     visitor = str(uuid4())
     before = _summary(client).json()
-    assert client.get(
-        "/api/v1/analytics/hit",
-        params={"path": "/", "lang": "en", "vid": visitor, "ref": "https://t.me/derf"},
-    ).status_code == 204
-    assert client.get(
-        "/api/v1/analytics/hit",
-        params={"path": "/music", "lang": "en", "vid": visitor},
-    ).status_code == 204
+    assert (
+        client.get(
+            "/api/v1/analytics/hit",
+            params={"path": "/", "lang": "en", "vid": visitor, "ref": "https://t.me/derf"},
+        ).status_code
+        == 204
+    )
+    assert (
+        client.get(
+            "/api/v1/analytics/hit",
+            params={"path": "/music", "lang": "en", "vid": visitor},
+        ).status_code
+        == 204
+    )
     after = _summary(client).json()
     assert after["pageviews"] == before["pageviews"] + 2
     assert after["visitors"] == before["visitors"] + 1
@@ -128,9 +153,7 @@ def test_cross_site_request_is_not_stored(client):
 def test_spoofed_forwarded_for_shares_one_bucket(client):
     import app.api.v1.analytics as analytics
 
-    analytics._recent_hits.clear()
-    previous = analytics._RATE_LIMIT
-    analytics._RATE_LIMIT = 2
+    previous = analytics.reset_hit_rate_state_for_tests(limit=2)
     before = _summary(client).json()["pageviews"]
     try:
         for index, address in enumerate(["203.0.113.1", "203.0.113.2", "203.0.113.3"]):
@@ -146,8 +169,7 @@ def test_spoofed_forwarded_for_shares_one_bucket(client):
         after = _summary(client).json()["pageviews"]
         assert after - before == 2
     finally:
-        analytics._RATE_LIMIT = previous
-        analytics._recent_hits.clear()
+        analytics.restore_hit_rate_state_for_tests(previous)
 
 
 def test_rejects_path_outside_the_site(client):

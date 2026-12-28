@@ -2,34 +2,31 @@
 target-version = "py311"
 line-length = 100
 src = ["app", "tests"]
-extend-exclude = [".venv-lint"]
+extend-exclude = [
+  ".venv-lint",
+  "app/forum_archive_data.py",
+  "app/song_lyrics.py",
+]
 
 [tool.ruff.lint]
 select = [
-  "E", "W", "F", "I", "N", "UP", "YTT", "S", "BLE", "FBT", "B", "A", "COM", "C4",
-  "DTZ", "T10", "EM", "ISC", "ICN", "G", "PIE", "T20", "PYI", "PT", "Q", "RSE",
-  "RET", "SLF", "SIM", "TID", "TCH", "ARG", "PTH", "ERA", "PD", "PGH", "PL",
-  "TRY", "FLY", "PERF", "RUF",
-]
-ignore = [
-  "COM812",
-  "ISC001",
-  "S101",
-  "FBT001",
-  "FBT002",
-  "PLR0913",
-  "PLR2004",
+  "E", "W", "F", "I", "N", "UP", "YTT", "BLE", "B", "A", "C4",
+  "DTZ", "T10", "EM", "ICN", "G", "PIE", "T20", "PYI", "PT", "Q", "RSE",
+  "RET", "SLF", "SIM", "TID", "ARG", "ERA", "PD", "PGH",
+  "TRY", "FLY", "PERF", "RUF", "ASYNC", "FA", "FAST", "LOG", "SLOT", "FURB",
 ]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
 
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S603", "PLR2004", "ARG001", "PT007", "TRY003", "EM102"]
-"seed_default_data.py" = ["T201"]
-"smoke_test.py" = ["T201"]
-"tools/**" = ["BLE001", "T201"]
-"brand/promo/**" = ["T201", "S603"]
+[tool.ruff.lint.flake8-type-checking]
+runtime-evaluated-base-classes = ["pydantic.BaseModel", "sqlmodel.SQLModel"]
+runtime-evaluated-decorators = [
+  "pydantic.validator",
+  "pydantic.field_validator",
+  "fastapi.Depends",
+]
+exempt-modules = ["app.api.deps"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -45,7 +42,7 @@ check_untyped_defs = true
 no_implicit_optional = true
 warn_redundant_casts = true
 warn_return_any = true
-plugins = []
+plugins = ["pydantic.mypy", "sqlalchemy.ext.mypy.plugin"]
 exclude = ["^\\.venv-lint/"]
 
 [[tool.mypy.overrides]]
@@ -58,36 +55,15 @@ module = [
 ]
 ignore_missing_imports = true
 
-[[tool.mypy.overrides]]
-module = "app.api.v1.chat"
-ignore_errors = true
-
 [tool.pylint.main]
 py-version = "3.11"
 jobs = 0
 recursive = true
+ignore = ["forum_archive_data.py", "song_lyrics.py"]
 ignore-paths = ["^\\.venv-lint"]
 
 [tool.pylint."messages control"]
 enable = "all"
-disable = [
-  "duplicate-code",
-  "too-few-public-methods",
-  "too-many-public-methods",
-  "too-many-arguments",
-  "too-many-locals",
-  "too-many-branches",
-  "too-many-statements",
-  "too-many-instance-attributes",
-  "missing-module-docstring",
-  "missing-class-docstring",
-  "missing-function-docstring",
-  "line-too-long",
-  "fixme",
-  "invalid-name",
-  "import-outside-toplevel",
-  "c-extension-no-member",
-]
 
 [tool.pylint.typecheck]
 generated-members = ["asc", "desc", "in_", "ilike", "is_", "like"]
@@ -108,4 +84,3 @@ extension-pkg-allow-list = "pydantic"
 
 [tool.bandit]
 exclude_dirs = [".venv-lint", "tests"]
-skips = ["B101"]

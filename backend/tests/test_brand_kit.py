@@ -28,14 +28,30 @@ PLATFORMS = (
     "bandcamp",
 )
 PLATFORM_NAMES = frozenset(PLATFORMS)
-SIZE_CELL = re.compile(r"^(\d+)×(\d+)$")
+SIZE_CELL = re.compile(r"^(\d+)[x\u00d7](\d+)$", re.IGNORECASE)
 COPY_FILES = {
     "short-en.txt": ("D.E.R.F.", "Deutsch", "English", "Русский", "Français"),
     "long-en.txt": ("D.E.R.F.", "Alexey Dobrov", "Stanislav Nazarov", "Andrey Filippov"),
     "short-ru.txt": ("D.E.R.F.", "Deutsch", "English", "Русский", "Français"),
     "long-ru.txt": ("D.E.R.F.", "Алексей Добров", "Станислав Назаров", "Андрей Филиппов"),
-    "short-de.txt": ("D.E.R.F.", "Deutsch", "English", "Русский", "Français", "Sankt Petersburg", "Hard Rock"),
-    "short-fr.txt": ("D.E.R.F.", "Deutsch", "English", "Русский", "Français", "Saint-Pétersbourg", "hard rock"),
+    "short-de.txt": (
+        "D.E.R.F.",
+        "Deutsch",
+        "English",
+        "Русский",
+        "Français",
+        "Sankt Petersburg",
+        "Hard Rock",
+    ),
+    "short-fr.txt": (
+        "D.E.R.F.",
+        "Deutsch",
+        "English",
+        "Русский",
+        "Français",
+        "Saint-Pétersbourg",
+        "hard rock",
+    ),
 }
 PUBLIC_NAME_OUTSIDE_HANDLE = re.compile(r"(?i)(?<![a-z0-9_.])derf(?![a-z0-9_.])")
 SITE_URL = "https://derfband.com"
@@ -68,9 +84,19 @@ LINEUP_EN = (
     "Andrey Filippov — bass and vocals",
 )
 LINEUP_RU = (
-    "Алексей Добров — гитара и вокал",
-    "Станислав Назаров — ударные и вокал",
-    "Андрей Филиппов — бас и вокал",
+    (
+        "\u0410\u043b\u0435\u043a\u0441\u0435\u0439 \u0414\u043e\u0431\u0440\u043e\u0432 \u2014 "
+        "\u0433\u0438\u0442\u0430\u0440\u0430 \u0438 \u0432\u043e\u043a\u0430\u043b"
+    ),
+    (
+        "\u0421\u0442\u0430\u043d\u0438\u0441\u043b\u0430\u0432 "
+        "\u041d\u0430\u0437\u0430\u0440\u043e\u0432 \u2014 "
+        "\u0443\u0434\u0430\u0440\u043d\u044b\u0435 \u0438 \u0432\u043e\u043a\u0430\u043b"
+    ),
+    (
+        "\u0410\u043d\u0434\u0440\u0435\u0439 \u0424\u0438\u043b\u0438\u043f\u043f\u043e\u0432 "
+        "\u2014 \u0431\u0430\u0441 \u0438 \u0432\u043e\u043a\u0430\u043b"
+    ),
 )
 
 
@@ -97,7 +123,8 @@ def read_documented_image_sizes() -> dict[tuple[str, str], tuple[int, int]]:
             continue
         avatar = SIZE_CELL.fullmatch(cells[1])
         cover = SIZE_CELL.fullmatch(cells[2])
-        assert avatar is not None and cover is not None, line
+        assert avatar is not None, line
+        assert cover is not None, line
         sizes[(cells[0], "avatar")] = (int(avatar.group(1)), int(avatar.group(2)))
         sizes[(cells[0], "cover")] = (int(cover.group(1)), int(cover.group(2)))
     return sizes
@@ -161,7 +188,9 @@ def test_copy_directory_holds_only_the_required_bios():
 
 def test_avatar_and_cover_files_match_platform_sizes():
     documented = read_documented_image_sizes()
-    assert set(documented) == {(platform, kind) for platform in PLATFORMS for kind in ("avatar", "cover")}
+    assert set(documented) == {
+        (platform, kind) for platform in PLATFORMS for kind in ("avatar", "cover")
+    }
     for platform in PLATFORMS:
         for kind in ("avatar", "cover"):
             path = image_path(platform, kind)

@@ -1,49 +1,69 @@
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'next-i18next'
+import { useTranslation } from "next-i18next";
+import { useEffect, useRef, useState } from "react";
 
-import { catalogLang, DEFAULT_LOCALE } from './locale'
+import { DEFAULT_LOCALE, catalogLang } from "./locale";
 
-export function skipClientCatalogFetch(staticLang, lang, initiallyFailed = false) {
-  if (initiallyFailed) return false
-  return staticLang != null && lang === staticLang
+export function skipClientCatalogFetch(
+  staticLang,
+  lang,
+  initiallyFailed = false,
+  forceClientFetch = false,
+) {
+  if (forceClientFetch || initiallyFailed) return false;
+  return staticLang != null && lang === staticLang;
 }
 
-export function useLocalizedCatalog({ staticLang, initialValue, fetchValue, initiallyFailed = false }) {
-  const { i18n } = useTranslation('common')
-  const lang = catalogLang(i18n.language || DEFAULT_LOCALE)
-  const clientOnly = staticLang == null || initiallyFailed
-  const [value, setValue] = useState(initialValue)
-  const [loading, setLoading] = useState(clientOnly)
-  const [failed, setFailed] = useState(initiallyFailed)
+export function useLocalizedCatalog({
+  staticLang,
+  initialValue,
+  fetchValue,
+  initiallyFailed = false,
+  forceClientFetch = false,
+}) {
+  const { i18n } = useTranslation("common");
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE);
+  const clientOnly = staticLang == null || initiallyFailed;
+  const [value, setValue] = useState(initialValue);
+  const [loading, setLoading] = useState(clientOnly);
+  const [failed, setFailed] = useState(initiallyFailed);
+  const initialValueRef = useRef(initialValue);
+  initialValueRef.current = initialValue;
 
   useEffect(() => {
-    if (!skipClientCatalogFetch(staticLang, lang, initiallyFailed)) return undefined
-    setValue(initialValue)
-    setLoading(false)
-    setFailed(Boolean(initiallyFailed))
-    return undefined
-  }, [lang, staticLang, initiallyFailed, initialValue])
+    if (!skipClientCatalogFetch(staticLang, lang, initiallyFailed, forceClientFetch)) {
+      return undefined;
+    }
+    setValue(initialValue);
+    setLoading(false);
+    setFailed(Boolean(initiallyFailed));
+    return undefined;
+  }, [lang, staticLang, initiallyFailed, forceClientFetch, initialValue]);
 
   useEffect(() => {
-    if (skipClientCatalogFetch(staticLang, lang, initiallyFailed)) return undefined
-    let cancelled = false
-    setLoading(true)
-    setFailed(false)
+    if (skipClientCatalogFetch(staticLang, lang, initiallyFailed, forceClientFetch)) {
+      return undefined;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setFailed(false);
     fetchValue(lang)
       .then((data) => {
-        if (!cancelled) setValue(data)
+        if (!cancelled) setValue(data);
       })
       .catch(() => {
         if (!cancelled) {
-          setValue(Array.isArray(initialValue) ? [] : null)
-          setFailed(true)
+          const fallback = initialValueRef.current;
+          setValue(Array.isArray(fallback) ? [] : null);
+          setFailed(true);
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [lang, staticLang, initiallyFailed, fetchValue])
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, staticLang, initiallyFailed, forceClientFetch, fetchValue]);
 
-  return { value, loading, failed, lang }
+  return { value, loading, failed, lang };
 }

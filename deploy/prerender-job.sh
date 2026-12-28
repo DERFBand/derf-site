@@ -53,11 +53,16 @@ fi
   pushd "${ROOT}/frontend" >/dev/null
   prerender_npm="$(dirname "${prerender_node}")/npm"
   if [[ ! -x "${prerender_npm}" ]]; then
-    prerender_npm="npm"
+    prerender_npm=""
   fi
   if [[ ! -x ./node_modules/.bin/playwright ]]; then
     echo "Installing Playwright for prerender (production npm ci omits devDependencies)."
-    if ! env PATH="${prerender_path}" "${prerender_node}" "${prerender_npm}" install \
+    if [[ -n "${prerender_npm}" ]]; then
+      playwright_install=(env PATH="${prerender_path}" "${prerender_npm}" install)
+    else
+      playwright_install=(env PATH="${prerender_path}" npm install)
+    fi
+    if ! "${playwright_install[@]}" \
         --no-save --no-fund --loglevel=error playwright@^1.66.1; then
       echo "Playwright npm install failed."
       popd >/dev/null

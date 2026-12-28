@@ -16,12 +16,20 @@ from upload_short.credentials import (
     vk_group_id,
 )
 from upload_short.errors import UploadError
-from upload_short.files import require_video_file
+from upload_short.files import (
+    require_instagram_reels_mp4,
+    require_video_file,
+    require_youtube_short_mp4,
+)
 from upload_short.http import build_client
 from upload_short.instagram import InstagramReelsClient
 from upload_short.result import UploadResult
 from upload_short.tiktok import TikTokClient
 from upload_short.vk import VkClipsClient
+from upload_short.wave_guards import (
+    require_at_most_one_tiktok_anchor_per_day,
+    require_single_platform_upload,
+)
 from upload_short.youtube import YoutubeShortsClient
 
 PLATFORMS = ("youtube", "vk", "instagram", "tiktok")
@@ -34,6 +42,7 @@ def upload_short(
     caption: Caption,
     cover: str | Path | None = None,
     *,
+    clip_uid: str | None = None,
     dry_run: bool = False,
     http: httpx.Client | None = None,
 ) -> UploadResult:
@@ -44,7 +53,8 @@ def upload_short(
         file_path: Local MP4.
         caption: Title, description, and full-video link.
         cover: Optional cover file or public cover URL.
-        dry_run: When true, skip credentials and network calls.
+        clip_uid: Optional anchor id for ledger wave guards on live upload.
+        dry_run: When true, skip credentials, probes, and network calls.
         http: Optional HTTP client used by tests.
 
     Returns:
@@ -58,22 +68,38 @@ def upload_short(
     require_video_file(file_path)
     if dry_run:
         return UploadResult(url="", id="")
+    video = _validated_video_path(platform, Path(file_path))
     owns_http = http is None
     client = http or build_client()
     try:
-        return _live_upload(platform, file_path, caption, cover, client)
+        return _live_upload(platform, video, caption, cover, client, clip_uid=clip_uid)
     finally:
         if owns_http:
             client.close()
 
 
+def _validated_video_path(platform: str, video: Path) -> Path:
+    if platform == "youtube":
+        return require_youtube_short_mp4(video)
+    if platform == "instagram":
+        return require_instagram_reels_mp4(video)
+    return require_video_file(video)
+
+
 def _live_upload(
     platform: str,
-    file_path: str | Path,
+    file_path: Path,
     caption: Caption,
     cover: str | Path | None,
     http: httpx.Client,
+    *,
+    clip_uid: str | None = None,
 ) -> UploadResult:
+    uid = (clip_uid or "").strip()
+    if platform == "tiktok":
+        require_at_most_one_tiktok_anchor_per_day(exclude_clip_uid=uid or None)
+    if uid:
+        require_single_platform_upload(clip_uid=uid, platform=platform)
     if platform == "youtube":
         secrets = require_secrets(YOUTUBE_SECRETS)
         return YoutubeShortsClient(

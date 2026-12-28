@@ -125,7 +125,27 @@ def _upload_one(
         "description": description,
         "full_video": clip["full_video"],
     }
-    uploaded = (uploader or upload_short)(platform, Path(clip["path"]), caption)
+    from upload_short.wave_guards import (
+        clip_uid_for_set_file,
+        require_at_most_one_tiktok_anchor_per_day,
+        require_single_platform_upload,
+    )
+
+    uid = clip_uid_for_set_file(set_dir, clip["file"])
+    if uid and platform in {"youtube", "tiktok", "vk", "instagram"}:
+        require_single_platform_upload(clip_uid=uid, platform=platform)
+    if platform == "tiktok":
+        require_at_most_one_tiktok_anchor_per_day(exclude_clip_uid=uid or None)
+    video_path = Path(clip["path"])
+    if uploader is not None:
+        uploaded = uploader(platform, video_path, caption)
+    else:
+        uploaded = upload_short(
+            platform,
+            video_path,
+            caption,
+            clip_uid=uid or None,
+        )
     record = {
         "url": uploaded["url"],
         "status": "published",

@@ -13,8 +13,8 @@ derf_step "Backend pytest"
   export DATABASE_URL="${DATABASE_URL:-sqlite+aiosqlite:///./ci.db}"
   export MEDIA_ROOT="${MEDIA_ROOT:-./media}"
   export STATIC_ROOT="${STATIC_ROOT:-./static}"
-  python seed_default_data.py
-  pytest -q
+  "${DERF_PYTHON}" seed_default_data.py
+  "${DERF_PYTHON}" -m pytest -q
 )
 
 derf_step "Backend smoke"
@@ -23,8 +23,8 @@ derf_step "Backend smoke"
   export DATABASE_URL="${DATABASE_URL:-sqlite+aiosqlite:///./ci-smoke.db}"
   export MEDIA_ROOT="${MEDIA_ROOT:-./media}"
   export STATIC_ROOT="${STATIC_ROOT:-./static}"
-  python seed_default_data.py
-  python smoke_test.py
+  "${DERF_PYTHON}" seed_default_data.py
+  "${DERF_PYTHON}" smoke_test.py
 )
 
 derf_step "Frontend tests"

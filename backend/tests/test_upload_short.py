@@ -10,7 +10,6 @@ from urllib.parse import unquote
 
 import httpx
 import pytest
-
 from upload_short.caption import Caption, load_caption
 from upload_short.cli import main
 from upload_short.errors import UploadError
@@ -41,6 +40,19 @@ CAPTION = Caption(
     description="Live fragment from the concert video.",
     full_video="https://vk.com/video-211531138_456239141",
 )
+
+
+@pytest.fixture(autouse=True)
+def _stub_video_probe(monkeypatch):
+    """Live YouTube/Instagram validation must not require real ffmpeg in unit tests."""
+
+    def fake(video: Path) -> tuple[int, int, float]:
+        name = Path(video).name.lower()
+        if "-ig-square" in name:
+            return (1080, 1080, 30.0)
+        return (1080, 1920, 30.0)
+
+    monkeypatch.setattr("upload_short.files._probe_video_geometry", fake)
 
 
 def write_mp4(path: Path) -> Path:
@@ -75,7 +87,9 @@ def fixture_payload(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def json_response(payload: dict, status_code: int = 200, headers: dict | None = None) -> httpx.Response:
+def json_response(
+    payload: dict, status_code: int = 200, headers: dict | None = None
+) -> httpx.Response:
     """Return an HTTP JSON response for a mock transport."""
     return httpx.Response(status_code, json=payload, headers=headers)
 
@@ -97,7 +111,9 @@ class ScriptedTransport(httpx.BaseTransport):
         headers = step.get("headers") or {}
         if "json" in step:
             return json_response(step["json"], step.get("status", 200), headers)
-        return httpx.Response(step.get("status", 200), headers=headers, content=step.get("body", b""))
+        return httpx.Response(
+            step.get("status", 200), headers=headers, content=step.get("body", b"")
+        )
 
 
 def client_for(steps: list[dict]) -> tuple[httpx.Client, ScriptedTransport]:
@@ -377,6 +393,8 @@ def test_live_dispatch_uses_named_secrets_and_the_platform_client(
     tmp_path, monkeypatch, platform, secrets, cover_name
 ):
     video = write_mp4(tmp_path / "clip.mp4")
+    if platform == "instagram":
+        write_mp4(tmp_path / "clip-ig-square.mp4")
     recorded = fixture_payload(f"{platform}.json")
     http, transport = client_for(recorded["steps"])
     for name, value in secrets.items():

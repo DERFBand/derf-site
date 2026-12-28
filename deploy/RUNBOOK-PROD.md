@@ -6,12 +6,12 @@ For agents: `.cursor/skills/derf-deploy-prod/SKILL.md`. Pipeline: `.cursor/skill
 
 ## Host layout
 
-The live checkout is `/var/www/derf-site` on the production VPS (same machine as the VPN entry). Two systemd units, both bound to localhost, run the site as user `derf`:
+The live checkout is `/var/www/derf-site` on the production host. Two systemd units, both bound to localhost, run the site as user `derf`:
 
 * `derf-frontend` — `next start` on `127.0.0.1:3000`
 * `derf-backend` — uvicorn on `127.0.0.1:8000` (`HOME=/tmp`, because the unit sets `ProtectHome=true`)
 
-Nginx for the site listens only on `127.0.0.1:8443`. Port 443 is the VPN entry and forwards to that nginx. Do not replace this nginx file with a `listen 80` config, and do not restart the VPN service as part of a site update. Public HTML under `location /` is limited to GET and HEAD; `location /api/` also allows OPTIONS for CORS preflight (see `deploy/derf-tls-api.locations.conf`).
+Nginx terminates HTTPS for derfband.com (Let's Encrypt). The live merge target is `/etc/nginx/sites-available/derf-tls`. Repository snippets use `listen 127.0.0.1:8443` so `deploy/derfband.sh` can smoke-test routing with `curl --resolve …:8443:127.0.0.1`; visitors reach the site on port 443. Do not replace this file with the `listen 80` example in `frontend/nginx.conf`. Public HTML under `location /` is limited to GET and HEAD; `location /api/` also allows OPTIONS for CORS preflight (see `deploy/derf-tls-api.locations.conf`).
 
 A reverse proxy in front of this tree serves the Next.js process, the picture files, and the uploaded media, and sends the API and the websocket to the backend:
 
@@ -75,7 +75,7 @@ If two deploys raced (ticket runner + manual retries), expect corrupted build di
 
 ## Architecture reminders
 
-- Nginx listens on `127.0.0.1:8443`; public 443 is VPN-forwarded — **do not restart VPN** for a site update.
+- Nginx `derf-tls` on the host; `derfband.sh` post-checks hit loopback `:8443`, public traffic uses `:443`.
 - Prerender snapshots under `/var/www/derf-prerender` when `frontend/scripts/prerender.mjs` runs during deploy.
 - `deploy/derf-tls-*.conf` snippets are merged on the server separately; `derfband.sh` does not install them.
 
@@ -91,4 +91,4 @@ If two deploys raced (ticket runner + manual retries), expect corrupted build di
 
 - Ask the user to «just run watch» instead of deploying after AUDIT_PASS.
 - Deploy from a branch that never merged deploy fixes (flock, issue #40).
-- Edit production nginx or VPN without a dedicated infra issue.
+- Edit production nginx without a dedicated infra issue.

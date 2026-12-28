@@ -2,8 +2,8 @@
 name: derf-deploy-prod
 description: >-
   Production deploy triage for derfband.com: one deploy at a time (flock), stub vs
-  502, derfband.sh from origin/main, verify-prod-catalog. Do not restart VPN or
-  replace live nginx during a routine site deploy.
+  502, derfband.sh from origin/main, verify-prod-catalog. Do not replace live
+  nginx during a routine site deploy.
 ---
 
 # Production deploy
@@ -35,7 +35,6 @@ Detailed steps: `deploy/RUNBOOK-PROD.md` (when `deploy/` exists on the branch).
 
 ## Do not (routine deploy)
 
-- Restart the **VPN** service.
 - Replace live **nginx** `derf-tls` with a `listen 80` dev config — snippets under `deploy/derf-tls-*.conf` are **manual merge** on host, not applied by `derfband.sh`.
 
 ## Verify

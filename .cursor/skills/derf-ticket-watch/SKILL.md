@@ -22,7 +22,7 @@ State file: `/Users/alexey.dobrov/derf-site/.cursor/skills/derf-ticket-watch/sta
 5. Do not launch a second agent for an issue that already has a running local or cloud agent or a covering pull request.
 6. If a covering pull request has merge conflicts, merge current upstream `main` into its head branch, resolve the conflicts, and push. Do not merge that pull request until CI is green again.
 7. The runner merges at most one covering pull request per walk, and only when every CI check on it has passed and GitHub reports it mergeable.
-8. After a merge, deploy with **`deploy/derfband.sh` from `origin/main`** — one at a time (`derf-deploy-prod`). Do not change nginx. Do not restart the VPN.
+8. After a merge, deploy with **`deploy/derfband.sh` from `origin/main`** — one at a time (`derf-deploy-prod`). Do not change nginx.
 9. Close issues per `Fixes #<number>`; fallback `gh issue close`.
 10. If a finished worker left no inbox note, write one from its report. Fold with `derf-issue-learn-fold` when batching.
 11. Write `state.json`.

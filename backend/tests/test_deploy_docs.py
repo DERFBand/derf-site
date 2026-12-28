@@ -307,7 +307,7 @@ def test_root_readme_lists_every_page_and_public_architecture():
 
     assert "<<<<<<<" not in readme
     assert ">>>>>>>" not in readme
-    assert "same VPS as the VPN" not in readme
+    assert "vpn" not in readme.casefold()
     assert "ssh vps" not in readme.lower()
     assert "deploy/RUNBOOK-PROD.md" in readme
     assert "derf-tls" in readme
@@ -322,6 +322,7 @@ def test_root_readme_lists_every_page_and_public_architecture():
 
 def test_runbook_prod_documents_operator_deploy_and_nginx_layout():
     runbook = RUNBOOK_PROD.read_text(encoding="utf-8")
+    assert "vpn" not in runbook.casefold()
     assert "derf-tls-prerender.locations.conf" in runbook
     assert "/var/www/derf-prerender" in runbook
     assert "Node.js 20" in runbook

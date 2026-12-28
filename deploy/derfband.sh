@@ -3,8 +3,8 @@
 #
 # The frontend is built under /var/tmp. The live Next process, node_modules
 # and .next stay in place until that build has finished. The build runs in a
-# memory-capped scope so the VPN process stays up. Nginx on 127.0.0.1:8443
-# and the VPN on port 443 are not modified.
+# memory-capped scope so the live site keeps serving. Nginx on 127.0.0.1:8443
+# is not modified.
 #
 # Optional visit counters are copied from frontend/.env.local into the build.
 # Leave them unset until the counter numbers exist:
@@ -137,7 +137,7 @@ read_available_memory_kb() {
   awk '/MemAvailable:/ {print $2}' "${MEMINFO}"
 }
 
-# Keep enough free memory for the live frontend, the backend and the VPN.
+# Keep enough free memory for the live frontend and the backend.
 # The isolated build is killed inside its own scope before the kernel OOM
 # killer would choose a process.
 compute_build_memory_max_kb() {

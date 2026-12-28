@@ -1,4 +1,5 @@
 """Apply catalogue JSON files through the same upsert paths as the admin API."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -36,6 +37,7 @@ from app.catalog_loader import (
     catalog_songs_seed,
 )
 from app.crud import SONG_RECORDING_CREDITS, _normalize_event_seed
+from app.db.columns import col
 from app.db.session import AsyncSessionLocal
 from app.models import MediaItem, PressItem, PressItemTranslation, SiteSetting
 
@@ -55,7 +57,7 @@ async def apply_catalog_bootstrap() -> None:
                 title=seed["title"],
                 descriptions=seed["descriptions"],
                 streaming_urls=constants["release_streaming_urls"].get(seed["slug"], {}),
-            )
+            ),
         )
 
     for seed in catalog_songs_seed():
@@ -73,7 +75,7 @@ async def apply_catalog_bootstrap() -> None:
                 image_url=seed.get("image_url"),
                 duration=seed.get("duration"),
                 recording_credit=recording_credit,
-            )
+            ),
         )
 
     event_seed = [_normalize_event_seed(raw) for raw in catalog_events_seed()]
@@ -97,21 +99,24 @@ async def apply_catalog_bootstrap() -> None:
                 source_url=raw_seed.get("source_url"),
                 image_url=raw_seed.get("image_url"),
                 translations=translations,
-            )
+            ),
         )
 
     archive_press_urls = catalog_archive_press_urls()
     async with AsyncSessionLocal() as session:
         archive_rows = await session.exec(
             select(PressItem).where(
-                (PressItem.kind == "video_archive") | (PressItem.url.in_(archive_press_urls))
-            )
+                (col(PressItem.kind) == "video_archive")
+                | (col(PressItem.url).in_(archive_press_urls)),
+            ),
         )
         for archive in archive_rows.all():
-            translations = await session.exec(
-                select(PressItemTranslation).where(PressItemTranslation.press_item_id == archive.id)
+            translation_rows = await session.exec(
+                select(PressItemTranslation).where(
+                    PressItemTranslation.press_item_id == archive.id,
+                ),
             )
-            for translation in translations.all():
+            for translation in translation_rows.all():
                 await session.delete(translation)
             await session.delete(archive)
         await session.commit()
@@ -129,12 +134,12 @@ async def apply_catalog_bootstrap() -> None:
                 published_at=datetime.fromisoformat(seed["published_at"]),
                 image_url=seed.get("image_url"),
                 translations=translations,
-            )
+            ),
         )
 
     async with AsyncSessionLocal() as session:
         placeholder_rows = await session.exec(
-            select(MediaItem).where(MediaItem.url == "/assets/logo-placeholder.svg")
+            select(MediaItem).where(MediaItem.url == "/assets/logo-placeholder.svg"),
         )
         for placeholder in placeholder_rows.all():
             await session.delete(placeholder)
@@ -155,7 +160,7 @@ async def apply_catalog_bootstrap() -> None:
                 is_featured=seed["is_featured"],
                 captions=seed.get("captions") or {},
                 titles=seed.get("titles") or {},
-            )
+            ),
         )
 
     for seed in catalog_site_links_seed():
@@ -165,17 +170,19 @@ async def apply_catalog_bootstrap() -> None:
                 label=seed["label"],
                 url=seed["url"],
                 sort_order=seed["sort_order"],
-            )
+            ),
         )
 
     for seed in catalog_site_settings_seed():
         await upsert_site_setting(
-            SiteSettingAdminWrite(key=seed["key"], lang=seed["lang"], value=seed["value"])
+            SiteSettingAdminWrite(key=seed["key"], lang=seed["lang"], value=seed["value"]),
         )
 
     async with AsyncSessionLocal() as session:
         leftover_suffix = await session.exec(
-            select(SiteSetting).where(SiteSetting.key == "site_title_suffix", SiteSetting.lang.is_(None))
+            select(SiteSetting).where(
+                SiteSetting.key == "site_title_suffix", col(SiteSetting.lang).is_(None),
+            ),
         )
         for item in leftover_suffix.all():
             await session.delete(item)

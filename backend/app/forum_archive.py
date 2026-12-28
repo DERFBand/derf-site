@@ -1,13 +1,19 @@
+"""Import VK wall archive threads into the on-site forum."""
+
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any, cast
 
 from sqlmodel import select
 
+from app.db.columns import col
 from app.db.session import AsyncSessionLocal
 from app.forum_archive_data import ARCHIVE_THREADS
 from app.models import Post, Thread, User
+
+if TYPE_CHECKING:
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 ADMIN_VK_USER_ID = 67852
 COMMUNITY_VK_ID = -211531138
@@ -16,14 +22,20 @@ ADMIN_DISPLAY_NAME = "Алексей Добров"
 
 
 def _utc_naive(timestamp: int) -> datetime:
-    return datetime.fromtimestamp(timestamp, timezone.utc).replace(tzinfo=None)
+    """Utc naive."""
+
+    return datetime.fromtimestamp(timestamp, UTC).replace(tzinfo=None)
 
 
 def _comment_url(vk_post_id: int, vk_comment_id: int) -> str:
+    """Comment url."""
+
     return f"https://vk.com/wall-211531138_{vk_post_id}?reply={vk_comment_id}"
 
 
-async def get_user_by_vk_id(vk_user_id: int) -> Optional[User]:
+async def get_user_by_vk_id(vk_user_id: int) -> User | None:
+    """Return user by vk id."""
+
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).where(User.vk_user_id == vk_user_id))
         return result.first()
@@ -35,7 +47,10 @@ async def claim_archive_posts(user: User) -> None:
         return
     async with AsyncSessionLocal() as session:
         result = await session.exec(
-            select(Post).where(Post.vk_user_id == user.vk_user_id, Post.author_id.is_(None))
+            select(Post).where(
+                Post.vk_user_id == user.vk_user_id,
+                col(Post.author_id).is_(None),
+            ),
         )
         posts = result.all()
         if not posts:
@@ -46,7 +61,7 @@ async def claim_archive_posts(user: User) -> None:
         await session.commit()
 
 
-async def link_admin_vk_account(username: str) -> Optional[User]:
+async def link_admin_vk_account(username: str) -> User | None:
     """Bind VK page 67852 to the configured administrator and claim his posts."""
     async with AsyncSessionLocal() as session:
         result = await session.exec(select(User).where(User.username == username))
@@ -67,7 +82,9 @@ async def link_admin_vk_account(username: str) -> Optional[User]:
     return admin
 
 
-async def _owner_id_for_vk_user(session, vk_user_id: int) -> Optional[int]:
+async def _owner_id_for_vk_user(session: AsyncSession, vk_user_id: int) -> int | None:
+    """Owner id for vk user."""
+
     if vk_user_id <= 0:
         return None
     result = await session.exec(select(User).where(User.vk_user_id == vk_user_id))
@@ -78,50 +95,61 @@ async def _owner_id_for_vk_user(session, vk_user_id: int) -> Optional[int]:
 async def seed_forum_archive() -> None:
     """Insert the six published VK conversations once, keyed by wall post id."""
     async with AsyncSessionLocal() as session:
-        for item in ARCHIVE_THREADS:
-            existing = await session.exec(select(Thread).where(Thread.vk_post_id == item["vk_post_id"]))
+        for raw in ARCHIVE_THREADS:
+            item = cast(dict[str, Any], raw)
+            vk_post_id = int(item["vk_post_id"])
+            existing = await session.exec(select(Thread).where(Thread.vk_post_id == vk_post_id))
             thread = existing.first()
             if thread is None:
                 thread = Thread(
-                    title=item["title"],
-                    source_url=item["source_url"],
-                    vk_post_id=item["vk_post_id"],
-                    created_at=_utc_naive(item["date"]),
+                    title=str(item["title"]),
+                    source_url=str(item["source_url"]),
+                    vk_post_id=vk_post_id,
+                    created_at=_utc_naive(int(item["date"])),
                 )
                 session.add(thread)
                 await session.commit()
                 await session.refresh(thread)
+                if thread.id is None:
+                    continue
 
                 opening = Post(
                     thread_id=thread.id,
                     author_id=None,
                     author_name=COMMUNITY_NAME,
                     vk_user_id=COMMUNITY_VK_ID,
-                    source_url=item["source_url"],
-                    content=item["opening"],
-                    created_at=_utc_naive(item["date"]),
+                    source_url=str(item["source_url"]),
+                    content=str(item["opening"]),
+                    created_at=_utc_naive(int(item["date"])),
                 )
                 session.add(opening)
                 await session.commit()
 
                 comment_posts: dict[int, int] = {}
-                for comment in item["comments"]:
-                    parent_id = comment_posts.get(comment["reply_to"]) if comment["reply_to"] else None
+                comments = cast(list[dict[str, Any]], item["comments"])
+                for comment in comments:
+                    reply_to = comment.get("reply_to")
+                    parent_id = comment_posts.get(int(reply_to)) if reply_to is not None else None
+                    vk_comment_id = int(comment["vk_comment_id"])
                     post = Post(
                         thread_id=thread.id,
-                        author_id=await _owner_id_for_vk_user(session, comment["vk_user_id"]),
-                        author_name=comment["author_name"],
-                        vk_user_id=comment["vk_user_id"],
-                        vk_comment_id=comment["vk_comment_id"],
-                        source_url=_comment_url(item["vk_post_id"], comment["vk_comment_id"]),
+                        author_id=await _owner_id_for_vk_user(
+                            session,
+                            int(comment["vk_user_id"]),
+                        ),
+                        author_name=str(comment["author_name"]),
+                        vk_user_id=int(comment["vk_user_id"]),
+                        vk_comment_id=vk_comment_id,
+                        source_url=_comment_url(vk_post_id, vk_comment_id),
                         parent_id=parent_id,
-                        content=comment["text"],
-                        created_at=_utc_naive(comment["date"]),
+                        content=str(comment["text"]),
+                        created_at=_utc_naive(int(comment["date"])),
                     )
                     session.add(post)
                     await session.commit()
                     await session.refresh(post)
-                    comment_posts[comment["vk_comment_id"]] = post.id
+                    if post.id is not None:
+                        comment_posts[vk_comment_id] = post.id
 
         alexey = await session.exec(select(User).where(User.vk_user_id == ADMIN_VK_USER_ID))
         owner = alexey.first()

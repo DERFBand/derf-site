@@ -1,12 +1,13 @@
 """Catalog JSON on disk matches what seeding and API tests expect."""
+
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from app.catalog_loader import (
     catalog_archive_press_urls,
     catalog_constants,
+    catalog_dir,
     catalog_events_seed,
     catalog_media_seed,
     catalog_press_seed,
@@ -14,7 +15,6 @@ from app.catalog_loader import (
     catalog_site_links_seed,
     catalog_site_settings_seed,
     catalog_songs_seed,
-    catalog_dir,
 )
 
 
@@ -70,7 +70,9 @@ def test_golden_fingerprint_file_matches_counts():
 
 
 def test_legacy_content_sha256_manifest_covers_catalog_files():
-    manifest = json.loads((catalog_dir() / "legacy_content_sha256.json").read_text(encoding="utf-8"))
+    manifest = json.loads(
+        (catalog_dir() / "legacy_content_sha256.json").read_text(encoding="utf-8")
+    )
     import hashlib
 
     for name, expected in manifest.items():

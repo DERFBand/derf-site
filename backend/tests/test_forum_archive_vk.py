@@ -22,9 +22,13 @@ def _archive_threads(client):
 def test_startup_seeds_the_six_vk_threads(client):
     threads = _archive_threads(client)
     assert {thread["title"] for thread in threads} == ARCHIVE_TITLES
-    assert all(thread["source_url"].startswith("https://vk.com/wall-211531138_") for thread in threads)
+    assert all(
+        thread["source_url"].startswith("https://vk.com/wall-211531138_") for thread in threads
+    )
 
-    recording = next(thread for thread in threads if thread["title"] == "Как записывать рок и метал")
+    recording = next(
+        thread for thread in threads if thread["title"] == "Как записывать рок и метал"
+    )
     posts = client.get(f"/api/v1/forum/threads/{recording['id']}/posts").json()
     assert posts[0]["author_name"] == "D.E.R.F."
     assert posts[0]["vk_user_id"] == -211531138
@@ -83,7 +87,11 @@ def test_admin_vk_link_claims_alexey_posts(client):
     assert me["vk_user_id"] == 67852
     assert me["display_name"] == "Алексей Добров"
 
-    recording = next(thread for thread in _archive_threads(client) if thread["title"] == "Как записывать рок и метал")
+    recording = next(
+        thread
+        for thread in _archive_threads(client)
+        if thread["title"] == "Как записывать рок и метал"
+    )
     posts = client.get(f"/api/v1/forum/threads/{recording['id']}/posts").json()
     alexey = [post for post in posts if post["vk_user_id"] == 67852]
     assert alexey
@@ -130,13 +138,19 @@ def test_vk_login_claims_matching_archive_posts(client, monkeypatch):
     assert me["vk_user_id"] == 2487209
     assert me["display_name"] == "Даша Кучко"
 
-    jamfest = next(thread for thread in _archive_threads(client) if thread["title"] == "Звук на JamFest в Money Honey")
+    jamfest = next(
+        thread
+        for thread in _archive_threads(client)
+        if thread["title"] == "Звук на JamFest в Money Honey"
+    )
     posts = client.get(f"/api/v1/forum/threads/{jamfest['id']}/posts").json()
     dasha = [post for post in posts if post["vk_user_id"] == 2487209]
     assert dasha
     assert all(post["author_id"] == me["id"] for post in dasha)
 
-    password_login = client.post("/api/v1/auth/login", json={"username": me["username"], "password": "secret123"})
+    password_login = client.post(
+        "/api/v1/auth/login", json={"username": me["username"], "password": "secret123"}
+    )
     assert password_login.status_code == 401
 
 
@@ -156,7 +170,9 @@ def test_owner_can_edit_and_stranger_cannot(client):
     owner_token = login_token(client, owner)
     stranger_token = login_token(client, stranger)
 
-    thread = client.post("/api/v1/forum/threads", json={"title": "Edit me"}, headers=auth_headers(owner_token))
+    thread = client.post(
+        "/api/v1/forum/threads", json={"title": "Edit me"}, headers=auth_headers(owner_token)
+    )
     post = client.post(
         f"/api/v1/forum/threads/{thread.json()['id']}/posts",
         json={"content": "Original"},
@@ -191,9 +207,17 @@ def test_superuser_can_edit_community_posts(client):
     member_token = login_token(client, member)
     admin_token = login_token(client, admin)
 
-    jamfest = next(thread for thread in _archive_threads(client) if thread["title"] == "Звук на JamFest в Money Honey")
+    jamfest = next(
+        thread
+        for thread in _archive_threads(client)
+        if thread["title"] == "Звук на JamFest в Money Honey"
+    )
     posts = client.get(f"/api/v1/forum/threads/{jamfest['id']}/posts").json()
-    community = next(post for post in posts if post["vk_user_id"] == -211531138 and post["author_name"] == "D.E.R.F.")
+    community = next(
+        post
+        for post in posts
+        if post["vk_user_id"] == -211531138 and post["author_name"] == "D.E.R.F."
+    )
 
     denied = client.post(
         f"/api/v1/forum/posts/{community['id']}/edit",

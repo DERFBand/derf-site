@@ -33,7 +33,9 @@ def _seed_tree(root: Path) -> None:
     (frontend / "src").mkdir(parents=True)
     (frontend / "public").mkdir()
     (frontend / "src" / "pages").mkdir()
-    (frontend / "src" / "pages" / "index.js").write_text("export default function Home() { return null }\n")
+    (frontend / "src" / "pages" / "index.js").write_text(
+        "export default function Home() { return null }\n"
+    )
     (frontend / "public" / "favicon.ico").write_bytes(b"ico")
     (frontend / "package.json").write_text('{"name":"derf-frontend","private":true}\n')
     (frontend / "package-lock.json").write_text("{}\n")
@@ -43,7 +45,9 @@ def _seed_tree(root: Path) -> None:
         "const { i18n } = require('./next-i18next.config')\n"
         "module.exports = { reactStrictMode: true, i18n }\n"
     )
-    (frontend / "next-i18next.config.js").write_text("module.exports = { i18n: { defaultLocale: 'en', locales: ['en'] } }\n")
+    (frontend / "next-i18next.config.js").write_text(
+        "module.exports = { i18n: { defaultLocale: 'en', locales: ['en'] } }\n"
+    )
     (frontend / "postcss.config.js").write_text("module.exports = {}\n")
     (frontend / "tailwind.config.js").write_text("module.exports = {}\n")
     (frontend / "scripts").mkdir()
@@ -70,13 +74,17 @@ def _prepare_repos(tmp_path: Path) -> tuple[Path, Path]:
     _git(origin, "add", "-A")
     _git(origin, "commit", "-m", "live site")
     server = tmp_path / "server"
-    subprocess.run(["git", "clone", str(origin), str(server)], check=True, capture_output=True, text=True)
+    subprocess.run(
+        ["git", "clone", str(origin), str(server)], check=True, capture_output=True, text=True
+    )
     (origin / "frontend" / "src" / "pages" / "index.js").write_text(
         "export default function Home() { return 'next' }\n"
     )
     _git(origin, "add", "-A")
     _git(origin, "commit", "-m", "next site")
-    subprocess.run(["git", "-C", str(server), "remote", "set-url", "origin", str(origin)], check=True)
+    subprocess.run(
+        ["git", "-C", str(server), "remote", "set-url", "origin", str(origin)], check=True
+    )
     return origin, server
 
 
@@ -95,7 +103,7 @@ def _install_mocks(tmp_path: Path) -> Path:
 
     _write_executable(
         mock_bin / "id",
-        "#!/bin/bash\nif [[ \"${1:-}\" == \"-u\" ]]; then echo 0; else /usr/bin/id \"$@\"; fi\n",
+        '#!/bin/bash\nif [[ "${1:-}" == "-u" ]]; then echo 0; else /usr/bin/id "$@"; fi\n',
     )
     _write_executable(
         mock_bin / "systemctl",
@@ -210,11 +218,18 @@ def _install_mocks(tmp_path: Path) -> Path:
     )
     _write_executable(
         mock_bin / "df",
-        "#!/bin/bash\necho 'Filesystem 1024-blocks Used Available Capacity Mounted'\necho '/dev/disk 10000000 1 9000000 1% /'\n",
+        (
+            "#!/bin/bash\necho 'Filesystem 1024-blocks Used Available Capacity Mounted'\n"
+            "echo '/dev/disk 10000000 1 9000000 1% /'\n"
+        ),
     )
     _write_executable(
         mock_bin / "flock",
-        "#!/bin/bash\nwhile [[ $# -gt 0 ]]; do\n  case \"$1\" in\n    -n|-u) shift ;;\n    *) shift ;;\n  esac\ndone\nexit 0\n",
+        (
+            "#!/bin/bash\nwhile [[ $# -gt 0 ]]; do\n"
+            '  case "$1" in\n    -n|-u) shift ;;\n    *) shift ;;\n  esac\n'
+            "done\nexit 0\n"
+        ),
     )
     return mock_bin
 
@@ -239,15 +254,19 @@ def _script_for_sandbox(tmp_path: Path, server: Path) -> Path:
         "BUILD=/var/tmp/derf-build": f"BUILD={build}",
         "SNAP=/var/tmp/derf-snap": f"SNAP={snap}",
         "LOCK_FILE=/run/lock/derfband-deploy.lock": f"LOCK_FILE={lock_file}",
-        'PRERENDER_ROOT="${PRERENDER_ROOT:-/var/www/derf-prerender}"': f"PRERENDER_ROOT={prerender_root}",
+        'PRERENDER_ROOT="${PRERENDER_ROOT:-/var/www/derf-prerender}"': (
+            f"PRERENDER_ROOT={prerender_root}"
+        ),
         "cd /var/www/derf-site/backend": f"cd {server}/backend",
     }
     for old, new in replacements.items():
         if old not in text:
-            raise AssertionError(f"deploy script no longer contains {old}")
+            msg = f"deploy script no longer contains {old}"
+            raise AssertionError(msg)
         text = text.replace(old, new)
     if "MEMINFO=/proc/meminfo" not in text:
-        raise AssertionError("deploy script no longer contains MEMINFO=/proc/meminfo")
+        msg = "deploy script no longer contains MEMINFO=/proc/meminfo"
+        raise AssertionError(msg)
     text = text.replace("MEMINFO=/proc/meminfo", f"MEMINFO={meminfo}")
     sandbox = tmp_path / "derfband.sh"
     sandbox.write_text(text)
@@ -289,7 +308,9 @@ def test_build_keeps_the_live_frontend_running(tmp_path: Path) -> None:
     assert probe.exists(), result.stdout + result.stderr
     assert probe.read_text().strip() == "active", result.stdout + result.stderr
     log = (tmp_path / "state" / "systemctl.log").read_text().splitlines()
-    stop_indexes = [index for index, line in enumerate(log) if line.startswith("stop derf-frontend")]
+    stop_indexes = [
+        index for index, line in enumerate(log) if line.startswith("stop derf-frontend")
+    ]
     assert stop_indexes, log
     assert result.returncode == 0, result.stdout + result.stderr
     assert (tmp_path / "state" / "frontend").read_text().strip() == "active"

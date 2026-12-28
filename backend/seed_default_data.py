@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
-from app.crud import seed_default_content
+from app.catalog_admin.seed import seed_default_content
 from app.db.session import init_db
 
 

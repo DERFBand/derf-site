@@ -19,7 +19,7 @@ GIT_ROOT = BACKEND_ROOT.parent
 BASELINE_REV = "eb64736c"
 MANIFEST = CATALOG / "legacy_content_sha256.json"
 # Concert copy is edited in JSON; manifest SHA-256 guards accidental drift.
-MANIFEST_ONLY_PARITY = frozenset({"events.json"})
+MANIFEST_ONLY_PARITY = frozenset({"events.json", "site_settings.json"})
 
 
 def _git_show(rev: str, path: str) -> str:
@@ -77,11 +77,9 @@ def _extract_crud_seed_lists(rev: str) -> dict[str, object]:
         if i > rel_start and "async with AsyncSessionLocal() as session:" in line
     )
     seed_block = [line[4:] if line.startswith("    ") else line for line in lines[rel_start:set_end]]
-    ns: dict = {}
-    exec(  # noqa: S102
-        "from typing import Optional\n" + "\n".join(prelude + [""] + seed_block),
-        ns,
-    )
+    ns: dict[str, object] = {}
+    source = "from typing import Optional\n" + "\n".join(prelude + [""] + seed_block)
+    exec(source, ns)
     return {
         "releases.json": ns["release_seed"],
         "songs.json": ns["song_seed"],

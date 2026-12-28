@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-from datetime import timedelta
-from typing import Optional
+from datetime import datetime, timedelta
+from typing import Any
 
 from app.show_time import as_show_datetime, is_upcoming_show, show_now
 
@@ -14,21 +14,21 @@ _VK_VIDEO_ID = re.compile(r"(?:video|clip)(?:-?\d+)?_(\d+)", re.IGNORECASE)
 _VK_THUMB_ID = re.compile(r"vk-(\d+)\.jpg", re.IGNORECASE)
 
 
-def _event_day_label(start_at: object) -> Optional[str]:
+def _event_day_label(start_at: Any) -> str | None:
     start = as_show_datetime(start_at)
     if start is None:
         return None
     return start.date().isoformat()
 
 
-def _vk_asset_id(value: Optional[str]) -> Optional[str]:
+def _vk_asset_id(value: str | None) -> str | None:
     if not value:
         return None
     match = _VK_VIDEO_ID.search(value) or _VK_THUMB_ID.search(value)
     return match.group(1) if match else None
 
 
-def _media_matches_event(event: dict, item: dict) -> bool:
+def _media_matches_event(event: dict[str, Any], item: dict[str, Any]) -> bool:
     image_url = (event.get("image_url") or "").strip()
     source_url = (event.get("source_url") or "").strip()
     day = _event_day_label(event.get("start_at"))
@@ -55,17 +55,18 @@ def _media_matches_event(event: dict, item: dict) -> bool:
     if source_id and item_id == source_id:
         return True
 
-    if day and day in haystack:
-        return True
-    return False
+    return bool(day and day in haystack)
 
 
-def _past_events_newest_first(events: list[dict], now: Optional[object] = None) -> list[dict]:
+def _past_events_newest_first(
+    events: list[dict[str, Any]],
+    now: datetime | str | None = None,
+) -> list[dict[str, Any]]:
     current = as_show_datetime(now) if now is not None else show_now()
     if current is None:
         return []
     ordered = sorted(events, key=lambda row: row.get("start_at") or "", reverse=True)
-    recent: list[dict] = []
+    recent: list[dict[str, Any]] = []
     for event in ordered:
         if event.get("is_cancelled"):
             continue
@@ -82,11 +83,11 @@ def _past_events_newest_first(events: list[dict], now: Optional[object] = None) 
     return recent
 
 
-def _rank_event_media(event: dict, matches: list[dict]) -> list[dict]:
+def _rank_event_media(event: dict[str, Any], matches: list[dict[str, Any]]) -> list[dict[str, Any]]:
     image_url = (event.get("image_url") or "").strip()
     preferred_id = _vk_asset_id(image_url)
 
-    def sort_key(item: dict) -> tuple[int, int, str]:
+    def sort_key(item: dict[str, Any]) -> tuple[int, int, str]:
         thumb_hit = 1 if image_url and item.get("thumbnail_url") == image_url else 0
         url_hit = 1 if image_url and item.get("url") == image_url else 0
         id_hit = 1 if preferred_id and item.get("source_id") == preferred_id else 0
@@ -97,12 +98,12 @@ def _rank_event_media(event: dict, matches: list[dict]) -> list[dict]:
 
 
 def select_home_featured_media(
-    events: list[dict],
-    media_items: list[dict],
+    events: list[dict[str, Any]],
+    media_items: list[dict[str, Any]],
     *,
-    now: Optional[object] = None,
+    now: datetime | str | None = None,
     limit: int = 6,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Return gallery rows for the home featured strip."""
     for event in _past_events_newest_first(events, now=now):
         matches = [item for item in media_items if _media_matches_event(event, item)]

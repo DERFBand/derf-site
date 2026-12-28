@@ -7,22 +7,28 @@ slots after those.
 
 from __future__ import annotations
 
+from typing import Any
+
 _HOME_PRESS_LIMIT = 4
 _VK_SOURCE = "VK"
 _EXTERNAL_PRESS_KINDS = frozenset({"interview", "review"})
 
 
-def _is_vk_article(item: dict) -> bool:
+def _is_vk_article(item: dict[str, Any]) -> bool:
     return item.get("kind") == "article" and item.get("source") == _VK_SOURCE
 
 
-def _is_external_press_feature(item: dict) -> bool:
+def _is_external_press_feature(item: dict[str, Any]) -> bool:
     if item.get("source") == _VK_SOURCE:
         return False
     return item.get("kind") in _EXTERNAL_PRESS_KINDS
 
 
-def select_home_press_items(items: list[dict], *, limit: int = _HOME_PRESS_LIMIT) -> list[dict]:
+def select_home_press_items(
+    items: list[dict[str, Any]],
+    *,
+    limit: int = _HOME_PRESS_LIMIT,
+) -> list[dict[str, Any]]:
     """Return up to ``limit`` press rows for the home highlights strip.
 
     Args:
@@ -41,8 +47,8 @@ def select_home_press_items(items: list[dict], *, limit: int = _HOME_PRESS_LIMIT
     if not any(_is_external_press_feature(item) for item in items):
         return items[:limit]
 
-    external: list[dict] = []
-    vk_articles: list[dict] = []
+    external: list[dict[str, Any]] = []
+    vk_articles: list[dict[str, Any]] = []
     for item in items:
         if _is_external_press_feature(item):
             external.append(item)

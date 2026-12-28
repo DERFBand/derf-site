@@ -9,7 +9,7 @@ import sys
 
 from sqlmodel import select
 
-from app.crud import seed_default_content
+from app.catalog_admin.seed import seed_default_content
 from app.db.session import AsyncSessionLocal, init_db
 from app.models import Event, MediaItem, PressItem, Release, Song
 

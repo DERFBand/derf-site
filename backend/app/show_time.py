@@ -8,7 +8,6 @@ clock can call the same concert upcoming on one surface and past on another.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional, Union
 from zoneinfo import ZoneInfo
 
 SHOW_TIMEZONE = ZoneInfo("Europe/Moscow")
@@ -19,7 +18,7 @@ def show_now() -> datetime:
     return datetime.now(SHOW_TIMEZONE)
 
 
-def as_show_datetime(value: Union[datetime, str, None]) -> Optional[datetime]:
+def as_show_datetime(value: datetime | str | None) -> datetime | None:
     """Interpret a stored concert start as an aware Europe/Moscow datetime.
 
     Args:
@@ -29,7 +28,7 @@ def as_show_datetime(value: Union[datetime, str, None]) -> Optional[datetime]:
         The same instant in Europe/Moscow, or ``None`` when ``value`` is empty
         or cannot be parsed.
     """
-    if value is None or value == "":
+    if value is None or (isinstance(value, str) and not value):
         return None
     if isinstance(value, str):
         try:
@@ -41,7 +40,7 @@ def as_show_datetime(value: Union[datetime, str, None]) -> Optional[datetime]:
     return value.astimezone(SHOW_TIMEZONE)
 
 
-def is_upcoming_show(start_at: Union[datetime, str, None], now: Optional[datetime] = None) -> bool:
+def is_upcoming_show(start_at: datetime | str | None, now: datetime | None = None) -> bool:
     """Return whether the concert start is still at or after ``now``.
 
     Args:

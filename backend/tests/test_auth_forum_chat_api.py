@@ -4,7 +4,6 @@ from uuid import uuid4
 
 import pytest
 from starlette.websockets import WebSocketDisconnect
-
 from tests.conftest import auth_headers, jpeg_bytes, login_token, register_user
 
 
@@ -155,7 +154,9 @@ def test_forum_thread_and_post_flow(client):
     register_user(client, username)
     token = login_token(client, username)
 
-    thread = client.post("/api/v1/forum/threads", json={"title": "General"}, headers=auth_headers(token))
+    thread = client.post(
+        "/api/v1/forum/threads", json={"title": "General"}, headers=auth_headers(token)
+    )
     assert thread.status_code == 200
     thread_id = thread.json()["id"]
 
@@ -191,7 +192,9 @@ def test_forum_thread_list_includes_reply_metadata(client):
     register_user(client, username)
     token = login_token(client, username)
 
-    thread = client.post("/api/v1/forum/threads", json={"title": "Meta"}, headers=auth_headers(token))
+    thread = client.post(
+        "/api/v1/forum/threads", json={"title": "Meta"}, headers=auth_headers(token)
+    )
     thread_id = thread.json()["id"]
     headers = auth_headers(token)
     client.post(
@@ -199,7 +202,9 @@ def test_forum_thread_list_includes_reply_metadata(client):
         json={"content": "Opening paragraph for the list."},
         headers=headers,
     )
-    client.post(f"/api/v1/forum/threads/{thread_id}/posts", json={"content": "Follow-up"}, headers=headers)
+    client.post(
+        f"/api/v1/forum/threads/{thread_id}/posts", json={"content": "Follow-up"}, headers=headers
+    )
 
     listed = client.get("/api/v1/forum/threads")
     summary = next(item for item in listed.json() if item["id"] == thread_id)
@@ -223,7 +228,9 @@ def test_forum_thread_detail_matches_list_for_an_empty_thread(client):
     register_user(client, username)
     token = login_token(client, username)
 
-    thread = client.post("/api/v1/forum/threads", json={"title": "Empty detail"}, headers=auth_headers(token))
+    thread = client.post(
+        "/api/v1/forum/threads", json={"title": "Empty detail"}, headers=auth_headers(token)
+    )
     thread_id = thread.json()["id"]
 
     listed = client.get("/api/v1/forum/threads")
@@ -244,7 +251,9 @@ def test_forum_empty_thread_lists_no_posts(client):
     )
     login = client.post("/api/v1/auth/login", json={"username": username, "password": "secret123"})
     token = login.json()["access_token"]
-    thread = client.post("/api/v1/forum/threads", json={"title": "Empty"}, headers=auth_headers(token))
+    thread = client.post(
+        "/api/v1/forum/threads", json={"title": "Empty"}, headers=auth_headers(token)
+    )
     thread_id = thread.json()["id"]
 
     listed = client.get(f"/api/v1/forum/threads/{thread_id}/posts")
@@ -277,12 +286,13 @@ def test_chat_identifies_the_sender_and_sends_history_on_connect(client):
     me = client.get("/api/v1/auth/me", headers=auth_headers(token))
     sender_id = me.json()["id"]
 
-    with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/api/v1/ws/live"):
-            pass
-    with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/api/v1/ws/live?token=not-a-token"):
-            pass
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect("/api/v1/ws/live"):
+        pass
+    with (
+        pytest.raises(WebSocketDisconnect),
+        client.websocket_connect("/api/v1/ws/live?token=not-a-token"),
+    ):
+        pass
 
     with client.websocket_connect(f"/api/v1/ws/live?token={token}") as ws:
         ws.send_text("hello live room")
@@ -402,7 +412,8 @@ def test_default_secret_key_stops_startup():
         [
             sys.executable,
             "-c",
-            "from fastapi.testclient import TestClient; from app.main import app; TestClient(app).__enter__()",
+            "from fastapi.testclient import TestClient; from app.main import app; "
+            "TestClient(app).__enter__()",
         ],
         cwd=os.path.dirname(os.path.dirname(__file__)),
         env=env,

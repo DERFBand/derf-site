@@ -1,17 +1,17 @@
 from sqlalchemy import inspect, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app import models
 from app.core.config import settings
 
 engine = create_async_engine(str(settings.DATABASE_URL), echo=False, future=True)
 AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _ensure_event_translation_place_columns(sync_conn) -> None:
+def _ensure_event_translation_place_columns(sync_conn: Connection) -> None:
     """Add localized city and venue columns when the table already exists.
 
     create_all does not alter an existing table. The columns are nullable, so
@@ -27,7 +27,7 @@ def _ensure_event_translation_place_columns(sync_conn) -> None:
         sync_conn.execute(text(f"ALTER TABLE eventtranslation ADD COLUMN {column_name} VARCHAR"))
 
 
-def _ensure_nullable_image_url_column(sync_conn, table_name: str) -> None:
+def _ensure_nullable_image_url_column(sync_conn: Connection, table_name: str) -> None:
     """Add a nullable image_url column when the table already exists.
 
     create_all does not alter an existing table. SQLite and PostgreSQL both
@@ -42,13 +42,13 @@ def _ensure_nullable_image_url_column(sync_conn, table_name: str) -> None:
     sync_conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN image_url VARCHAR"))
 
 
-def _ensure_catalog_image_url_columns(sync_conn) -> None:
+def _ensure_catalog_image_url_columns(sync_conn: Connection) -> None:
     """Add image_url to event, song, and pressitem on databases created earlier."""
     for table_name in ("event", "song", "pressitem"):
         _ensure_nullable_image_url_column(sync_conn, table_name)
 
 
-def _ensure_song_lyrics_column(sync_conn) -> None:
+def _ensure_song_lyrics_column(sync_conn: Connection) -> None:
     """Add the nullable lyrics column when the song table already exists.
 
     create_all does not alter an existing table. SQLite and PostgreSQL both
@@ -58,14 +58,19 @@ def _ensure_song_lyrics_column(sync_conn) -> None:
     _add_column_if_missing(sync_conn, "song", "lyrics", "lyrics TEXT")
 
 
-def _table_columns(sync_conn, table_name: str) -> set[str]:
+def _table_columns(sync_conn: Connection, table_name: str) -> set[str]:
     inspector = inspect(sync_conn)
     if table_name not in inspector.get_table_names():
         return set()
     return {column["name"] for column in inspector.get_columns(table_name)}
 
 
-def _add_column_if_missing(sync_conn, table_name: str, column_name: str, ddl: str) -> None:
+def _add_column_if_missing(
+    sync_conn: Connection,
+    table_name: str,
+    column_name: str,
+    ddl: str,
+) -> None:
     columns = _table_columns(sync_conn, table_name)
     if not columns or column_name in columns:
         return
@@ -73,7 +78,7 @@ def _add_column_if_missing(sync_conn, table_name: str, column_name: str, ddl: st
     sync_conn.execute(text(f"ALTER TABLE {quoted} ADD COLUMN {ddl}"))
 
 
-def _ensure_forum_archive_schema(sync_conn) -> None:
+def _ensure_forum_archive_schema(sync_conn: Connection) -> None:
     """Add VK archive columns and relax required password and author fields.
 
     create_all does not alter tables that already exist on the live database.
@@ -99,19 +104,25 @@ def _ensure_forum_archive_schema(sync_conn) -> None:
             sync_conn.execute(text("ALTER TABLE post ALTER COLUMN author_id DROP NOT NULL"))
 
     if "vk_user_id" in _table_columns(sync_conn, "user"):
-        sync_conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS uq_user_vk_user_id ON "user" (vk_user_id)'))
+        sync_conn.execute(
+            text('CREATE UNIQUE INDEX IF NOT EXISTS uq_user_vk_user_id ON "user" (vk_user_id)'),
+        )
     if "vk_post_id" in _table_columns(sync_conn, "thread"):
-        sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_thread_vk_post_id ON thread (vk_post_id)"))
+        sync_conn.execute(
+            text("CREATE UNIQUE INDEX IF NOT EXISTS uq_thread_vk_post_id ON thread (vk_post_id)"),
+        )
     if "vk_comment_id" in _table_columns(sync_conn, "post"):
-        sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_post_vk_comment_id ON post (vk_comment_id)"))
+        sync_conn.execute(
+            text("CREATE UNIQUE INDEX IF NOT EXISTS uq_post_vk_comment_id ON post (vk_comment_id)"),
+        )
 
 
-def _ensure_media_catalog_schema(sync_conn) -> None:
+def _ensure_media_catalog_schema(sync_conn: Connection) -> None:
     """Add album_key when mediaitem already exists from an older deployment."""
     _add_column_if_missing(sync_conn, "mediaitem", "album_key", "album_key VARCHAR")
 
 
-def _ensure_user_email_unique(sync_conn) -> None:
+def _ensure_user_email_unique(sync_conn: Connection) -> None:
     """Add a unique index on user.email when the table already exists.
 
     create_all does not alter an existing table. SQLite and PostgreSQL both
@@ -129,7 +140,7 @@ def _ensure_user_email_unique(sync_conn) -> None:
     sync_conn.execute(text('CREATE UNIQUE INDEX IF NOT EXISTS uq_user_email ON "user" (email)'))
 
 
-async def init_db():
+async def init_db() -> None:
     # Create tables if they don't exist (for dev/testing). In prod use alembic migrations.
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)

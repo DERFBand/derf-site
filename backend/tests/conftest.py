@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import sys
 import tempfile
 from io import BytesIO
 from pathlib import Path
@@ -19,6 +20,13 @@ os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TEST_ROOT / 'test.db'}"
 os.environ["MEDIA_ROOT"] = str(_TEST_ROOT / "media")
 os.environ["STATIC_ROOT"] = str(_TEST_ROOT / "static")
 os.environ["SECRET_KEY"] = "test-secret-key"
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_SHORT_CLIPS_ROOT = _REPO_ROOT / "brand" / "short-clips"
+if _SHORT_CLIPS_ROOT.is_dir() and str(_SHORT_CLIPS_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SHORT_CLIPS_ROOT))
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 
 @pytest.fixture(scope="session")
@@ -38,8 +46,14 @@ def jpeg_bytes() -> bytes:
     return buffer.getvalue()
 
 
-def register_user(client, username: str, password: str = "secret123", email: str | None = None) -> None:
-    payload = {"username": username, "password": password, "email": email or f"{username}@example.com"}
+def register_user(
+    client, username: str, password: str = "secret123", email: str | None = None
+) -> None:
+    payload = {
+        "username": username,
+        "password": password,
+        "email": email or f"{username}@example.com",
+    }
     client.post("/api/v1/auth/register", json=payload)
 
 

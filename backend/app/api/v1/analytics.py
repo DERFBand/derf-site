@@ -4,20 +4,29 @@ import hashlib
 import hmac
 import re
 import time
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Annotated, Any, cast
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete, func
 from sqlmodel import select
 
+from app.api.deps import Superuser
 from app.core.config import settings
-from app.core.security import get_current_superuser
+from app.db.columns import col
 from app.db.session import AsyncSessionLocal
-from app.models import PageView, User
+from app.models import PageView
+
+if TYPE_CHECKING:
+    from sqlmodel.ext.asyncio.session import AsyncSession
 
 router = APIRouter()
+
+
+def _count(expression: object) -> Any:
+    return func.count(expression)
 
 _PATH_RE = re.compile(r"^/[A-Za-z0-9/_-]{0,180}$")
 _LOCALE_PREFIX = re.compile(r"^/(en-GB|en|de|ru|fr)(?=/|$)")
@@ -38,7 +47,7 @@ _DAILY_CAP = 20000
 _RETAIN_DAYS = 90
 
 _recent_hits: dict[str, list[float]] = {}
-_pruned = False
+_prune_gate: list[bool] = [False]
 
 
 def clean_path(raw: str) -> str | None:
@@ -91,10 +100,16 @@ def _is_foreign_page(request: Request) -> bool:
 
 def _allow_request(client_key: str) -> bool:
     now = time.monotonic()
-    expired = [key for key, stamps in _recent_hits.items() if not stamps or now - stamps[-1] >= _RATE_WINDOW_SECONDS]
+    expired = [
+        key
+        for key, stamps in _recent_hits.items()
+        if not stamps or now - stamps[-1] >= _RATE_WINDOW_SECONDS
+    ]
     for key in expired:
         _recent_hits.pop(key, None)
-    recent = [stamp for stamp in _recent_hits.get(client_key, []) if now - stamp < _RATE_WINDOW_SECONDS]
+    recent = [
+        stamp for stamp in _recent_hits.get(client_key, []) if now - stamp < _RATE_WINDOW_SECONDS
+    ]
     if len(recent) >= _RATE_LIMIT:
         _recent_hits[client_key] = recent
         return False
@@ -115,14 +130,14 @@ def _is_bot(request: Request) -> bool:
     return bool(_BOT_RE.search(request.headers.get("user-agent", "")))
 
 
-def _scalar(result) -> int:
+def _scalar(result: Any) -> int:
     value = result.one()
     if isinstance(value, tuple):
         value = value[0]
     return int(value or 0)
 
 
-def _grouped(result, label: str, limit: int | None = None) -> list[dict[str, int | str]]:
+def _grouped(result: Any, label: str, limit: int | None = None) -> list[dict[str, Any]]:
     rows = []
     for row in result.all():
         key, views = row[0], int(row[1])
@@ -132,23 +147,26 @@ def _grouped(result, label: str, limit: int | None = None) -> list[dict[str, int
     return rows[:limit] if limit else rows
 
 
-async def _prune_old(session) -> None:
-    global _pruned
-    if _pruned:
+def _utc_now() -> datetime:
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+async def _prune_old(session: AsyncSession) -> None:
+    if _prune_gate[0]:
         return
-    _pruned = True
-    cutoff = datetime.utcnow() - timedelta(days=_RETAIN_DAYS)
-    await session.execute(delete(PageView).where(PageView.created_at < cutoff))
+    _prune_gate[0] = True
+    cutoff = _utc_now() - timedelta(days=_RETAIN_DAYS)
+    await session.execute(delete(PageView).where(col(PageView.created_at) < cutoff))
     await session.commit()
 
 
 @router.get("/hit", status_code=204)
 async def hit(
     request: Request,
-    path: str = Query(""),
-    lang: str = Query(""),
-    vid: str = Query(""),
-    ref: str = Query(""),
+    path: Annotated[str, Query()] = "",
+    lang: Annotated[str, Query()] = "",
+    vid: Annotated[str, Query()] = "",
+    ref: Annotated[str, Query()] = "",
 ) -> Response:
     cleaned = clean_path(path)
     if cleaned is None:
@@ -159,23 +177,25 @@ async def hit(
     visitor_id = _visitor_id(request, vid)
     language = lang if lang in {"en", "ru"} else None
     source = referrer_host(ref)
-    cutoff = datetime.utcnow() - timedelta(seconds=_DEDUPE_SECONDS)
-    today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    cutoff = _utc_now() - timedelta(seconds=_DEDUPE_SECONDS)
+    today = _utc_now().replace(hour=0, minute=0, second=0, microsecond=0)
 
     async with AsyncSessionLocal() as session:
         await _prune_old(session)
         today_count = _scalar(
-            await session.exec(select(func.count(PageView.id)).where(PageView.created_at >= today))
+            await session.exec(
+                select(_count(col(PageView.id))).where(col(PageView.created_at) >= today),
+            ),
         )
         if today_count >= _DAILY_CAP:
             return Response(status_code=204)
         existing = await session.exec(
             select(PageView).where(
-                PageView.visitor_id == visitor_id,
-                PageView.path == cleaned,
-                PageView.lang == language,
-                PageView.created_at >= cutoff,
-            )
+                col(PageView.visitor_id) == visitor_id,
+                col(PageView.path) == cleaned,
+                col(PageView.lang) == language,
+                col(PageView.created_at) >= cutoff,
+            ),
         )
         if existing.first():
             return Response(status_code=204)
@@ -185,7 +205,7 @@ async def hit(
                 lang=language,
                 referrer_host=source,
                 visitor_id=visitor_id,
-            )
+            ),
         )
         await session.commit()
     return Response(status_code=204)
@@ -193,68 +213,73 @@ async def hit(
 
 @router.get("/summary")
 async def summary(
-    days: int = Query(30, ge=1, le=90),
-    _: User = Depends(get_current_superuser),
+    _: Superuser,
+    days: Annotated[int, Query(ge=1, le=90)] = 30,
 ) -> JSONResponse:
-    since = datetime.utcnow() - timedelta(days=days)
-    window = PageView.created_at >= since
+    since = _utc_now() - timedelta(days=days)
+    window = col(PageView.created_at) >= since
     sourced = (
         select(PageView.visitor_id)
-        .where(window, PageView.referrer_host.is_not(None))
+        .where(window, col(PageView.referrer_host).is_not(None))
         .distinct()
     )
     async with AsyncSessionLocal() as session:
-        pageviews = _scalar(await session.exec(select(func.count(PageView.id)).where(window)))
+        pageviews = _scalar(
+            await session.exec(select(_count(col(PageView.id))).where(window)),
+        )
         visitors = _scalar(
-            await session.exec(select(func.count(func.distinct(PageView.visitor_id))).where(window))
+            await session.exec(
+                select(_count(func.distinct(col(PageView.visitor_id)))).where(window),
+            ),
         )
         direct = _scalar(
             await session.exec(
-                select(func.count(func.distinct(PageView.visitor_id))).where(
+                select(_count(func.distinct(col(PageView.visitor_id)))).where(
                     window,
-                    PageView.visitor_id.not_in(sourced),
-                )
-            )
+                    col(PageView.visitor_id).not_in(sourced),
+                ),
+            ),
         )
         by_path = _grouped(
             await session.exec(
-                select(PageView.path, func.count(PageView.id))
+                select(PageView.path, _count(col(PageView.id)))
                 .where(window)
                 .group_by(PageView.path)
-                .order_by(func.count(PageView.id).desc(), PageView.path)
-                .limit(15)
+                .order_by(_count(col(PageView.id)).desc(), PageView.path)
+                .limit(15),
             ),
             "path",
         )
         by_lang = _grouped(
             await session.exec(
-                select(PageView.lang, func.count(PageView.id))
+                select(PageView.lang, _count(col(PageView.id)))
                 .where(window)
                 .group_by(PageView.lang)
-                .order_by(func.count(PageView.id).desc(), PageView.lang)
+                .order_by(_count(col(PageView.id)).desc(), PageView.lang),
             ),
             "lang",
         )
         by_referrer = _grouped(
             await session.exec(
-                select(PageView.referrer_host, func.count(PageView.id))
-                .where(window, PageView.referrer_host.is_not(None))
+                select(PageView.referrer_host, _count(col(PageView.id)))
+                .where(window, col(PageView.referrer_host).is_not(None))
                 .group_by(PageView.referrer_host)
-                .order_by(func.count(PageView.id).desc(), PageView.referrer_host)
-                .limit(10)
+                .order_by(_count(col(PageView.id)).desc(), PageView.referrer_host)
+                .limit(10),
             ),
             "host",
         )
+        day_bucket = cast(Any, func.date(col(PageView.created_at)))
         by_day_rows = (
             await session.exec(
                 select(
-                    func.date(PageView.created_at),
-                    func.count(PageView.id),
-                    func.count(func.distinct(PageView.visitor_id)),
+                    day_bucket,
+                    _count(col(PageView.id)),
+                    _count(func.distinct(col(PageView.visitor_id))),
                 )
                 .where(window)
-                .group_by(func.date(PageView.created_at))
-                .order_by(func.date(PageView.created_at))
+                .group_by(day_bucket)
+                .order_by(day_bucket),
             )
         ).all()
 
@@ -275,3 +300,20 @@ async def summary(
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+def reset_hit_rate_state_for_tests(*, limit: int | None = None) -> int:
+    """Clear in-memory hit buckets and optionally change the per-minute cap (tests only)."""
+    global _RATE_LIMIT
+    previous = _RATE_LIMIT
+    _recent_hits.clear()
+    if limit is not None:
+        _RATE_LIMIT = limit
+    return previous
+
+
+def restore_hit_rate_state_for_tests(limit: int) -> None:
+    """Restore the hit-rate cap after a test changed it."""
+    global _RATE_LIMIT
+    _RATE_LIMIT = limit
+    _recent_hits.clear()

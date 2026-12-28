@@ -5,7 +5,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 QUICK=0
 [[ "${1:-}" == "--quick" ]] && QUICK=1
 
-"${SCRIPT_DIR}/lint-all.sh"
+derf_step "XL1 check-suppressions (${DERF_AUDIT_BASE})"
+"${SCRIPT_DIR}/check-suppressions.sh"
+"${SCRIPT_DIR}/check-no-per-file-ignores.sh"
+# Backend: full app gate (pylint 10/10 package, strict mypy).
+"${SCRIPT_DIR}/lint-backend.sh"
+# Frontend/tools: match CI product-linters (changed vs ${DERF_AUDIT_BASE}).
+export DERF_LINT_MODE=changed
+"${SCRIPT_DIR}/lint-frontend-changed.sh"
+"${SCRIPT_DIR}/lint-tools-py.sh"
 
 derf_step "Backend pytest"
 (

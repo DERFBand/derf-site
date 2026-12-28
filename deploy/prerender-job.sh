@@ -51,6 +51,20 @@ fi
   fi
 
   pushd "${ROOT}/frontend" >/dev/null
+  prerender_npm="$(dirname "${prerender_node}")/npm"
+  if [[ ! -x "${prerender_npm}" ]]; then
+    prerender_npm="npm"
+  fi
+  if [[ ! -x ./node_modules/.bin/playwright ]]; then
+    echo "Installing Playwright for prerender (production npm ci omits devDependencies)."
+    if ! env PATH="${prerender_path}" "${prerender_node}" "${prerender_npm}" install \
+        --no-save --no-fund --loglevel=error playwright@^1.66.1; then
+      echo "Playwright npm install failed."
+      popd >/dev/null
+      rm -rf "${STAGING}"
+      exit 1
+    fi
+  fi
   if ! env PATH="${prerender_path}" "${prerender_node}" ./node_modules/.bin/playwright install chromium; then
     echo "Playwright browser install failed."
     popd >/dev/null

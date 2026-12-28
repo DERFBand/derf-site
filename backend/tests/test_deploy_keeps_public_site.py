@@ -26,6 +26,10 @@ def _git(cwd: Path, *args: str) -> None:
 
 
 def _seed_tree(root: Path) -> None:
+    deploy = root / "deploy"
+    deploy.mkdir(parents=True, exist_ok=True)
+    for name in ("prerender-node.sh", "prerender-job.sh"):
+        (deploy / name).write_text((REPO_ROOT / "deploy" / name).read_text())
     (root / ".gitignore").write_text("frontend/node_modules/\n")
     (root / "backend").mkdir(parents=True)
     (root / "backend" / "requirements.txt").write_text("fastapi==0.95.2\n")
@@ -128,6 +132,36 @@ def _install_mocks(tmp_path: Path) -> Path:
                 fi
                 ;;
             esac
+            exit 0
+            """
+        ),
+    )
+    _write_executable(
+        mock_bin / "node20",
+        textwrap.dedent(
+            """\
+            #!/bin/bash
+            if [[ "${1:-}" == "-p" ]]; then
+              echo 20
+              exit 0
+            fi
+            exec "$(dirname "$0")/node" "$@"
+            """
+        ),
+    )
+    _write_executable(
+        mock_bin / "node",
+        textwrap.dedent(
+            """\
+            #!/bin/bash
+            if [[ "${1:-}" == "-p" ]]; then
+              echo 20
+              exit 0
+            fi
+            if [[ "$(basename "${1:-}")" == "npm" ]]; then
+              shift
+              exec "$(dirname "$0")/npm" "$@"
+            fi
             exit 0
             """
         ),

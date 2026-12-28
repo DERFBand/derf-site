@@ -255,6 +255,27 @@ def test_deploy_script_warns_when_prerender_output_is_empty():
     assert "verify-prod-seo.sh" in script
 
 
+def test_deploy_script_builds_frontend_with_node20_and_omits_dev_dependencies():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "BUILD_NODE" in script
+    assert "select_prerender_node" in script
+    assert "--omit=dev" in script
+    assert 'pip" install -q' in script
+
+
+def test_deploy_script_does_not_warn_empty_prerender_after_background_start():
+    script = DEPLOY_SCRIPT.read_text(encoding="utf-8")
+    assert "Prerender job started in background" in script
+    tail = script.split("Prerender job started in background", 1)[1]
+    assert "warn_empty_prerender_root" not in tail.split("sync_prerender_snapshots", 1)[0]
+
+
+def test_prerender_job_installs_playwright_when_dev_dependencies_omitted():
+    job = (REPO_ROOT / "deploy" / "prerender-job.sh").read_text(encoding="utf-8")
+    assert "omit=dev" in job.lower() or "devDependencies" in job
+    assert "playwright@^1.66.1" in job
+
+
 def test_verify_prod_seo_script_checks_snapshots_and_public_html():
     script = VERIFY_PROD_SEO.read_text(encoding="utf-8")
     assert "index.html" in script

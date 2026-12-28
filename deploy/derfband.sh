@@ -305,8 +305,23 @@ if [[ -f "${ROOT}/frontend/.env.local" ]]; then
 fi
 write_api_url "${BUILD}/frontend/.env.local"
 limit_build_workers "${BUILD}/frontend/next.config.js"
+if ! load_prerender_node_helpers; then
+  echo "deploy/prerender-node.sh is missing; cannot select Node for the frontend build."
+  exit 1
+fi
+BUILD_NODE=""
+if ! BUILD_NODE="$(select_prerender_node)"; then
+  echo "No Node.js binary found for the frontend build."
+  exit 1
+fi
+if ! node_meets_prerender_minimum "${BUILD_NODE}"; then
+  echo "Frontend build needs Node.js ${PRERENDER_MIN_NODE_MAJOR}+ (selected ${BUILD_NODE}, major $(node_major_version "${BUILD_NODE}" || echo unknown))."
+  exit 1
+fi
+BUILD_NODE_PATH="$(prerender_node_path_prefix "${BUILD_NODE}"):${PATH}"
 pushd "${BUILD}/frontend" >/dev/null
-run_capped npm ci
+# Production build does not need eslint, jest, or playwright (prerender job installs Playwright).
+run_capped env PATH="${BUILD_NODE_PATH}" npm ci --omit=dev --no-fund --loglevel=error
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
     break
@@ -318,7 +333,7 @@ if ! curl -fsS http://127.0.0.1:8000/health >/dev/null; then
   exit 1
 fi
 build_frontend() {
-  run_capped env NODE_OPTIONS=--max-old-space-size=768 \
+  run_capped env PATH="${BUILD_NODE_PATH}" NODE_OPTIONS=--max-old-space-size=768 \
     NEXT_PUBLIC_API_URL="${API_URL}" \
     CATALOG_API_BASE_URL=http://127.0.0.1:8000 \
     NEXT_TELEMETRY_DISABLED=1 \
@@ -386,7 +401,7 @@ chown -R derf:derf "${ROOT}/frontend/.next" "${ROOT}/frontend/node_modules"
 
 cp -a "${ROOT}/backend/venv" "${SNAP}/venv"
 VENV_READY=1
-"${ROOT}/backend/venv/bin/pip" install -r "${BUILD}/backend/requirements.txt"
+"${ROOT}/backend/venv/bin/pip" install -q -r "${BUILD}/backend/requirements.txt"
 
 if [[ -f "${ROOT}/frontend/.env.local" ]]; then
   cp "${ROOT}/frontend/.env.local" "${SNAP}/env.local"
@@ -479,7 +494,7 @@ sync_prerender_snapshots() {
     PRERENDER_LOCK="${PRERENDER_LOCK}" PRERENDER_CONCURRENCY="${PRERENDER_CONCURRENCY}" \
     bash "${PRERENDER_JOB}" >/dev/null 2>&1 &
   echo "Prerender job started in background (pid $!)."
-  warn_empty_prerender_root
+  return 0
 }
 sync_prerender_snapshots
 

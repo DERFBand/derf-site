@@ -21,6 +21,7 @@ WWW_REDIRECT = "return 301 https://YOUR_DOMAIN$request_uri;"
 LIVE_WWW_REDIRECT = "return 301 https://derfband.com$request_uri;"
 PUBLIC_ROOT = "/var/www/derf-site/frontend/public"
 ROOT_README = REPO_ROOT / "README.md"
+RUNBOOK_PROD = REPO_ROOT / "deploy" / "RUNBOOK-PROD.md"
 FRONTEND_README = REPO_ROOT / "frontend" / "README_FRONTEND.md"
 BACKEND_README = REPO_ROOT / "backend" / "app" / "README_BACKEND.md"
 PACKAGE_JSON = REPO_ROOT / "frontend" / "package.json"
@@ -66,7 +67,8 @@ def read_nginx_server_name(block: str) -> str:
         stripped = raw_line.strip()
         if stripped.startswith("server_name ") and stripped.endswith(";"):
             return stripped[len("server_name ") : -1].strip()
-    raise AssertionError("server_name missing from nginx server block")
+    msg = "server_name missing from nginx server block"
+    raise AssertionError(msg)
 
 
 def parse_nginx_locations(config: str) -> dict[str, str]:
@@ -96,7 +98,8 @@ def read_media_root_from_env_example() -> str:
     for line in ENV_EXAMPLE.read_text(encoding="utf-8").splitlines():
         if line.startswith("MEDIA_ROOT="):
             return line.split("=", 1)[1].strip().strip('"')
-    raise AssertionError("MEDIA_ROOT missing from .env.example")
+    msg = "MEDIA_ROOT missing from .env.example"
+    raise AssertionError(msg)
 
 
 def collect_documented_page_needles() -> tuple[str, ...]:
@@ -117,10 +120,11 @@ def collect_documented_page_needles() -> tuple[str, ...]:
 
 
 def read_frontend_source() -> str:
-    chunks: list[str] = []
-    for path in FRONTEND_SRC.rglob("*"):
-        if path.suffix in {".js", ".jsx"}:
-            chunks.append(path.read_text(encoding="utf-8"))
+    chunks = [
+        path.read_text(encoding="utf-8")
+        for path in FRONTEND_SRC.rglob("*")
+        if path.suffix in {".js", ".jsx"}
+    ]
     return "\n".join(chunks)
 
 
@@ -296,30 +300,42 @@ def test_deploy_script_requires_api_options_preflight():
     assert "/api/v1/content/home" in script
 
 
-def test_root_readme_lists_every_page_and_the_next_proxy_layout():
+def test_root_readme_lists_every_page_and_public_architecture():
     readme = ROOT_README.read_text(encoding="utf-8")
     for needle in collect_documented_page_needles():
         assert needle in readme, needle
 
-    assert "derf-tls-prerender.locations.conf" in readme
-    assert "/var/www/derf-prerender" in readme
-    assert "Node.js 20" in readme
-    assert "deploy/prerender-node.sh" in readme
-    assert "One-time nginx merge for prerender HTML" in readme
-    assert "verify-prod-seo.sh" in readme
-    assert "location /api/` proxies to FastAPI on port 8000" in readme
-    assert "location /api/v1/ws/` proxies the websocket to FastAPI" in readme
-    assert "location = /media`" in readme
-    assert "location ^~ /media/` serves uploaded files from `MEDIA_ROOT`" in readme
-    assert "location ^~ /assets/` serves pictures from `frontend/public`" in readme
-    assert "www.derfband.com` redirects to the matching `https://derfband.com` URL" in readme
-    assert "deploy/derf-tls-www.server.conf" in readme
+    assert "<<<<<<<" not in readme
+    assert ">>>>>>>" not in readme
+    assert "same VPS as the VPN" not in readme
+    assert "ssh vps" not in readme.lower()
+    assert "deploy/RUNBOOK-PROD.md" in readme
+    assert "derf-tls" in readme
     assert "process-local dictionary" in readme
     assert "does not use `REDIS_URL`" in readme
+    assert "GNU General Public License" in readme
     assert "proxy_pass http://127.0.0.1:8000" not in readme
     assert "/srv/derf-backend" not in readme
     for claim in CLAIMED_UNUSED_STACK:
         assert claim not in readme
+
+
+def test_runbook_prod_documents_operator_deploy_and_nginx_layout():
+    runbook = RUNBOOK_PROD.read_text(encoding="utf-8")
+    assert "derf-tls-prerender.locations.conf" in runbook
+    assert "/var/www/derf-prerender" in runbook
+    assert "Node.js 20" in runbook
+    assert "deploy/prerender-node.sh" in runbook
+    assert "One-time nginx merge for prerender HTML" in runbook
+    assert "verify-prod-seo.sh" in runbook
+    assert "location /` serves prerender snapshots" in runbook
+    assert "location /api/` proxies to FastAPI on port 8000" in runbook
+    assert "location /api/v1/ws/` proxies the websocket to FastAPI" in runbook
+    assert "location = /media`" in runbook
+    assert "location ^~ /media/` serves uploaded files from `MEDIA_ROOT`" in runbook
+    assert "location ^~ /assets/` serves pictures from `frontend/public`" in runbook
+    assert "www.derfband.com` redirects to the matching `https://derfband.com` URL" in runbook
+    assert "deploy/derf-tls-www.server.conf" in runbook
 
 
 def test_frontend_readme_matches_pages_router_and_existing_routes():
@@ -341,7 +357,8 @@ def test_backend_readme_points_the_proxy_at_next_not_uvicorn_root():
     assert "/assets/" in readme
     assert "proxy / to uvicorn" not in readme.lower()
     assert "/srv/derf-backend" not in readme
-    assert "deploy/derf-tls-www.server.conf" in readme
+    assert "deploy/derf-tls-www.server.conf" in readme or "deploy/derf-tls-*.conf" in readme
+    assert "deploy/RUNBOOK-PROD.md" in readme
 
 
 def test_unused_frontend_packages_are_absent_unless_imported():

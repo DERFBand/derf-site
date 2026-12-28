@@ -27,6 +27,8 @@ def upload_short(
     file_path: Path | str,
     caption: dict[str, str],
     command: Sequence[str] | None = None,
+    *,
+    clip_uid: str | None = None,
 ) -> dict[str, str]:
     """Upload one clip through ``upload-short`` and return ``url`` and ``id``.
 
@@ -55,6 +57,8 @@ def upload_short(
         "--caption",
         json.dumps(caption, ensure_ascii=False),
     ]
+    if clip_uid:
+        argv.extend(["--clip-uid", clip_uid])
     try:
         completed = subprocess.run(argv, check=False, capture_output=True, text=True)
     except FileNotFoundError as exc:

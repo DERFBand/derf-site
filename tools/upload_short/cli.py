@@ -27,6 +27,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--caption", required=True)
     parser.add_argument("--cover")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--clip-uid", default="", help="Ledger anchor id for wave guards")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -38,6 +39,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.file,
             caption,
             args.cover,
+            clip_uid=args.clip_uid or None,
             dry_run=args.dry_run,
         )
     except UploadError as exc:

@@ -1,8 +1,8 @@
 # Production runbook (derfband.com)
 
-**Internal operators only.** Do not copy SSH hostnames, ports, or shell one-liners into the public README.
+This file is in the public repository. It documents **on-host layout**, nginx merge snippets, and verification — not remote access. Do not put SSH users, ports, host aliases, or copy-paste `scp`/`ssh` publish commands here (same rule as the root README).
 
-For agents: `.cursor/skills/derf-deploy-prod/SKILL.md`. Pipeline: `.cursor/skills/derf-project-pipeline/SKILL.md`.
+**Remote publish** (upload `deploy/derfband.sh` from an operator machine, `CONFIRM=1`, flock): `.cursor/skills/derf-deploy-prod/SKILL.md`. Pipeline: `.cursor/skills/derf-project-pipeline/SKILL.md`.
 
 ## Host layout
 
@@ -47,16 +47,9 @@ From the repository (operator machine or the VPS checkout), run `deploy/verify-p
 
 1. Merge PR to `DERFBand/derf-site` `main`.
 2. Push to GitHub `main` first. The deploy script checks out that branch on the server and does not upload the local working tree. If the server is already on that commit, it exits without a restart.
-3. On the VPS, use **`deploy/derfband.sh` from that `main`** (not an old agent checkout). The script is not inside the checkout it updates, so copy it to `/tmp` first.
+3. Run **`deploy/derfband.sh` from that `main`** on the production host (not an old agent checkout). The script is not inside the checkout it updates, so operators copy the current `deploy/derfband.sh` and `deploy/prerender-node.sh` into `/tmp` on the host before invoking it. How to reach the host from a workstation is **not** documented in this public file; see `.cursor/skills/derf-deploy-prod/SKILL.md`.
 
-Publish from the machine whose SSH config has a host named `vps` (user `distort`, port 2234):
-
-```bash
-scp deploy/derfband.sh deploy/prerender-node.sh vps:/tmp/
-ssh vps 'sudo CONFIRM=1 bash /tmp/derfband.sh'
-```
-
-4. `CONFIRM=1` — script builds frontend under `/var/tmp`, then swaps units.
+4. Invoke with `CONFIRM=1` under `sudo` so the script builds the frontend under `/var/tmp`, then swaps units.
 5. Optional: `deploy/verify-prod-catalog.sh` when catalogue JSON changed.
 
 The script builds the frontend under `/var/tmp` with `NEXT_PUBLIC_API_URL=https://derfband.com` while the current site keeps serving, then fast-forwards the checkout and switches those two units to the new build. When `frontend/scripts/prerender.mjs` is present, `deploy/prerender-job.sh` refreshes HTML snapshots under `/var/www/derf-prerender` (set `SKIP_PRERENDER=1` to skip, `PRERENDER_MODE=foreground` to block until snapshots finish, default is background; tune `PRERENDER_CONCURRENCY`, log in `/var/log/derf-prerender.log`). Incremental runs always re-render locale hub pages for the new build and skip unchanged catalogue detail URLs when `backend/catalog` is unchanged. Playwright requires Node.js 20 or newer; if the default `node` on the server is older (for example Node 18), install Node 20 (NodeSource `node20` or similar) so `deploy/derfband.sh` can pick it for the prerender step. Override with `PRERENDER_NODE=/path/to/node20` if needed. Browser install errors are printed when prerender cannot run; the live Next.js deploy still completes.

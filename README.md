@@ -149,7 +149,7 @@ They are exposed at `/media/<filename>`. In production, nginx serves that path f
 
 ## Production deployment
 
-Operator steps (host access, nginx merge, `deploy/derfband.sh`, and verification scripts) live in **`deploy/RUNBOOK-PROD.md`**. Agents that ship changes use `.cursor/skills/derf-deploy-prod/SKILL.md`.
+On-host layout, nginx merge snippets, `deploy/derfband.sh` behaviour, and verification scripts are in **`deploy/RUNBOOK-PROD.md`**. Remote publish from an operator machine is only in **`.cursor/skills/derf-deploy-prod/SKILL.md`** (not SSH credentials in git).
 
 ---
 

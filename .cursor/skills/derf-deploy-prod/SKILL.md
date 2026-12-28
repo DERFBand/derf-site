@@ -20,9 +20,25 @@ Detailed steps: `deploy/RUNBOOK-PROD.md` (when `deploy/` exists on the branch).
 - Parallel runs corrupt `/var/tmp/derf-build`, break `node_modules`/`.next`, leave `derf-frontend` down.
 - If lock busy: wait or diagnose the running PID — do not start another deploy.
 
+## Publish from operator machine
+
+SSH host alias, user, and port live in the operator's private `~/.ssh/config` — never commit them to this repository.
+
+1. Merge to `DERFBand/derf-site` `main` and push GitHub `main` first (`deploy/derfband.sh` fast-forwards the server checkout from that branch).
+2. From a clone at `origin/main`, upload scripts to `/tmp` on the production host (replace `PROD_SSH` with your configured alias):
+
+```bash
+scp deploy/derfband.sh deploy/prerender-node.sh PROD_SSH:/tmp/
+ssh PROD_SSH 'sudo CONFIRM=1 bash /tmp/derfband.sh'
+```
+
+3. Only one deploy at a time (`flock` on `/run/lock/derfband-deploy.lock`). Optional: `deploy/verify-prod-catalog.sh` after catalogue JSON changes.
+
+Architecture and on-host nginx steps: `deploy/RUNBOOK-PROD.md`.
+
 ## Script source
 
-- Run **`deploy/derfband.sh` from current `origin/main`**, not from a stale copy on an issue branch (issue #40 regression). Copy to host: `scp deploy/derfband.sh vps:/tmp/` then `CONFIRM=1 bash`.
+- Run **`deploy/derfband.sh` from current `origin/main`**, not from a stale copy on an issue branch (issue #40 regression).
 
 ## Symptom → action
 

@@ -27,6 +27,7 @@
 - [ ] **M1:** поведение vs `git show upstream/main:<file>` — дифференциальная сверка на сценариях из tests.
 - [ ] **N1:** grep по всему `backend/app` на изменённые символы.
 - [ ] **O1:** каждый файл в diff обоснован (не косметика чужого файла).
+- [ ] **DS1–DS7:** при full-repo или cross-root — sustained/fix/doc/`Out`; сверка с `docs/REPO_LAYOUT.md`.
 - [ ] **P1:** cold read `catalog-admin-api.md` — можно ли оперировать API без открытия service.py.
 - [ ] **Q1:** issue/PR обещание ⊆ diff; follow-up явно Out.
 

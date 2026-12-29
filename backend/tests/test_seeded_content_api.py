@@ -992,7 +992,7 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert "гитара, вокал, песни" in freshness_ru["description"]
 
     fest_event_url = "https://vk.com/undergroundmetalfest12"
-    fest_source_url = "https://vk.com/wall-211531138_433"
+    fest_source_url = "https://vk.com/undergroundmetalfest12"
 
     assert fest["title"] == "D.E.R.F. at Underground Metal Fest XII"
     assert fest["venue"] == "Ионотека"
@@ -1419,7 +1419,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     money_august = _event_starting(english, "2025-08-24T20:20:00")
     assert money_august["venue"] == "Money Honey"
     assert money_august["source_url"] == "https://vk.com/club232265087"
-    assert money_august["image_url"] == "/assets/gallery/photos/457239020.jpg"
+    assert money_august["image_url"] == "/assets/gallery/photos/457239309.jpg"
 
     umlaut_fest = _event_starting(english, "2025-10-01T18:00:00")
     assert umlaut_fest["source_url"] == "https://vk.com/event232663012"

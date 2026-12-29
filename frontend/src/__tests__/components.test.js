@@ -395,7 +395,7 @@ describe("components", () => {
         ]}
       />,
     );
-    const posterLabel = /media\.gigPoster — /;
+    const posterLabel = "D.E.R.F. at Свежесть Фест, day 1";
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: posterLabel }));
     const view = screen.getByRole("dialog", { name: posterLabel });
@@ -489,7 +489,7 @@ describe("components", () => {
         ]}
       />,
     );
-    expect(screen.getAllByText(/media\.gigPoster — /)).toHaveLength(1);
+    expect(screen.getAllByText("D.E.R.F. at Свежесть Фест, day 1")).toHaveLength(1);
   });
 
   it("renders Hero primary sections", () => {

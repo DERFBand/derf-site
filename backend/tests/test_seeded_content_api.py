@@ -1353,7 +1353,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert jam_dec_2024["source_url"] == "https://vk.com/event228434420"
     assert (
         jam_dec_2024["image_url"]
-        == "/assets/gallery/photos/jamfest-money-honey-2024-12-15.jpg"
+        == "/assets/gallery/photos/derf-money-honey-jamfest-2024-12-15.jpg"
     )
 
     fish = _event_starting(english, "2024-11-17T19:00:00")

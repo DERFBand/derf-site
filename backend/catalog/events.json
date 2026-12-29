@@ -6,7 +6,7 @@
     "start_at": "2024-02-01T19:00:00",
     "ticket_url": null,
     "source_url": "https://vk.com/event224271480",
-    "image_url": "/assets/gallery/photos/457239123.jpg",
+    "image_url": "/assets/gallery/photos/457239023.jpg",
     "translations": {
       "en": {
         "title": "Concert by D.E.R.F. at GarazhSaray",
@@ -41,7 +41,7 @@
     "start_at": "2024-05-25T19:00:00",
     "ticket_url": null,
     "source_url": "https://vk.com/wall-211531138_93",
-    "image_url": "/assets/gallery/photos/457239079.jpg",
+    "image_url": "/assets/gallery/photos/457239054.jpg",
     "translations": {
       "en": {
         "title": "Concert by D.E.R.F. at GarazhSaray",
@@ -216,7 +216,7 @@
     "start_at": "2025-08-24T20:20:00",
     "ticket_url": null,
     "source_url": "https://vk.com/club232265087",
-    "image_url": "/assets/gallery/photos/457239020.jpg",
+    "image_url": "/assets/gallery/photos/457239309.jpg",
     "translations": {
       "en": {
         "title": "D.E.R.F. in Money Honey",
@@ -537,13 +537,13 @@
         "title": "D.E.R.F. at Страсть Фест",
         "venue": "Страсть Фест",
         "city": "Saint Petersburg",
-        "description": null
+        "description": "Live recording: https://vkvideo.ru/video-211531138_456239181"
       },
       "ru": {
         "title": "D.E.R.F. на Страсть Фест",
         "venue": "Страсть Фест",
         "city": "Санкт-Петербург",
-        "description": null
+        "description": "Запись концерта: https://vkvideo.ru/video-211531138_456239181"
       },
       "de": {
         "title": "D.E.R.F. beim Strast Fest",
@@ -609,13 +609,13 @@
         "title": "D.E.R.F. at Свежесть Фест, day 1",
         "venue": "Fish Fabrique Craft & Music Bar",
         "city": "Saint Petersburg",
-        "description": "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. Line-up: Алексей Добров — guitar, vocals, songs; Андрей Филиппов — bass, vocals, songs; Стас Назаров — drums, backing vocals. Live: VK Video playlist (Source link) · full set with chapters on YouTube: https://youtu.be/czlytHWSAHQ"
+        "description": "D.E.R.F. play day 1 of Свежесть Фест at Fish Fabrique Craft & Music Bar, Pushkinskaya 10Zh. The entrance is through the arch at Ligovsky 53. Line-up: Алексей Добров — guitar, vocals, songs; Андрей Филиппов — bass, vocals, songs; Стас Назаров — drums, backing vocals. Live: VK Video playlist (Source link) · full set with chapters on YouTube: https://youtu.be/czlytHWSAHQ\n\nLive recording: https://vkvideo.ru/playlist/-211531138_10"
       },
       "ru": {
         "title": "D.E.R.F. на «Свежесть Фест», день 1",
         "venue": "Fish Fabrique Craft & Music Bar",
         "city": "Санкт-Петербург",
-        "description": "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» в Fish Fabrique Craft & Music Bar, Пушкинская, 10Ж. Вход — через арку на Лиговском проспекте, 53. Состав: Алексей Добров — гитара, вокал, песни; Андрей Филиппов — бас, вокал, песни; Стас Назаров — ударные, бэк-вокал. Запись: плейлист VK Video (кнопка «Источник»); полный концерт с главами на YouTube: https://youtu.be/czlytHWSAHQ"
+        "description": "D.E.R.F. играют в первый день фестиваля «Свежесть Фест» в Fish Fabrique Craft & Music Bar, Пушкинская, 10Ж. Вход — через арку на Лиговском проспекте, 53. Состав: Алексей Добров — гитара, вокал, песни; Андрей Филиппов — бас, вокал, песни; Стас Назаров — ударные, бэк-вокал. Запись: плейлист VK Video (кнопка «Источник»); полный концерт с главами на YouTube: https://youtu.be/czlytHWSAHQ\n\nЗапись концерта: https://vkvideo.ru/playlist/-211531138_10"
       },
       "de": {
         "title": "D.E.R.F. beim Свежесть Фест, Tag 1",
@@ -672,7 +672,7 @@
     "city": "Saint Petersburg",
     "start_at": "2026-12-30T18:00:00",
     "ticket_url": "https://vk.com/undergroundmetalfest12",
-    "source_url": "https://vk.com/wall-211531138_433",
+    "source_url": "https://vk.com/undergroundmetalfest12",
     "image_url": "/assets/gallery/photos/underground-metal-fest-xii.jpg",
     "translations": {
       "en": {

@@ -1,11 +1,8 @@
 {
   "posters_album": "Афиши",
   "poster_album_source_ids": [
-    "457239020",
     "457239023",
     "457239054",
-    "457239079",
-    "457239123",
     "457239157",
     "457239160",
     "457239309",
@@ -23,19 +20,26 @@
     "457239546"
   ],
   "photo_album_overrides": {
-    "457239291": "2025-07-13 ГаражСарай"
+    "457239291": "2025-07-13 ГаражСарай",
+    "457239079": "Концерт ГаражСарай 25.05.2024",
+    "457239123": "Концерт ГаражСарай 01.02.2024",
+    "457239078": "Музыканты группы D.E.R.F.",
+    "457239080": "Музыканты группы D.E.R.F.",
+    "457239081": "Музыканты группы D.E.R.F.",
+    "457239020": "Community wall photos"
   },
   "events": [
     {
       "start_at": "2024-02-01T19:00:00",
       "source_url": "https://vk.com/event224271480",
-      "image_url": "/assets/gallery/photos/457239123.jpg",
+      "image_url": "/assets/gallery/photos/457239023.jpg",
       "recording_url": "https://www.youtube.com/watch?v=m2gLL2wddSQ"
     },
     {
       "start_at": "2024-05-25T19:00:00",
       "source_url": "https://vk.com/wall-211531138_93",
-      "image_url": "/assets/gallery/photos/457239079.jpg"
+      "image_url": "/assets/gallery/photos/457239054.jpg",
+      "recording_url": "https://vkvideo.ru/video-211531138_456239057"
     },
     {
       "start_at": "2024-10-27T19:00:00",
@@ -63,7 +67,7 @@
     {
       "start_at": "2025-08-24T20:20:00",
       "source_url": "https://vk.com/club232265087",
-      "image_url": "/assets/gallery/photos/457239020.jpg",
+      "image_url": "/assets/gallery/photos/457239309.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239124"
     },
     {
@@ -115,7 +119,8 @@
     {
       "start_at": "2026-08-21T17:00:00",
       "source_url": "https://vk.com/club238302434",
-      "image_url": "/assets/gallery/photos/strastfest-2026-08-21.jpg"
+      "image_url": "/assets/gallery/photos/strastfest-2026-08-21.jpg",
+      "recording_url": "https://vkvideo.ru/video-211531138_456239181"
     },
     {
       "start_at": "2026-11-15T19:00:00",
@@ -126,7 +131,8 @@
     {
       "start_at": "2026-12-19T19:00:00",
       "source_url": "https://vk.com/club240499961",
-      "image_url": "/assets/gallery/photos/457239546.jpg"
+      "image_url": "/assets/gallery/photos/457239546.jpg",
+      "recording_url": "https://vkvideo.ru/playlist/-211531138_10"
     },
     {
       "start_at": "2026-12-27T19:00:00",
@@ -135,7 +141,7 @@
     },
     {
       "start_at": "2026-12-30T18:00:00",
-      "source_url": "https://vk.com/wall-211531138_433",
+      "source_url": "https://vk.com/undergroundmetalfest12",
       "image_url": "/assets/gallery/photos/underground-metal-fest-xii.jpg"
     }
   ]

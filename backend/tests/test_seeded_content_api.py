@@ -688,7 +688,13 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert any(item["is_featured"] for item in payload)
 
 
-def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(client):
+def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(client, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    frozen_now = datetime(2026, 12, 25, 12, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    monkeypatch.setattr("app.show_time.show_now", lambda: frozen_now)
+    monkeypatch.setattr("app.home_featured_media.show_now", lambda: frozen_now)
     english = client.get("/api/v1/media/list", params={"lang": "en", "featured_only": True})
     german = client.get("/api/v1/media/list", params={"lang": "de", "featured_only": True})
     french = client.get("/api/v1/media/list", params={"lang": "fr", "featured_only": True})

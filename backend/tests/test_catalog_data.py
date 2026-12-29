@@ -35,7 +35,7 @@ def test_catalog_directory_contains_required_json_files():
 
 
 def test_catalog_json_entry_counts():
-    assert len(catalog_media_seed()) == 528
+    assert len(catalog_media_seed()) == 543
     assert len(catalog_releases_seed()) == 2
     assert len(catalog_songs_seed()) == 13
     assert len(catalog_events_seed()) == 20

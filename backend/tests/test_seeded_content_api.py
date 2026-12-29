@@ -1934,6 +1934,7 @@ def test_releases_carry_public_credits(client):
 
 CONCERT_POSTER_SOURCE_IDS = frozenset(
     {
+        "457239157",
         "457239505",
         "457239506",
         "457239507",
@@ -1959,6 +1960,15 @@ def test_concert_posters_use_posters_album_not_community_wall(client):
             assert poster["alt_text"] == album_label
             assert poster["caption"] == album_label
             assert poster["title"] != "Community wall photos"
+        by_url = {
+            item["url"]: item
+            for item in items
+            if item["media_type"] == "photo"
+        }
+        assert (
+            by_url["/assets/gallery/photos/derf-money-honey-jamfest-2024-12-15.jpg"]["title"]
+            == album_label
+        )
 
 
 def _assert_local_image(image_url: str) -> None:

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -12,6 +13,7 @@ INVENTORY = REPO / "brand" / "concerts-inventory.json"
 EVENTS = REPO / "backend" / "catalog" / "events.json"
 MEDIA = REPO / "backend" / "catalog" / "media.json"
 LEGACY_MEDIA_REF = "71f19897:backend/catalog/media.json"
+VK_PHOTO_RE = re.compile(r"/(457\d+)\.jpg$")
 
 
 def _append_recording(description: str | None, recording_url: str, lang: str) -> str:
@@ -45,18 +47,60 @@ def _legacy_photo_labels() -> dict[str, dict[str, str]]:
     return out
 
 
-def _label_poster(item: dict, album: str) -> None:
+def _label_album(item: dict, album: str) -> None:
     item["title"] = album
     item["alt_text"] = album
     item["caption"] = album
+
+
+def _photo_row(
+    url: str,
+    *,
+    album: str,
+    source: str = "site",
+    source_id: str | None = None,
+) -> dict:
+    return {
+        "media_type": "photo",
+        "source": source,
+        "source_id": source_id,
+        "url": url,
+        "thumbnail_url": url,
+        "title": album,
+        "alt_text": album,
+        "caption": album,
+        "lang": None,
+        "is_featured": False,
+    }
+
+
+def _ensure_event_poster_media(media: list[dict], events: list[dict], album: str) -> int:
+    """Add gallery rows for concert poster files referenced by events but missing from media.json."""
+    urls = {item["url"] for item in media if item.get("url")}
+    added = 0
+    for event in events:
+        image_url = event.get("image_url")
+        if not image_url or not image_url.startswith("/assets/gallery/photos/"):
+            continue
+        if not image_url.endswith(".jpg"):
+            continue
+        if image_url in urls:
+            continue
+        match = VK_PHOTO_RE.search(image_url)
+        source_id = match.group(1) if match else None
+        source = "vk" if source_id else "site"
+        media.append(_photo_row(image_url, album=album, source=source, source_id=source_id))
+        urls.add(image_url)
+        added += 1
+    return added
 
 
 def main() -> None:
     data = json.loads(INVENTORY.read_text(encoding="utf-8"))
     album = data["posters_album"]
     poster_ids = set(data.get("poster_album_source_ids") or [])
-    # Back-compat with older manifest key name.
     poster_ids |= set(data.get("poster_migrate_source_ids") or [])
+    overrides: dict[str, str] = dict(data.get("photo_album_overrides") or {})
     patches = {row["start_at"]: row for row in data["events"]}
     legacy_labels = _legacy_photo_labels()
 
@@ -82,6 +126,8 @@ def main() -> None:
     EVENTS.write_text(json.dumps(events, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     media = json.loads(MEDIA.read_text(encoding="utf-8"))
+    added = _ensure_event_poster_media(media, events, album)
+
     for item in media:
         sid = item.get("source_id")
         if not sid or item.get("media_type") != "photo":
@@ -91,12 +137,17 @@ def main() -> None:
             item["title"] = legacy["title"]
             item["alt_text"] = legacy["alt_text"]
             item["caption"] = legacy["caption"]
-        if sid in poster_ids:
-            _label_poster(item, album)
+        override = overrides.get(sid)
+        if override:
+            _label_album(item, override)
+        elif sid in poster_ids:
+            _label_album(item, album)
     MEDIA.write_text(json.dumps(media, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(
-        f"Updated {len(patches)} events; «{album}» labels on {len(poster_ids)} poster source_ids."
+        f"Updated {len(patches)} events; added {added} poster files to media.json; "
+        f"«{album}» labels on {len(poster_ids)} poster source_ids; "
+        f"{len(overrides)} photo album overrides."
     )
 
 

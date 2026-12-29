@@ -25,7 +25,7 @@ jest.mock('../lib/contentApi', () => ({
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import Home from '../pages/index'
-import { fetchSiteLinks } from '../lib/contentApi'
+import { fetchHomeContent, fetchMediaList, fetchSiteLinks, fetchSongs } from '../lib/contentApi'
 
 function renderStaticHome(initialHome, { featuredMedia = [], songs = [], siteLinks = [] } = {}) {
   return render(
@@ -43,6 +43,9 @@ describe('homepage layout', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     fetchSiteLinks.mockResolvedValue([])
+    fetchHomeContent.mockResolvedValue(null)
+    fetchMediaList.mockResolvedValue([])
+    fetchSongs.mockResolvedValue([])
   })
 
   it('states the latest release and the next show once, and links the hero card to media', async () => {

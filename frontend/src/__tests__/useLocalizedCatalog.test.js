@@ -33,8 +33,11 @@ describe("useLocalizedCatalog", () => {
         fetchValue: fetchSongs,
       }),
     );
+    expect(result.current.loading).toBe(false);
+    expect(result.current.revalidating).toBe(true);
     await waitFor(() => expect(fetchSongs).toHaveBeenCalled());
     await waitFor(() => expect(result.current.value[0].title).toBe("Fresh"));
+    await waitFor(() => expect(result.current.revalidating).toBe(false));
   });
 
   it("refetches from the API when static catalogue generation failed", async () => {

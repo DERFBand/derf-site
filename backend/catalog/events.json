@@ -180,8 +180,8 @@
     "city": "Saint Petersburg",
     "start_at": "2025-07-13T19:00:00",
     "ticket_url": null,
-    "source_url": "https://vk.com/club231463763",
-    "image_url": "/assets/gallery/photos/457239291.jpg",
+    "source_url": "https://vk.com/event231463763",
+    "image_url": "/assets/gallery/photos/derf-garazhsaray-2025-07-13.jpg",
     "translations": {
       "en": {
         "title": "Concert by D.E.R.F. at GarazhSaray",
@@ -601,8 +601,9 @@
     "city": "Saint Petersburg",
     "start_at": "2026-12-19T19:00:00",
     "ticket_url": "https://vk.cc/d0pF1t",
-    "source_url": "https://vkvideo.ru/playlist/-211531138_10",
-    "image_url": "/assets/gallery/videos/vk-456239198.jpg",
+    "source_url": "https://vk.com/club240499961",
+    "image_url": "/assets/gallery/photos/457239546.jpg",
+    "recording_url": "https://vkvideo.ru/playlist/-211531138_10",
     "translations": {
       "en": {
         "title": "D.E.R.F. at Свежесть Фест, day 1",

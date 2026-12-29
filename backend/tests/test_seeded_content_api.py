@@ -1405,7 +1405,11 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
 
     garage_july = _event_starting(english, "2025-07-13T19:00:00")
     assert garage_july["venue"] == "GarazhSaray"
-    assert garage_july["source_url"] == "https://vk.com/club231463763"
+    assert garage_july["source_url"] == "https://vk.com/event231463763"
+    assert (
+        garage_july["image_url"]
+        == "/assets/gallery/photos/derf-garazhsaray-2025-07-13.jpg"
+    )
 
     money_august = _event_starting(english, "2025-08-24T20:20:00")
     assert money_august["venue"] == "Money Honey"
@@ -1458,8 +1462,8 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert not any(str(start).startswith("2026-06-21") for start in starts)
     svezhest = _event_starting(english, "2026-12-19T19:00:00")
     assert svezhest["ticket_url"] == "https://vk.cc/d0pF1t"
-    assert svezhest["source_url"] == "https://vkvideo.ru/playlist/-211531138_10"
-    assert svezhest["image_url"] == "/assets/gallery/videos/vk-456239198.jpg"
+    assert svezhest["source_url"] == "https://vk.com/club240499961"
+    assert svezhest["image_url"] == "/assets/gallery/photos/457239546.jpg"
     assert _event_starting(english, "2026-12-30T18:00:00")["venue"] == "Ионотека"
 
     wolfram = _event_starting(english, "2026-07-19T19:00:00")

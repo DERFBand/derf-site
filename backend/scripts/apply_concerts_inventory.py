@@ -14,6 +14,7 @@ EVENTS = REPO / "backend" / "catalog" / "events.json"
 MEDIA = REPO / "backend" / "catalog" / "media.json"
 LEGACY_MEDIA_REF = "71f19897:backend/catalog/media.json"
 VK_PHOTO_RE = re.compile(r"/(457\d+)\.jpg$")
+POSTER_LABELS_OUT = REPO / "frontend" / "src" / "lib" / "posterEventLabels.json"
 
 
 def _append_recording(description: str | None, recording_url: str, lang: str) -> str:
@@ -132,17 +133,43 @@ def main() -> None:
         sid = item.get("source_id")
         if not sid or item.get("media_type") != "photo":
             continue
+        override = overrides.get(sid)
+        if override:
+            _label_album(item, override)
+            continue
+        if sid in poster_ids:
+            _label_album(item, album)
+            continue
         legacy = legacy_labels.get(sid)
         if legacy:
             item["title"] = legacy["title"]
             item["alt_text"] = legacy["alt_text"]
             item["caption"] = legacy["caption"]
-        override = overrides.get(sid)
-        if override:
-            _label_album(item, override)
-        elif sid in poster_ids:
-            _label_album(item, album)
     MEDIA.write_text(json.dumps(media, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    labels: dict[str, dict[str, str]] = {}
+    poster_urls = {
+        row["image_url"]
+        for row in data["events"]
+        if row.get("image_url", "").startswith("/assets/gallery/photos/")
+    }
+    for event in events:
+        image_url = event.get("image_url")
+        if image_url not in poster_urls:
+            continue
+        match = VK_PHOTO_RE.search(image_url or "")
+        if not match:
+            continue
+        sid = match.group(1)
+        translations = event.get("translations") or {}
+        labels[sid] = {
+            "en": (translations.get("en") or {}).get("title") or "",
+            "ru": (translations.get("ru") or {}).get("title") or "",
+        }
+    POSTER_LABELS_OUT.write_text(
+        json.dumps(labels, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
     print(
         f"Updated {len(patches)} events; added {added} poster files to media.json; "

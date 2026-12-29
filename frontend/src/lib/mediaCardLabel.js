@@ -1,4 +1,5 @@
 import { mediaDate } from './mediaOrder'
+import posterEventLabels from './posterEventLabels.json'
 
 /** Titles that identify an album but are too vague on an individual card. */
 const GENERIC_CARD_LABELS = new Set([
@@ -71,6 +72,9 @@ export function mediaCardLabel(item, { t, locale } = {}) {
 
   const sourceId = trim(item?.source_id)
   if (POSTER_EVENT_LABELS[sourceId]) return POSTER_EVENT_LABELS[sourceId]
+  const localeKey = locale?.startsWith('ru') ? 'ru' : 'en'
+  const catalogLabel = posterEventLabels[sourceId]?.[localeKey]
+  if (catalogLabel && isPosterRow(item)) return catalogLabel
 
   const iso = mediaDate(item)
   const formattedDate = formatMediaCatalogDate(iso, locale)

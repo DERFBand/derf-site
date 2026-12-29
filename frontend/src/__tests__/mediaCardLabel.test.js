@@ -34,6 +34,15 @@ describe('mediaCardLabel', () => {
     expect(label).toBe('D.E.R.F. at Wolfram Fest')
   })
 
+  it('uses generated concert titles for verified VK poster ids', () => {
+    const label = mediaCardLabel({
+      title: 'Афиши',
+      album_title: 'Posters',
+      source_id: '457239023',
+    }, { t, locale: 'ru-RU' })
+    expect(label).toContain('ГаражСарае')
+  })
+
   it('uses a slug-based title for descriptive catalogue files', () => {
     const label = mediaCardLabel({
       title: 'Posters',

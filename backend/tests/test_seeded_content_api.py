@@ -1338,7 +1338,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     premiere_ru = _event_starting(russian, "2024-02-01T19:00:00")
     assert premiere["venue"] == "GarazhSaray"
     assert premiere["source_url"] == "https://vk.com/event224271480"
-    assert premiere["image_url"] == "/assets/gallery/photos/457239123.jpg"
+    assert premiere["image_url"] == "/assets/gallery/photos/457239023.jpg"
     assert premiere_ru["city"] == "Санкт-Петербург"
     assert premiere_ru["title"] == "Сольный концерт D.E.R.F. в «ГаражСарае»"
 
@@ -1346,7 +1346,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     may_show_ru = _event_starting(russian, "2024-05-25T19:00:00")
     assert may_show["venue"] == "GarazhSaray"
     assert may_show["source_url"] == "https://vk.com/wall-211531138_93"
-    assert may_show["image_url"] == "/assets/gallery/photos/457239079.jpg"
+    assert may_show["image_url"] == "/assets/gallery/photos/457239054.jpg"
     assert may_show_ru["city"] == "Санкт-Петербург"
     assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
 
@@ -1940,14 +1940,39 @@ def test_releases_carry_public_credits(client):
 
 CONCERT_POSTER_SOURCE_IDS = frozenset(
     {
+        "457239023",
+        "457239054",
         "457239157",
+        "457239160",
+        "457239309",
+        "457239482",
+        "457239484",
+        "457239485",
+        "457239490",
+        "457239503",
         "457239505",
         "457239506",
         "457239507",
         "457239508",
+        "457239510",
+        "457239536",
         "457239546",
     }
 )
+
+
+def test_garage_concert_photos_are_not_in_the_posters_album(client):
+    """Live GarazhSaray photos must not stay in the Posters album after poster-id corrections."""
+    items = client.get("/api/v1/media/list", params={"lang": "en"}).json()
+    by_source = {
+        item["source_id"]: item
+        for item in items
+        if item.get("media_type") == "photo" and item.get("source_id")
+    }
+    may_photo = by_source["457239079"]
+    assert may_photo["title"] == "GarageSarai concert 25.05.2024"
+    premiere_photo = by_source["457239123"]
+    assert premiere_photo["title"] == "GarageSarai concert 01.02.2024"
 
 
 def test_concert_posters_use_posters_album_not_community_wall(client):

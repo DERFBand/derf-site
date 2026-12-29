@@ -644,7 +644,15 @@ async def list_media(
         result = await session.exec(stmt)
         rows = []
         for item in result.all():
-            album_title = item.title
+            if (
+                item.media_type == "photo"
+                and item.lang is None
+                and item.album_key
+                and catalog_lang
+            ):
+                album_title = translated_photo_album_title(item.album_key, catalog_lang)
+            else:
+                album_title = item.title
             if item.media_type == "photo" and item.lang is None:
                 photo_title, alt_text, caption = _localized_photo_fields(item, catalog_lang)
                 if item.url in MEDIA_TITLES and featured_only:

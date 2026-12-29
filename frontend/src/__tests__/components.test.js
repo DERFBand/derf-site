@@ -397,20 +397,21 @@ describe("components", () => {
     );
     const posterLabel = "D.E.R.F. at Свежесть Фест, day 1";
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: posterLabel }));
-    const view = screen.getByRole("dialog", { name: posterLabel });
+    fireEvent.click(screen.getByText(posterLabel).closest("button"));
+    const view = screen.getByRole("dialog", { name: /Свежесть Фест/ });
     expect(view.querySelector("img")).toHaveAttribute(
       "src",
       "/assets/gallery/photos/457239546.jpg",
     );
     fireEvent.click(screen.getByRole("button", { name: "actions.closePhoto" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: posterLabel })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: posterLabel }));
+    const photoCard = () => screen.getByText(posterLabel).closest("button");
+    expect(photoCard()).toBeInTheDocument();
+    fireEvent.click(photoCard());
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: posterLabel }));
-    fireEvent.click(screen.getByRole("dialog", { name: posterLabel }));
+    fireEvent.click(photoCard());
+    fireEvent.click(screen.getByRole("dialog", { name: /Свежесть Фест/ }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

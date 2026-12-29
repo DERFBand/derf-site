@@ -1,35 +1,28 @@
 {
   "posters_album": "Афиши",
   "poster_album_source_ids": [
-    "457239023",
-    "457239054",
-    "457239157",
-    "457239160",
-    "457239309",
+    "457239079",
+    "457239123",
+    "457239291",
     "457239482",
     "457239484",
     "457239485",
     "457239490",
     "457239503",
-    "457239505",
-    "457239506",
-    "457239507",
     "457239508",
-    "457239510",
-    "457239536",
-    "457239546"
+    "457239020"
   ],
   "events": [
     {
       "start_at": "2024-02-01T19:00:00",
       "source_url": "https://vk.com/event224271480",
-      "image_url": "/assets/gallery/photos/457239023.jpg",
+      "image_url": "/assets/gallery/photos/457239123.jpg",
       "recording_url": "https://www.youtube.com/watch?v=m2gLL2wddSQ"
     },
     {
       "start_at": "2024-05-25T19:00:00",
       "source_url": "https://vk.com/wall-211531138_93",
-      "image_url": "/assets/gallery/photos/457239054.jpg",
+      "image_url": "/assets/gallery/photos/457239079.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239057"
     },
     {
@@ -41,7 +34,7 @@
     {
       "start_at": "2024-11-17T19:00:00",
       "source_url": "https://vk.com/event228054764",
-      "image_url": "/assets/gallery/photos/457239160.jpg",
+      "image_url": "/assets/gallery/photos/fish-fabrique-nouvelle-2024-11-17-poster.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239098"
     },
     {
@@ -58,19 +51,19 @@
     {
       "start_at": "2025-08-24T20:20:00",
       "source_url": "https://vk.com/club232265087",
-      "image_url": "/assets/gallery/photos/457239309.jpg",
+      "image_url": "/assets/gallery/photos/457239020.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239124"
     },
     {
       "start_at": "2025-10-01T18:00:00",
-      "source_url": "https://vk.com/event232590624",
-      "image_url": "/assets/gallery/photos/underground-metal-fest-iii-2025-10-01.jpg",
+      "source_url": "https://vk.com/event232663012",
+      "image_url": "/assets/gallery/photos/underground-metal-fest-iii-derf-2025-10-01.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239128"
     },
     {
       "start_at": "2025-10-26T20:20:00",
       "source_url": "https://vk.com/club233409247",
-      "image_url": "/assets/gallery/photos/457239447.jpg",
+      "image_url": "/assets/gallery/photos/jamfest-money-honey-2025-10-26.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239142"
     },
     {
@@ -93,7 +86,7 @@
     },
     {
       "start_at": "2026-03-26T18:00:00",
-      "source_url": "https://vk.com/event236556939",
+      "source_url": "https://vk.com/event236987409",
       "image_url": "/assets/gallery/photos/457239490.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239166"
     },
@@ -108,25 +101,10 @@
       "image_url": "/assets/gallery/photos/457239508.jpg"
     },
     {
-      "start_at": "2026-08-21T17:00:00",
-      "source_url": "https://vk.com/club238302434",
-      "image_url": "/assets/gallery/photos/457239510.jpg",
-      "recording_url": "https://vkvideo.ru/video-211531138_456239181"
-    },
-    {
       "start_at": "2026-11-15T19:00:00",
       "source_url": "https://vk.com/undergroundmetalfest11",
-      "image_url": "/assets/gallery/photos/457239536.jpg",
+      "image_url": "/assets/gallery/photos/underground-metal-fest-xi-2026-11-15.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239191"
-    },
-    {
-      "start_at": "2026-12-19T19:00:00",
-      "source_url": "https://vk.com/club240499961",
-      "image_url": "/assets/gallery/photos/457239546.jpg"
-    },
-    {
-      "start_at": "2026-12-30T18:00:00",
-      "source_url": "https://vk.com/undergroundmetalfest12"
     }
   ]
 }

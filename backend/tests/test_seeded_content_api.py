@@ -701,14 +701,14 @@ def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(cli
     featured_en = english.json()
     assert len(featured_en) >= 3
     card = featured_en[0]
-    assert card["media_type"] == "photo"
-    assert card["url"] == "/assets/gallery/photos/457239546.jpg"
-    assert card["thumbnail_url"] == "/assets/gallery/photos/457239546.jpg"
-    assert card["title"] in {"Posters", "Афиши", "Plakate", "Affiches"}
-    assert any("2026-12-19" in (item.get("title") or "") for item in featured_en[1:])
-    assert any("Свежесть Фест" in (item.get("title") or "") for item in featured_en)
-    assert german.json()[0]["url"] == card["url"]
-    assert french.json()[0]["url"] == card["url"]
+    assert card["media_type"] == "video"
+    assert card["url"] == "https://vkvideo.ru/video-211531138_456239198"
+    assert card["thumbnail_url"] == "/assets/gallery/videos/vk-456239198.jpg"
+    assert "2026-12-19" in card["title"]
+    assert "Свежесть Фест" in card["title"]
+    assert all("2026-12-19" in item["title"] for item in featured_en)
+    assert german.json()[0]["title"] == card["title"]
+    assert french.json()[0]["title"] == card["title"]
 
     home_featured = home_en.json()["featured_media"]
     assert home_featured[0]["url"] == card["url"]
@@ -988,7 +988,7 @@ def test_december_2026_shows_from_the_vk_wall(client, monkeypatch, admin_headers
     assert "гитара, вокал, песни" in freshness_ru["description"]
 
     fest_event_url = "https://vk.com/undergroundmetalfest12"
-    fest_source_url = "https://vk.com/undergroundmetalfest12"
+    fest_source_url = "https://vk.com/wall-211531138_433"
 
     assert fest["title"] == "D.E.R.F. at Underground Metal Fest XII"
     assert fest["venue"] == "Ионотека"
@@ -1334,6 +1334,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     premiere_ru = _event_starting(russian, "2024-02-01T19:00:00")
     assert premiere["venue"] == "GarazhSaray"
     assert premiere["source_url"] == "https://vk.com/event224271480"
+    assert premiere["image_url"] == "/assets/gallery/photos/457239123.jpg"
     assert premiere_ru["city"] == "Санкт-Петербург"
     assert premiere_ru["title"] == "Сольный концерт D.E.R.F. в «ГаражСарае»"
 
@@ -1341,7 +1342,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     may_show_ru = _event_starting(russian, "2024-05-25T19:00:00")
     assert may_show["venue"] == "GarazhSaray"
     assert may_show["source_url"] == "https://vk.com/wall-211531138_93"
-    assert may_show["image_url"] == "/assets/gallery/photos/457239054.jpg"
+    assert may_show["image_url"] == "/assets/gallery/photos/457239079.jpg"
     assert may_show_ru["city"] == "Санкт-Петербург"
     assert may_show_ru["title"] == "Концерт D.E.R.F. в «ГаражСарае»"
 
@@ -1360,6 +1361,10 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     fish_ru = _event_starting(russian, "2024-11-17T19:00:00")
     assert fish["venue"] == "Fish Fabrique Nouvelle"
     assert fish["source_url"] == "https://vk.com/event228054764"
+    assert (
+        fish["image_url"]
+        == "/assets/gallery/photos/fish-fabrique-nouvelle-2024-11-17-poster.jpg"
+    )
     assert fish_ru["city"] == "Санкт-Петербург"
     assert fish_ru["title"] == "Сольный концерт D.E.R.F. в Fish Fabrique Nouvelle"
 
@@ -1390,23 +1395,34 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     money_august = _event_starting(english, "2025-08-24T20:20:00")
     assert money_august["venue"] == "Money Honey"
     assert money_august["source_url"] == "https://vk.com/club232265087"
-    assert money_august["image_url"] == "/assets/gallery/photos/457239309.jpg"
+    assert money_august["image_url"] == "/assets/gallery/photos/457239020.jpg"
 
     umlaut_fest = _event_starting(english, "2025-10-01T18:00:00")
+    assert umlaut_fest["source_url"] == "https://vk.com/event232663012"
     assert (
         umlaut_fest["image_url"]
-        == "/assets/gallery/photos/underground-metal-fest-iii-2025-10-01.jpg"
+        == "/assets/gallery/photos/underground-metal-fest-iii-derf-2025-10-01.jpg"
     )
-    assert umlaut_fest["source_url"] == "https://vk.com/event232590624"
+
     jam_oct_2025 = _event_starting(english, "2025-10-26T20:20:00")
-    assert jam_oct_2025["image_url"] == "/assets/gallery/photos/457239447.jpg"
+    assert jam_oct_2025["source_url"] == "https://vk.com/club233409247"
+    assert jam_oct_2025["image_url"] == "/assets/gallery/photos/jamfest-money-honey-2025-10-26.jpg"
+
+    rock_mar_2026 = _event_starting(english, "2026-03-26T18:00:00")
+    assert rock_mar_2026["source_url"] == "https://vk.com/event236987409"
+    assert rock_mar_2026["image_url"] == "/assets/gallery/photos/457239490.jpg"
+
+    umf_xi = _event_starting(english, "2026-11-15T19:00:00")
+    assert umf_xi["source_url"] == "https://vk.com/undergroundmetalfest11"
+    assert (
+        umf_xi["image_url"]
+        == "/assets/gallery/photos/underground-metal-fest-xi-2026-11-15.jpg"
+    )
 
     imported = {
-        "2026-03-26T18:00:00": ("Ионотека", "https://vk.com/event236556939"),
         "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/undergroundmetalfest6"),
         "2026-07-19T19:00:00": ("GarazhSaray", "https://vk.com/club227850736"),
-        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/club238302434"),
-        "2026-11-15T19:00:00": ("Ионотека", "https://vk.com/undergroundmetalfest11"),
+        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/wall-211531138_386"),
     }
     for start_at, (venue, source_url) in imported.items():
         event = _event_starting(english, start_at)
@@ -1421,8 +1437,8 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert not any(str(start).startswith("2026-06-21") for start in starts)
     svezhest = _event_starting(english, "2026-12-19T19:00:00")
     assert svezhest["ticket_url"] == "https://vk.cc/d0pF1t"
-    assert svezhest["source_url"] == "https://vk.com/club240499961"
-    assert svezhest["image_url"] == "/assets/gallery/photos/457239546.jpg"
+    assert svezhest["source_url"] == "https://vkvideo.ru/playlist/-211531138_10"
+    assert svezhest["image_url"] == "/assets/gallery/videos/vk-456239198.jpg"
     assert _event_starting(english, "2026-12-30T18:00:00")["venue"] == "Ионотека"
 
     wolfram = _event_starting(english, "2026-07-19T19:00:00")
@@ -1894,21 +1910,10 @@ def test_releases_carry_public_credits(client):
 
 CONCERT_POSTER_SOURCE_IDS = frozenset(
     {
-        "457239023",
-        "457239054",
-        "457239160",
-        "457239309",
-        "457239482",
-        "457239484",
-        "457239485",
-        "457239490",
-        "457239503",
         "457239505",
         "457239506",
         "457239507",
         "457239508",
-        "457239510",
-        "457239536",
         "457239546",
     }
 )
@@ -1959,8 +1964,8 @@ def test_seeded_events_songs_and_press_return_local_image_urls(client):
         _assert_local_image(item["image_url"])
         assert item["image_url"].startswith("/assets/press/")
 
-    underground_xi = _event_starting(events, "2026-11-15T19:00:00")
-    assert underground_xi["image_url"].startswith("/assets/gallery/photos/")
+    umf_xi_event = _event_starting(events, "2026-11-15T19:00:00")
+    assert umf_xi_event["image_url"].startswith("/assets/gallery/photos/")
     premiere = _event_starting(events, "2024-02-01T19:00:00")
     assert premiere["image_url"].startswith("/assets/gallery/photos/")
 

@@ -1387,6 +1387,21 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     december_fest = _event_starting(english, "2025-12-04T18:30:00")
     assert december_fest["venue"] == "Ионотека"
     assert december_fest["source_url"] == "https://vk.com/club233948786"
+    assert (
+        december_fest["image_url"]
+        == "/assets/gallery/photos/underground-metal-fest-iv-2025-12-04.jpg"
+    )
+
+    assert (
+        january["image_url"]
+        == "/assets/gallery/photos/underground-rock-spb-fest-2026-01-03.jpg"
+    )
+
+    jam_jan_2026 = _event_starting(english, "2026-01-25T20:00:00")
+    assert (
+        jam_jan_2026["image_url"]
+        == "/assets/gallery/photos/jamfest-money-honey-2026-01-25.jpg"
+    )
 
     garage_july = _event_starting(english, "2025-07-13T19:00:00")
     assert garage_july["venue"] == "GarazhSaray"
@@ -1410,7 +1425,10 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
 
     rock_mar_2026 = _event_starting(english, "2026-03-26T18:00:00")
     assert rock_mar_2026["source_url"] == "https://vk.com/event236987409"
-    assert rock_mar_2026["image_url"] == "/assets/gallery/photos/457239490.jpg"
+    assert (
+        rock_mar_2026["image_url"]
+        == "/assets/gallery/photos/underground-rock-spb-fest-3-2026-03-26.jpg"
+    )
 
     umf_xi = _event_starting(english, "2026-11-15T19:00:00")
     assert umf_xi["source_url"] == "https://vk.com/undergroundmetalfest11"
@@ -1422,7 +1440,7 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     imported = {
         "2026-05-01T18:00:00": ("Ионотека", "https://vk.com/undergroundmetalfest6"),
         "2026-07-19T19:00:00": ("GarazhSaray", "https://vk.com/club227850736"),
-        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/wall-211531138_386"),
+        "2026-08-21T17:00:00": ("Страсть Фест", "https://vk.com/club238302434"),
     }
     for start_at, (venue, source_url) in imported.items():
         event = _event_starting(english, start_at)
@@ -1431,6 +1449,9 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
         assert event["source_url"] == source_url
         assert event_ru["city"] == "Санкт-Петербург"
         assert event_ru["title"]
+
+    strast = _event_starting(english, "2026-08-21T17:00:00")
+    assert strast["image_url"] == "/assets/gallery/photos/strastfest-2026-08-21.jpg"
 
     starts = [item["start_at"] for item in english]
     assert not any(str(start).startswith("2020-10-27") for start in starts)

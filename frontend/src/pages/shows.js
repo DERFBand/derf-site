@@ -1,5 +1,5 @@
 import { useTranslation } from "next-i18next";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import PageHead from "../components/PageHead";
 
 import CatalogStatus from "../components/CatalogStatus";
@@ -7,12 +7,13 @@ import EmptyUpcomingShows from "../components/EmptyUpcomingShows";
 import EventCard from "../components/EventCard";
 import JsonLd from "../components/JsonLd";
 import { useSiteSettings } from "../context/SiteSettingsContext";
-import { fetchEvents, fetchSiteLinks } from "../lib/contentApi";
+import { fetchEvents } from "../lib/contentApi";
 import { pickFeaturedPastEvent } from "../lib/featuredPastShow";
 import { DEFAULT_LOCALE, catalogLang } from "../lib/locale";
 import { buildPageTitle } from "../lib/pageTitle";
 import { isUpcomingShow } from "../lib/showTime";
 import { buildMusicEventsGraph } from "../lib/structuredData";
+import { useLiveSiteLinks } from "../lib/useLiveSiteLinks";
 import { useLocalizedCatalog } from "../lib/useLocalizedCatalog";
 import { usePrerenderReady } from "../lib/usePrerenderReady";
 
@@ -26,7 +27,8 @@ export default function Shows({
 }) {
   const { t, i18n } = useTranslation("common");
   const { siteName } = useSiteSettings();
-  const [siteLinks, setSiteLinks] = useState(initialSiteLinks);
+  const lang = catalogLang(i18n.language || DEFAULT_LOCALE);
+  const siteLinks = useLiveSiteLinks(initialSiteLinks, lang);
   const {
     value: events,
     loading,
@@ -36,16 +38,7 @@ export default function Shows({
     initialValue: initialEvents,
     fetchValue: fetchEvents,
     initiallyFailed: catalogFailed,
-    forceClientFetch: true,
   });
-  const lang = catalogLang(i18n.language || DEFAULT_LOCALE);
-  useEffect(() => {
-    if (staticCatalogLang === lang && initialSiteLinks.length) return undefined;
-    fetchSiteLinks(lang)
-      .then((links) => setSiteLinks(links || []))
-      .catch(() => setSiteLinks([]));
-    return undefined;
-  }, [lang, staticCatalogLang, initialSiteLinks.length]);
   usePrerenderReady(!loading);
 
   const { upcoming, past } = useMemo(() => {

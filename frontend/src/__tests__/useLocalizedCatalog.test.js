@@ -16,22 +16,21 @@ describe("useLocalizedCatalog", () => {
     jest.clearAllMocks();
   });
 
-  it("skips client refetch when the locale matches the static catalogue language", () => {
-    expect(skipClientCatalogFetch("en", "en")).toBe(true);
-    expect(skipClientCatalogFetch("en", "de")).toBe(false);
-    expect(skipClientCatalogFetch(null, "en")).toBe(false);
-    expect(skipClientCatalogFetch("en", "en", true)).toBe(false);
+  it("skipClientCatalogFetch is only used when forceClientFetch is false", () => {
     expect(skipClientCatalogFetch("en", "en", false, true)).toBe(false);
+    expect(skipClientCatalogFetch("en", "en", false, false)).toBe(true);
+    expect(skipClientCatalogFetch("en", "de", false, false)).toBe(false);
+    expect(skipClientCatalogFetch(null, "en", false, false)).toBe(false);
+    expect(skipClientCatalogFetch("en", "en", true, false)).toBe(false);
   });
 
-  it("refetches when forceClientFetch is set", async () => {
+  it("revalidates from the API by default when static props match the locale", async () => {
     fetchSongs.mockResolvedValue([{ id: 3, title: "Fresh" }]);
     const { result } = renderHook(() =>
       useLocalizedCatalog({
         staticLang: "en",
         initialValue: [{ id: 1, title: "Stale" }],
         fetchValue: fetchSongs,
-        forceClientFetch: true,
       }),
     );
     await waitFor(() => expect(fetchSongs).toHaveBeenCalled());
@@ -53,12 +52,13 @@ describe("useLocalizedCatalog", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
   });
 
-  it("does not call the fetcher when static props already match the router locale", async () => {
+  it("can skip client revalidation when forceClientFetch is false", async () => {
     const { result } = renderHook(() =>
       useLocalizedCatalog({
         staticLang: "en",
         initialValue: [{ id: 1, title: "Save Your Life" }],
         fetchValue: fetchSongs,
+        forceClientFetch: false,
       }),
     );
     expect(result.current.value[0].title).toBe("Save Your Life");
@@ -66,13 +66,14 @@ describe("useLocalizedCatalog", () => {
     await waitFor(() => expect(fetchSongs).not.toHaveBeenCalled());
   });
 
-  it("follows updated static values when the parent fetch completes later", async () => {
+  it("follows updated static values when forceClientFetch is false", async () => {
     const { result, rerender } = renderHook(
       ({ initialValue }) =>
         useLocalizedCatalog({
           staticLang: "en",
           initialValue,
           fetchValue: fetchSongs,
+          forceClientFetch: false,
         }),
       { initialProps: { initialValue: [] } },
     );

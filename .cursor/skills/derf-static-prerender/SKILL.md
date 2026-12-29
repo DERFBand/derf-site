@@ -12,7 +12,7 @@ description: >-
 
 | Layer | Behaviour |
 | --- | --- |
-| **Browser** | Static shell; catalogue pages fetch `/api/v1/*` after load (existing Pages Router). |
+| **Browser** | Static shell plus build-time props for first paint; `useLocalizedCatalog` always revalidates from `/api/v1/*` after load so admin edits apply without redeploy. |
 | **Crawlers / no-JS** | Full HTML from **prerender** snapshots in `/var/www/derf-prerender`, served by nginx before Next proxy when `deploy/derf-tls-prerender.locations.conf` is merged on host. |
 | **Forum** | **Client-only** — do not promise SSR/prerender for forum threads in issues unless explicitly scoped. |
 

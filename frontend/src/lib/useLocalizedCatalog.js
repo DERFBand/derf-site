@@ -7,7 +7,7 @@ export function skipClientCatalogFetch(
   staticLang,
   lang,
   initiallyFailed = false,
-  forceClientFetch = false,
+  forceClientFetch = true,
 ) {
   if (forceClientFetch || initiallyFailed) return false;
   return staticLang != null && lang === staticLang;
@@ -18,7 +18,8 @@ export function useLocalizedCatalog({
   initialValue,
   fetchValue,
   initiallyFailed = false,
-  forceClientFetch = false,
+  /** When true (default), always revalidate from the API so admin/catalog edits appear without redeploy. */
+  forceClientFetch = true,
 }) {
   const { i18n } = useTranslation("common");
   const lang = catalogLang(i18n.language || DEFAULT_LOCALE);

@@ -12,6 +12,7 @@ import { catalogLang, dateLocale, DEFAULT_LOCALE } from '../../lib/locale'
 import { buildShowMetaDescription } from '../../lib/pageMeta'
 import { buildPageTitle } from '../../lib/pageTitle'
 import { buildMusicEventJsonLd } from '../../lib/structuredData'
+import PlainTextWithLinks from '../../lib/plainTextWithLinks'
 import { formatShowDate, offersShowTickets } from '../../lib/showTime'
 import { usePrerenderReady } from '../../lib/usePrerenderReady'
 
@@ -91,7 +92,12 @@ export default function ShowDetails() {
                 <p className="mt-3 text-sm font-semibold text-red-400">{t('shows.cancelled')}</p>
               ) : null}
               {place ? <p className="mt-4 text-base text-zinc-300">{place}</p> : null}
-              {event.description ? <p className="mt-5 max-w-3xl text-base leading-7 text-zinc-300">{event.description}</p> : null}
+              {event.description ? (
+                <PlainTextWithLinks
+                  text={event.description}
+                  className="mt-5 max-w-3xl text-base leading-7 text-zinc-300"
+                />
+              ) : null}
               <div className="mt-6 flex flex-wrap gap-3">
                 {offersShowTickets(event) ? (
                   <a href={event.ticket_url} target="_blank" rel="noreferrer" className="rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-sm font-semibold text-white">

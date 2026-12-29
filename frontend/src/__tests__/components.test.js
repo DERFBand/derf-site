@@ -106,6 +106,24 @@ describe('components', () => {
     expect(screen.getByRole('link', { name: 'actions.tickets' })).toHaveAttribute('href', 'https://ticket')
   })
 
+  it('links URLs inside the concert description', () => {
+    render(
+      <EventCard
+        event={{
+          title: 'GarazhSaray',
+          venue: 'GarazhSaray',
+          city: 'Saint Petersburg',
+          start_at: '2024-02-01T19:00:00',
+          description: 'Live recording: https://www.youtube.com/watch?v=m2gLL2wddSQ',
+        }}
+      />,
+    )
+    expect(screen.getByRole('link', { name: 'https://www.youtube.com/watch?v=m2gLL2wddSQ' })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/watch?v=m2gLL2wddSQ',
+    )
+  })
+
   it('opens a past concert from the card', () => {
     render(
       <EventCard
@@ -120,7 +138,10 @@ describe('components', () => {
         }}
       />
     )
-    expect(screen.getByRole('link', { name: /Свежесть Фест/ })).toHaveAttribute('href', '/shows/13')
+    expect(screen.getAllByRole('link', { name: /Свежесть Фест/ }).map((node) => node.getAttribute('href'))).toEqual([
+      '/shows/13',
+      '/shows/13',
+    ])
     expect(screen.getByRole('img', { name: 'D.E.R.F. на «Свежесть Фест», день 1' }).closest('a')).toHaveAttribute(
       'href',
       '/shows/13',
@@ -223,7 +244,7 @@ describe('components', () => {
       />
     )
     const image = screen.getByRole('img', { name: 'Show' })
-    const frame = image.parentElement
+    const frame = image.closest('.aspect-\\[3\\/4\\]') || image.parentElement
     expect(image).toHaveAttribute('src', image_url)
     expect(image).toHaveClass('object-contain')
     expect(image).toHaveClass('h-full')

@@ -1,17 +1,30 @@
 {
   "posters_album": "Афиши",
   "poster_album_source_ids": [
+    "457239020",
+    "457239023",
+    "457239054",
     "457239079",
     "457239123",
-    "457239291",
+    "457239157",
+    "457239160",
+    "457239309",
     "457239482",
     "457239484",
     "457239485",
     "457239490",
     "457239503",
+    "457239505",
+    "457239506",
+    "457239507",
     "457239508",
-    "457239020"
+    "457239510",
+    "457239536",
+    "457239546"
   ],
+  "photo_album_overrides": {
+    "457239291": "2025-07-13 ГаражСарай"
+  },
   "events": [
     {
       "start_at": "2024-02-01T19:00:00",
@@ -22,8 +35,7 @@
     {
       "start_at": "2024-05-25T19:00:00",
       "source_url": "https://vk.com/wall-211531138_93",
-      "image_url": "/assets/gallery/photos/457239079.jpg",
-      "recording_url": "https://vkvideo.ru/video-211531138_456239057"
+      "image_url": "/assets/gallery/photos/457239079.jpg"
     },
     {
       "start_at": "2024-10-27T19:00:00",
@@ -103,8 +115,7 @@
     {
       "start_at": "2026-08-21T17:00:00",
       "source_url": "https://vk.com/club238302434",
-      "image_url": "/assets/gallery/photos/strastfest-2026-08-21.jpg",
-      "recording_url": "https://vkvideo.ru/video-211531138_456239181"
+      "image_url": "/assets/gallery/photos/strastfest-2026-08-21.jpg"
     },
     {
       "start_at": "2026-11-15T19:00:00",
@@ -115,8 +126,17 @@
     {
       "start_at": "2026-12-19T19:00:00",
       "source_url": "https://vk.com/club240499961",
-      "image_url": "/assets/gallery/photos/457239546.jpg",
-      "recording_url": "https://vkvideo.ru/playlist/-211531138_10"
+      "image_url": "/assets/gallery/photos/457239546.jpg"
+    },
+    {
+      "start_at": "2026-12-27T19:00:00",
+      "source_url": "https://vk.com/wall-159982574_11616",
+      "image_url": "/assets/gallery/photos/new-year-gig-garagesaray-2026.jpg"
+    },
+    {
+      "start_at": "2026-12-30T18:00:00",
+      "source_url": "https://vk.com/wall-211531138_433",
+      "image_url": "/assets/gallery/photos/underground-metal-fest-xii.jpg"
     }
   ]
 }

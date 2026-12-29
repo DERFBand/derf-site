@@ -688,7 +688,13 @@ def test_media_endpoint_returns_the_concert_photo_in_both_languages(client):
         assert any(item["is_featured"] for item in payload)
 
 
-def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(client):
+def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(client, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    frozen_now = datetime(2026, 12, 25, 12, 0, tzinfo=ZoneInfo("Europe/Moscow"))
+    monkeypatch.setattr("app.show_time.show_now", lambda: frozen_now)
+    monkeypatch.setattr("app.home_featured_media.show_now", lambda: frozen_now)
     english = client.get("/api/v1/media/list", params={"lang": "en", "featured_only": True})
     german = client.get("/api/v1/media/list", params={"lang": "de", "featured_only": True})
     french = client.get("/api/v1/media/list", params={"lang": "fr", "featured_only": True})
@@ -1934,6 +1940,7 @@ def test_releases_carry_public_credits(client):
 
 CONCERT_POSTER_SOURCE_IDS = frozenset(
     {
+        "457239157",
         "457239505",
         "457239506",
         "457239507",
@@ -1959,6 +1966,15 @@ def test_concert_posters_use_posters_album_not_community_wall(client):
             assert poster["alt_text"] == album_label
             assert poster["caption"] == album_label
             assert poster["title"] != "Community wall photos"
+        by_url = {
+            item["url"]: item
+            for item in items
+            if item["media_type"] == "photo"
+        }
+        assert (
+            by_url["/assets/gallery/photos/derf-money-honey-jamfest-2024-12-15.jpg"]["title"]
+            == album_label
+        )
 
 
 def _assert_local_image(image_url: str) -> None:

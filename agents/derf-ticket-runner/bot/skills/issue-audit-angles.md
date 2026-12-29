@@ -22,9 +22,10 @@
 - **лучшие практики** Python/FastAPI и Next.js (явно: **DRY, SOLID, YAGNI**, соседний код слоя);
 - лишний код и лишние тесты (углы **H14–H16**, **G8–G10** — в **каждом** раунде, не один раз);
 - **покрытие** изменённых модулей и смысл тестов (mutation + избыточность), не только `--cov` в CI;
-- отклонения от `.github/workflows/ci.yml` и существующих тестов.
+- отклонения от `.github/workflows/ci.yml` и существующих тестов;
+- **логичность распределения по модулям и структуры директорий** (группа **DS**): канонические корни, дубликаты importable-пакетов, утечки слоя `backend/app` ↔ `tools/`.
 
-Дополнительные углы по поверхности: oauth (VK/TikTok), analytics, forum archive, media upload, catalog JSON parity.
+Карта корней: `docs/REPO_LAYOUT.md`. Дополнительные углы по поверхности: oauth (VK/TikTok), analytics, forum archive, media upload, catalog JSON parity.
 
 ## Давление покрытия (каждый раунд)
 
@@ -43,9 +44,9 @@
 
 | Round | NEW unlocks |
 | --- | --- |
-| 1 | A, B, C, E, G, M, N, Q |
+| 1 | A, B, C, E, G, M, N, Q; **+ DS** при full-repo sweep или если diff затрагивает ≥2 корневых дерева |
 | 2 | + D (D7–D9 если UI), H (H14–H18), **Y**, **PP**, **XL**, G8–G10, E7–E12 если API |
-| 3 | + I, J, O |
+| 3 | + I, J, O, **DS** (если не открыт в R1) |
 | 4 | + K, deep H2/H5, P |
 | 5 | + L, F, R |
 | any | + **S–W** по путям в diff (см. gates) |
@@ -267,6 +268,24 @@ H5, H12, H13, **H14–H18** на раунде 2. **Y, PP, XL** каждый ра
 | --- | --- | --- | --- |
 | O1 | Каждый файл на месте | Новый файл можно влить в соседа без потери качества | `catalog_admin/` package оправдан |
 | O2 | Косметика | Правка unrelated `__pycache__` / форматирование чужих модулей | Только product paths |
+
+---
+
+## DS. Модули и структура директорий
+
+Проверять по `docs/REPO_LAYOUT.md` и соседним README. Finding = новый разработчик или CI кладёт код не туда, дублирует пакет, или смешивает runtime сайта с ops-скриптами.
+
+| ID | Угол | Prosecutor | Advocate |
+| --- | --- | --- | --- |
+| DS1 | Канонические корни | Исходник продукта вне `backend/app`, `frontend/src`, `tools/<tool>/`, `brand/<domain>/`, `scripts/`, `deploy/`, `docs/` без записи в REPO_LAYOUT | Файл в таблице корней или явный ops-only артефакт |
+| DS2 | Дубликат importable-пакета | Два дерева с одним top-level именем (`short_clips`) без документированного разделения selection / render / publish | REPO_LAYOUT + README каждого дерева |
+| DS3 | Утечка слоя | `backend/app` импортирует `tools/` / promo scripts; Next.js тянет ops | API только DB + `MEDIA_ROOT` |
+| DS4 | Имя пакета vs путь | `tools/short_clips` (publish) и `tools/short-clips/short_clips` (render) путаются в `sys.path` | REPO_LAYOUT; тесты на canonical cwd |
+| DS5 | Данные рядом с кодом | Живые ledger/schedule в git вместо `SHORT_CLIPS_ROOT` | Documented ops data + skills |
+| DS6 | Тестовая зеркальность | Selection без `backend/tests/`; render без `tools/short-clips/tests/` | Оба набора есть |
+| DS7 | Документация cold-read | README корня не согласован с путями shorts/catalog | `README.md` + REPO_LAYOUT |
+
+**Связь с O/P:** O1 — файл в PR; DS — вся раскладка (full-repo или cross-root diff).
 
 ---
 

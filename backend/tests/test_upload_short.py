@@ -246,6 +246,8 @@ def test_cli_script_prints_json(tmp_path):
 
 
 def test_live_upload_refuses_missing_secrets(tmp_path, monkeypatch):
+    # Isolate from operator ~/.config/yutu and upload-short.env on the dev machine.
+    monkeypatch.setenv("HOME", str(tmp_path))
     for name in SECRET_NAMES:
         monkeypatch.delenv(name, raising=False)
     video = write_mp4(tmp_path / "clip.mp4")

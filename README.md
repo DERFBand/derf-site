@@ -30,7 +30,9 @@ The forum and chat screens call the existing APIs (`/api/v1/forum`, `/api/v1/cha
 
 The brand kit and copy pack for the official accounts live in `brand/`. That pack does not post anything.
 
-Concert short clips are rendered from `tools/short-clips/` with a `clip-set.yaml` recipe. Recordings, preview frames, rendered MP4s, and `captions.json` stay in `/tmp/derf-short-clips/` or another workspace named by `SHORT_CLIPS_ROOT`. Finished sets are published with the MCP tools in `docs/short-clips-publish.md`; those tools call `upload-short` and do not drive a browser.
+Where each tree belongs is documented in [`docs/REPO_LAYOUT.md`](docs/REPO_LAYOUT.md).
+
+Concert short clips: selection in `brand/short-clips/`, rendering in `tools/short-clips/`, publishing via `tools/short_clips/` (see REPO_LAYOUT). Recordings, preview frames, rendered MP4s, and `captions.json` stay in `/tmp/derf-short-clips/` or another workspace named by `SHORT_CLIPS_ROOT`. Finished sets are published with the MCP tools in `docs/short-clips-publish.md`; those tools call `upload-short` and do not drive a browser.
 
 ---
 

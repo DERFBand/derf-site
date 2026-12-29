@@ -4,7 +4,7 @@ This pack is for the people who open or update the official accounts. It does no
 
 The public name is D.E.R.F. See `naming.md`.
 
-Concert short-clip selection rules live in `short-clips/`. That pack does not download, render, or post.
+Concert short-clip **selection** lives in `short-clips/`; rendering is `tools/short-clips/`; publishing is `tools/short_clips/` — see `docs/REPO_LAYOUT.md`. This pack does not upload by itself.
 
 ## What to paste
 

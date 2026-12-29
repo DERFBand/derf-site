@@ -2,16 +2,17 @@
 name: derf-issue-audit
 description: >-
   Adversarial audit of a DERFBand/derf-site change in cycles to Double-CLEAN,
-  using the full A–P + M,N,O,Q,R angle catalog (X5-style completeness, derf-site
-  techniques). Use before merge, after the worker opens a PR, or when asked
-  «прогони аудит», «derf-issue-audit», «проверь PR». When the diff touches
+  using the full A–P + M,N,O,Q,R + **DS** angle catalog (X5-style completeness,
+  derf-site techniques). Use before merge, after the worker opens a PR, or when
+  asked «прогони аудит», «derf-issue-audit», «проверь PR», «полный аудит
+  репозитория». When the diff touches
   concert promo or VK copy, read `brand/promo/` (e.g. `december-2026-reminders.md`,
   `assets/*-caption.txt`).
 ---
 
 # Audit a derf-site change
 
-**Resume:** read [issue-audit-gates.md](issue-audit-gates.md), then [issue-audit-angles.md](issue-audit-angles.md) (A–**P** + R); before Double-CLEAN — [issue-audit-self-critique.md](issue-audit-self-critique.md).
+**Resume:** read [gates.md](gates.md), then [angles.md](angles.md) (A–**P** + R + **DS**); before Double-CLEAN — [self-critique.md](self-critique.md).
 
 Review like a hostile staff engineer: **Prosecutor → Advocate → Judge** per angle (orchestrator verifies every sustained claim in code). Report in Russian.
 
@@ -24,6 +25,7 @@ Does **not** call Jira, Mattermost, GitLab MR, or corporate CoPilot. GitHub + lo
 - After `derf-issue-worker` or feature work, **before** merge to `main`.
 - Tree: branch or git worktree from `upstream/main`.
 - PRs to `DERFBand/derf-site` `main`.
+- **Full-repo sweep** (один виртуальный тикет на весь продукт): ветка от `upstream/main`; поверхность — корни из `docs/REPO_LAYOUT.md`; углы **DS** с раунда 1; proof с `DERF_LINT_MODE=full` (см. `gates.md`).
 
 Read `.cursor/skills/derf-issue-learn/lessons.md` before round 1.
 
@@ -38,7 +40,7 @@ Read `.cursor/skills/derf-project-pipeline/SKILL.md` before exit: **agent merges
 1. Subagent output is a **hypothesis** until you read cited lines or run the proof.
 2. Never conclude from truncated logs (`tail` hiding failures).
 3. Citations use the **audited tree absolute path**.
-4. Do not widen scope beyond the change under review.
+4. Do not widen scope beyond the change under review — **except** full-repo sweep (явный запрос): scope = product roots в `docs/REPO_LAYOUT.md`, не `.tmp/`.
 5. Finding = action/input → wrong outcome (not «fragile»).
 6. **Empirical beats argued** — pytest, smoke, parity, `npm test`/`build` when frontend touched.
 7. Probes/mutations in `/tmp`; restore worktree after mutation tests.
@@ -73,7 +75,7 @@ Round N:
 
 **Forbidden:** stopping after one zero round; reporting CLEAN without per-angle lines; «pytest green» without angle matrix.
 
-Angle unlock schedule and A–L tables: **[issue-audit-angles.md](issue-audit-angles.md)**.
+Angle unlock schedule and A–L tables: **[angles.md](angles.md)**.
 
 **Every full round** (after round 2): **H14** (delete & re-prove excess code), **G8** (mutation), **G9** (fewer tests, same coverage), **H1/H15** (DRY/SOLID), plus **coverage pressure** self-hunt — see angles file.
 
@@ -94,7 +96,8 @@ After AUDIT_PASS: **run** [project-pipeline.md](project-pipeline.md) (merge PR �
 
 ## Related
 
-- [issue-audit-angles.md](issue-audit-angles.md) — full catalog
+- [angles.md](angles.md) — full catalog (включая **DS** — модули и директории)
+- [docs/REPO_LAYOUT.md](../../../docs/REPO_LAYOUT.md) — каноническая карта деревьев
 - [project-pipeline.md](project-pipeline.md) — automated shipping (no awaiting-merge)
 - `derf-issue-worker` — implement
 - `derf-issue-learn` — lessons.md inbox after misses

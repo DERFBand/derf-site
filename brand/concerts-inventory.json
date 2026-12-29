@@ -44,8 +44,8 @@
     },
     {
       "start_at": "2025-07-13T19:00:00",
-      "source_url": "https://vk.com/club231463763",
-      "image_url": "/assets/gallery/photos/457239291.jpg",
+      "source_url": "https://vk.com/event231463763",
+      "image_url": "/assets/gallery/photos/derf-garazhsaray-2025-07-13.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239119"
     },
     {
@@ -111,6 +111,12 @@
       "source_url": "https://vk.com/undergroundmetalfest11",
       "image_url": "/assets/gallery/photos/underground-metal-fest-xi-2026-11-15.jpg",
       "recording_url": "https://vkvideo.ru/video-211531138_456239191"
+    },
+    {
+      "start_at": "2026-12-19T19:00:00",
+      "source_url": "https://vk.com/club240499961",
+      "image_url": "/assets/gallery/photos/457239546.jpg",
+      "recording_url": "https://vkvideo.ru/playlist/-211531138_10"
     }
   ]
 }

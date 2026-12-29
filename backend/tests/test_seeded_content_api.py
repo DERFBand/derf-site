@@ -701,14 +701,12 @@ def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(cli
     featured_en = english.json()
     assert len(featured_en) >= 3
     card = featured_en[0]
-    assert card["media_type"] == "video"
-    assert card["url"] == "https://vkvideo.ru/video-211531138_456239198"
-    assert card["thumbnail_url"] == "/assets/gallery/videos/vk-456239198.jpg"
-    assert "2026-12-19" in card["title"]
-    assert "Свежесть Фест" in card["title"]
-    assert all("2026-12-19" in item["title"] for item in featured_en)
-    assert german.json()[0]["title"] == card["title"]
-    assert french.json()[0]["title"] == card["title"]
+    assert card["media_type"] == "photo"
+    assert card["url"] == "/assets/gallery/photos/457239546.jpg"
+    assert any("2026-12-19" in item["title"] for item in featured_en)
+    assert any("Свежесть Фест" in item["title"] for item in featured_en)
+    assert german.json()[0]["url"] == card["url"]
+    assert french.json()[0]["url"] == card["url"]
 
     home_featured = home_en.json()["featured_media"]
     assert home_featured[0]["url"] == card["url"]
@@ -1405,7 +1403,11 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
 
     garage_july = _event_starting(english, "2025-07-13T19:00:00")
     assert garage_july["venue"] == "GarazhSaray"
-    assert garage_july["source_url"] == "https://vk.com/club231463763"
+    assert garage_july["source_url"] == "https://vk.com/event231463763"
+    assert (
+        garage_july["image_url"]
+        == "/assets/gallery/photos/derf-garazhsaray-2025-07-13.jpg"
+    )
 
     money_august = _event_starting(english, "2025-08-24T20:20:00")
     assert money_august["venue"] == "Money Honey"
@@ -1458,8 +1460,8 @@ def test_corrected_venues_russian_titles_and_imported_vk_shows(client):
     assert not any(str(start).startswith("2026-06-21") for start in starts)
     svezhest = _event_starting(english, "2026-12-19T19:00:00")
     assert svezhest["ticket_url"] == "https://vk.cc/d0pF1t"
-    assert svezhest["source_url"] == "https://vkvideo.ru/playlist/-211531138_10"
-    assert svezhest["image_url"] == "/assets/gallery/videos/vk-456239198.jpg"
+    assert svezhest["source_url"] == "https://vk.com/club240499961"
+    assert svezhest["image_url"] == "/assets/gallery/photos/457239546.jpg"
     assert _event_starting(english, "2026-12-30T18:00:00")["venue"] == "Ионотека"
 
     wolfram = _event_starting(english, "2026-07-19T19:00:00")

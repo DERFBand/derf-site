@@ -20,8 +20,9 @@ def test_select_home_featured_media_uses_newest_qualifying_gig():
         {
             "start_at": "2026-12-19T19:00:00",
             "is_cancelled": False,
-            "image_url": "/assets/gallery/videos/vk-456239198.jpg",
-            "source_url": "https://vkvideo.ru/playlist/-211531138_10",
+            "image_url": "/assets/gallery/photos/457239546.jpg",
+            "source_url": "https://vk.com/club240499961",
+            "recording_url": "https://vkvideo.ru/playlist/-211531138_10",
         },
     ]
     media = [
@@ -32,6 +33,15 @@ def test_select_home_featured_media_uses_newest_qualifying_gig():
             "thumbnail_url": "/assets/gallery/photos/457239447.jpg",
             "title": "D.E.R.F. at JamFest, 26 October 2025",
             "is_featured": True,
+        },
+        {
+            "id": 4,
+            "media_type": "photo",
+            "source_id": "457239546",
+            "url": "/assets/gallery/photos/457239546.jpg",
+            "thumbnail_url": "/assets/gallery/photos/457239546.jpg",
+            "title": "Свежесть Фест flyer",
+            "is_featured": False,
         },
         {
             "id": 2,
@@ -54,7 +64,7 @@ def test_select_home_featured_media_uses_newest_qualifying_gig():
     ]
 
     picked = select_home_featured_media(events, media, now=_NOW, limit=6)
-    assert [item["id"] for item in picked] == [2, 3]
+    assert [item["id"] for item in picked] == [4, 2, 3]
 
 
 def test_select_home_featured_media_falls_back_to_is_featured():

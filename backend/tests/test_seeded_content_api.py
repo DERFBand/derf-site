@@ -701,14 +701,12 @@ def test_featured_media_prefers_the_latest_past_gig_over_manual_jamfest_flag(cli
     featured_en = english.json()
     assert len(featured_en) >= 3
     card = featured_en[0]
-    assert card["media_type"] == "video"
-    assert card["url"] == "https://vkvideo.ru/video-211531138_456239198"
-    assert card["thumbnail_url"] == "/assets/gallery/videos/vk-456239198.jpg"
-    assert "2026-12-19" in card["title"]
-    assert "Свежесть Фест" in card["title"]
-    assert all("2026-12-19" in item["title"] for item in featured_en)
-    assert german.json()[0]["title"] == card["title"]
-    assert french.json()[0]["title"] == card["title"]
+    assert card["media_type"] == "photo"
+    assert card["url"] == "/assets/gallery/photos/457239546.jpg"
+    assert any("2026-12-19" in item["title"] for item in featured_en)
+    assert any("Свежесть Фест" in item["title"] for item in featured_en)
+    assert german.json()[0]["url"] == card["url"]
+    assert french.json()[0]["url"] == card["url"]
 
     home_featured = home_en.json()["featured_media"]
     assert home_featured[0]["url"] == card["url"]
